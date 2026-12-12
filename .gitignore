@@ -23,6 +23,8 @@ __pycache__/
 .codex/
 .claude/
 .dsh-*/
+# 服务器端由 tools/server_sync.py upload 写入的提交标记（本地不追踪）
+.commit
 
 # ===== 训练输出：文本日志与指标入库；事件文件、二进制不入库 =====
 outputs/**/*.tfevents.*

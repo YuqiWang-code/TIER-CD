@@ -199,6 +199,16 @@ def main() -> None:
                     f, o = upload(sftp, local, remote, args.dry_run)
                     total += f
                     done += o
+                if not args.dry_run:
+                    try:
+                        import subprocess
+                        head = subprocess.check_output(["git", "-C", str(ROOT), "rev-parse", "HEAD"], text=True).strip()
+                        if head:
+                            with sftp.open(posixpath.join(remote_root, ".commit"), "w") as fh:
+                                fh.write(head + "\n")
+                            print(f"写入远端 .commit = {head[:12]}")
+                    except Exception as exc:  # noqa: BLE001
+                        print(f"跳过 .commit 写入：{exc!r}")
                 print(f"完成：{done}/{total} 个文件" + ("（dry-run）" if args.dry_run else ""))
             else:
                 targets = args.paths or ["outputs"]

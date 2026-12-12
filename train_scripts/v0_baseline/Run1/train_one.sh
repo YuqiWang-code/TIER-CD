@@ -3,6 +3,8 @@
 # 输出：outputs/v0_baseline/Run1_<exp>_<dataset>_seed<seed>_strict/<DATASET>/
 # 权重：checkpoints/v0_baseline/Run1_<exp>_<dataset>_seed<seed>_strict/<DATASET>/
 set -euo pipefail
+source ~/miniforge3/etc/profile.d/conda.sh
+conda activate tiercd
 
 EXP=${1:?EXP, e.g. L1}
 DATASET=${2:?DATASET: LEVIR | WHU | SYSU | CDD}

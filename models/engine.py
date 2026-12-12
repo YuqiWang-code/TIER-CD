@@ -254,8 +254,8 @@ def train_one_epoch(model, loader, optimizer, device, epoch, steps_per_epoch, to
         sums["ce"] += ce.item()
         sums["lovasz"] += lov.item()
         sums["main"] += main_loss.item()
-        sums["aux2"] += float(aux2)
-        sums["aux3"] += float(aux3)
+        sums["aux2"] += float(aux2.detach())
+        sums["aux3"] += float(aux3.detach())
         n += 1
         if print_fn and is_main_process() and (step + 1) % args.print_freq == 0:
             print_fn(

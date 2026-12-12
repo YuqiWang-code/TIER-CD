@@ -106,6 +106,15 @@ def split_fingerprints(data_root, dataset):
 
 
 def git_commit():
+    env = os.environ.get("TIERCD_GIT_COMMIT")
+    if env:
+        return env.strip()
+    marker = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), ".commit")
+    if os.path.isfile(marker):
+        with open(marker, "r", encoding="utf-8") as fh:
+            value = fh.read().strip()
+        if value:
+            return value
     try:
         return subprocess.check_output(["git", "-C", os.path.dirname(os.path.dirname(__file__)), "rev-parse", "HEAD"], text=True).strip()
     except Exception:

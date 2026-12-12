@@ -2,6 +2,8 @@
 # Run1 定稿测试：对冻结 checkpoint 在 test 上只跑一次（strict 协议），并核验部署权重。
 # 用法：bash test_final_all.sh [EXP] [SEED]   默认 EXP=C1 SEED=42
 set -euo pipefail
+source ~/miniforge3/etc/profile.d/conda.sh
+conda activate tiercd
 cd "$(dirname "$0")"
 ROOT=/home/yqwang/outputs/TIER-CD/v0_baseline
 EXP=${1:-C1}
