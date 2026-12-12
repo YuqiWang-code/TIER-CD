@@ -1,0 +1,10 @@
+{
+  "dataset": "SYSU-CD-256",
+  "run": "Run0_sysu_seed42",
+  "best_f1": 0.8247489329101396,
+  "epochs": 200,
+  "params_m": 2.894018,
+  "flops_g": 1.062109184,
+  "csv": "/home/yqwang/outputs/TIER-CD/v0_baseline/Run0_sysu_seed42/SYSU-CD-256/train_log.csv",
+  "finished": "2026-12-12 19:05:08"
+}

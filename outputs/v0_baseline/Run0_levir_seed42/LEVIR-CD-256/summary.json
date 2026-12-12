@@ -1,0 +1,10 @@
+{
+  "dataset": "LEVIR-CD-256",
+  "run": "Run0_levir_seed42",
+  "best_f1": 0.9006538410447611,
+  "epochs": 200,
+  "params_m": 2.894018,
+  "flops_g": 1.062109184,
+  "csv": "/home/yqwang/outputs/TIER-CD/v0_baseline/Run0_levir_seed42/LEVIR-CD-256/train_log.csv",
+  "finished": "2026-12-12 14:20:42"
+}

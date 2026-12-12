@@ -1,0 +1,9 @@
+{
+  "params": 2894018,
+  "params_m": 2.894018,
+  "trainable": 2894018,
+  "trainable_m": 2.894018,
+  "input_size": 256,
+  "flops": 1062109184,
+  "flops_g": 1.062109184
+}

@@ -1,0 +1,10 @@
+{
+  "dataset": "WHU-CD-256",
+  "run": "Run0_whu_seed42",
+  "best_f1": 0.9457287367404771,
+  "epochs": 200,
+  "params_m": 2.894018,
+  "flops_g": 1.062109184,
+  "csv": "/home/yqwang/outputs/TIER-CD/v0_baseline/Run0_whu_seed42/WHU-CD-256/train_log.csv",
+  "finished": "2026-12-12 16:05:09"
+}

@@ -1,0 +1,10 @@
+{
+  "dataset": "CDD-CD-256",
+  "run": "Run0_cdd_seed42",
+  "best_f1": 0.956697998293947,
+  "epochs": 200,
+  "params_m": 2.894018,
+  "flops_g": 1.062109184,
+  "csv": "/home/yqwang/outputs/TIER-CD/v0_baseline/Run0_cdd_seed42/CDD-CD-256/train_log.csv",
+  "finished": "2026-12-12 21:01:34"
+}

@@ -6,7 +6,7 @@ Triadic Intervention-based Evidence Disentanglement and Repair for Lightweight R
 
 > 本仓库是 TIER-CD 的科研工程仓库。文中所有指标均为**研究目标**，不是已经取得的实验结果；未实际运行的结论一律标注为“待验证”。
 >
-> 当前状态（2026-12-12）：**Run 0 Baseline 训练中**。已完成目录/服务器/数据审计/同步工具/指标表，完成 HAM-CD 源码核验，`models/` 已落地 v0 Baseline（2.894M / 1.062G FLOPs @256），四数据集 200 epoch 训练在服务器 tmux `tiercd_run0` 顺序执行（LEVIR → WHU → SYSU → CDD）。
+> 当前状态（2026-12-12）：**Run 0 Baseline 已完成**。四数据集 200 epoch 顺序训练完毕（12:21→21:01，约 8h40m）：LEVIR F1 0.9007 / WHU 0.9457 / SYSU 0.8247 / CDD 0.9567；模型 2.894M / 1.062G FLOPs @256。Run 0 暴露的主要问题是 SYSU 在 epoch 6 即达到 best、随后过拟合，作为 Run 1 的改进输入。
 
 ## 1. 研究任务与硬约束
 
@@ -72,12 +72,12 @@ ECSR：真实误差引导的反事实结构修复（仅训练期）
 | 服务器环境 | ✅ `tiercd` conda 环境，2×RTX 5090 可用，BF16 通过 |
 | 数据集审计 | ✅ 四数据集完整、互斥、无缺失；变化像素比已实测（见服务器文档） |
 | 预训练权重 | ✅ MobileNetV2 ImageNet 已下载至共享目录；其余骨干待核验 |
-| 指标表 | ✅ `docs/experiment_metrics.xlsx` 已建表头，Run 0 结果待填 |
+| 指标表 | ✅ `docs/experiment_metrics.xlsx` 已录入 Run 0 四数据集指标 |
 | 文献索引 | 🟡 五类目录已建，19/24 篇 PDF 已归档（6 篇为用户提供版权副本）；其余 5 篇仅记链接（详见 [文献索引](docs/参考文献/文献索引.md)） |
 | HAM-CD 源码核验 | ✅ [HAM-CD_源码核验](docs/temporary/HAM-CD_源码核验.md)：配方可复用，但官方循环/评估有缺陷（单 epoch、2000 iter 评估不触发） |
 | 网页版项目设置 | ✅ [TIER-CD_ChatGPT项目设置.txt](docs/网页版需求/TIER-CD_ChatGPT项目设置.txt)：可直接粘贴到 ChatGPT 项目 |
 | v0 Baseline 代码 | ✅ `models/`：MobileNetV2 + Concat TFM + 轻量 Decoder，2.894M / 1.062G @256 |
-| Run 0 Baseline | 🟡 训练中（服务器 tmux `tiercd_run0`），记录见 [Run0_baseline](docs/experiments/Run0_baseline.md) |
+| Run 0 Baseline | ✅ 完成：LEVIR 0.9007 / WHU 0.9457 / SYSU 0.8247 / CDD 0.9567（F1，test-as-val），记录见 [Run0_baseline](docs/experiments/Run0_baseline.md) |
 | ICTPD / ECSR | ⬜ 未开始 |
 
 ## 4. 目录结构

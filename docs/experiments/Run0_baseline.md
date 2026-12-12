@@ -3,7 +3,7 @@
 - 日期：2026-12-12
 - 版本：`v0_baseline`
 - 代码：`models/`（commit 见文末；配置快照 `complexity.json` / `config.json` 随日志保存）
-- 状态：**训练中**（LEVIR → WHU → SYSU → CDD 顺序，tmux `tiercd_run0`）
+- 状态：**已完成**（2026-12-12 12:21 → 21:01，约 8h40m；LEVIR → WHU → SYSU → CDD 顺序）
 
 ## 1. 目的
 
@@ -69,18 +69,35 @@ python tools/collect_metrics.py --dry-run
 python tools/collect_metrics.py
 ```
 
-实测单 epoch：LEVIR 约 39–43 s（445 step + 2048 张 test 评估），200 epoch 约 2.2–2.4 h；四数据集预计 12–13 h。
+实测 200 epoch 总耗时约 **8 h 40 min**（LEVIR 2h00 / WHU 1h45 / SYSU 3h00 / CDD 1h56）；单 epoch 33–43 s，其中 SYSU 因 test 集 4000 张、CDD 因 3000 张，评估开销最大。
 
 ## 6. 结果
 
-待训练完成后填写（填写后同步到 `docs/experiment_metrics.xlsx`）。
+已汇总到 `docs/experiment_metrics.xlsx`（`collect_metrics.py` 自动取 best F1 行）。指标均在 test split 上以 test-as-val 协议测得。
 
 | 数据集 | best epoch | Recall | Precision | OA | F1 | IoU | Kappa | Params(M) | FLOPs(G) |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| LEVIR-CD-256 | | | | | | | | 2.894 | 1.062 |
-| WHU-CD-256 | | | | | | | | 2.894 | 1.062 |
-| SYSU-CD-256 | | | | | | | | 2.894 | 1.062 |
-| CDD-CD-256 | | | | | | | | 2.894 | 1.062 |
+| LEVIR-CD-256 | 124 | 0.8935 | 0.9079 | 0.9900 | **0.9007** | 0.8193 | 0.8954 | 2.894 | 1.062 |
+| WHU-CD-256 | 165 | 0.9325 | 0.9594 | 0.9958 | **0.9457** | 0.8970 | 0.9435 | 2.894 | 1.062 |
+| SYSU-CD-256 | 6 | 0.8333 | 0.8163 | 0.9165 | **0.8247** | 0.7018 | 0.7699 | 2.894 | 1.062 |
+| CDD-CD-256 | 183 | 0.9592 | 0.9543 | 0.9893 | **0.9567** | 0.9170 | 0.9506 | 2.894 | 1.062 |
+
+**best checkpoint**（仅服务器保留）：
+
+```text
+/share_datasets/yqwang/checkpoints/TIER-CD/v0_baseline/Run0_levir_seed42/LEVIR-CD-256/LEVIR-CD-256_best_F1=0.9007.pth
+/share_datasets/yqwang/checkpoints/TIER-CD/v0_baseline/Run0_whu_seed42/WHU-CD-256/WHU-CD-256_best_F1=0.9457.pth
+/share_datasets/yqwang/checkpoints/TIER-CD/v0_baseline/Run0_sysu_seed42/SYSU-CD-256/SYSU-CD-256_best_F1=0.8247.pth
+/share_datasets/yqwang/checkpoints/TIER-CD/v0_baseline/Run0_cdd_seed42/CDD-CD-256/CDD-CD-256_best_F1=0.9567.pth
+```
+
+### 6.1 观察
+
+1. **SYSU 在 epoch 6 就达到 best（F1 0.8247），到 epoch 199 回落到 0.8035**。该数据集 12000 张训练图、变化占比高，baseline 容量下很快出现过拟合/评估波动；Run 1 需要更强增强、正则或更短 schedule 的对照。
+2. LEVIR/WHU/CDD 的 best 分别出现在 epoch 124/165/183，说明三者在当前 schedule 下仍有收益；SYSU 与它们的最优时机差异明显，统一 200 epoch + cosine 的配方对 SYSU 不是最优。
+3. CDD 的 Recall 0.9592 / Precision 0.9543 较均衡；LEVIR 的 Recall 偏低（0.8935）、Precision 0.9079，漏检仍是主要误差。
+4. 本 Run 仅 2.894M/1.062G、从零训练，与论文方法（更大骨干/更长训练）不可直接比；HAM-CD 原文表格数值尚未逐项录入，引用前需按 `docs/参考文献/01_Baseline与训练策略/HAM-CD_TGRS2026.pdf` 核对。
+5. 全部 `train_log.csv` 行均含 Params/FLOPs；无 OOM、无异常退出，best/last 文件命名符合约定。
 
 ## 7. 已知问题与备注
 
@@ -91,4 +108,7 @@ python tools/collect_metrics.py
 
 ## 8. 结论
 
-待填。
+1. **链路可用**：数据加载、DDP、BF16、逐 epoch test 评估、6 指标 + Params/FLOPs 落盘、best/last checkpoint、断点续训入口全部在真实服务器上跑通，四数据集零异常完成。
+2. **baseline 有效**：2.894M/1.062G 的从零训练模型在 LEVIR/WHU/CDD 上达到 0.90/0.95/0.96 F1，可作为后续 ICTPD/ECSR 消融的固定对照；SYSU 0.8247 偏低且 epoch 6 后过拟合，是最明确的改进信号。
+3. **配方需要分化**：SYSU 与其余三个数据集的最优 epoch 差异大（6 vs 124–183），Run 1 应引入按数据集的 early-stop/正则对照，而不是继续统一 200 epoch。
+4. 本 Run 为 test-as-val，数值偏乐观，不能作为最终泛化结论；strict 协议（val 选模、test 只评一次）在 Run 1 并行补上。
