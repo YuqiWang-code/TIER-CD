@@ -105,15 +105,15 @@ conda activate tiercd
 ### 2.2 权重与日志命名
 
 ```text
-/home/yqwang/outputs/TIER-CD/<Dataset>/<Version>/<Run>/
-├─ train.log
-├─ metrics.csv          # 每 epoch：Recall Precision OA F1 IoU Kappa Params(M) FLOPs(G)
-├─ tb/                  # TensorBoard 事件（本地不同步入库）
-└─ test_metrics.json
+/home/yqwang/outputs/TIER-CD/<Version>/<Run>/<Dataset>/
+├─ config.json           # 完整参数快照
+├─ complexity.json       # Params(M) / FLOPs(G)
+├─ train_log.csv         # 每 epoch：loss、Recall Precision OA F1 IoU Kappa、Params(M)、FLOPs(G)、耗时
+└─ summary.json          # best F1、结束时间
 
-/share_datasets/yqwang/checkpoints/TIER-CD/<Dataset>/<Version>/<Run>/
-├─ best_f1=92.34.pth    # F1 写进文件名，便于直接查看
-└─ last.pth             # 仅用于续训
+/share_datasets/yqwang/checkpoints/TIER-CD/<Version>/<Run>/<Dataset>/
+├─ <Dataset>_best_F1=0.xxxx.pth   # F1 写进文件名，便于直接查看
+└─ last.pth                       # optimizer/epoch/best_f1，仅用于续训
 ```
 
 ## 3. 四个数据集
@@ -179,13 +179,15 @@ tmux new -s tiercd          # 训练必须放 tmux，避免 SSH 断开中断
 source ~/miniforge3/etc/profile.d/conda.sh
 conda activate tiercd
 cd /home/yqwang/projects/TIER-CD
-bash train_scripts/<Version>/<Run>/train_<dataset>.sh 2>&1 | tee /home/yqwang/outputs/TIER-CD/.../train.log
+# 注意 -- 分隔 torchrun 参数与训练脚本参数（否则 --run 与 torchrun 的 --run-path 冲突）
+torchrun --nproc_per_node=2 --master_port=29521 -- models/train.py --dataset LEVIR ...
 ```
 
-- 脚本内固定 `CUDA_VISIBLE_DEVICES`，先 `nvidia-smi` 看显存。
-- 长训练用 `nohup`/tmux + `tee`；退出前确认进程与日志仍在写。
-- 每 epoch 的 test 指标写入 `metrics.csv`，best 权重按 `best_f1=xx.xx.pth` 保存。
-- 训练结束运行对应 `test_*.sh` 复测，并记录最终 `test_metrics.json`。
+- 脚本内固定 `CUDA_VISIBLE_DEVICES`，先 `nvidia-smi` 看显存；当前 `models/train.py` 每 epoch 在 test 上评估并把指标写入 `train_log.csv`。
+- 长训练用 tmux/nohup + `tee`；退出前确认进程与日志仍在写。
+- best 权重名为 `<Dataset>_best_F1=0.xxxx.pth`，`last.pth` 每 epoch 覆盖用于续训；训练结束运行 `test_*.sh` 复测并保存 `test_metrics.json`。
+
+**当前训练（2026-12-12 12:22 起）**：tmux 会话 `tiercd_run0`，按 LEVIR → WHU → SYSU → CDD 顺序跑 `train_scripts/v0_baseline/Run0/train_all.sh`，每个数据集 200 epoch、2×5090 DDP、global batch 16。日志 `/home/yqwang/outputs/TIER-CD/v0_baseline/Run0/train_<ds>_<stamp>.log`，指标 `<Run>/<Dataset>/train_log.csv`，权重 `/share_datasets/yqwang/checkpoints/TIER-CD/v0_baseline/...`。查看：`tmux attach -t tiercd_run0`；停止：`tmux kill-session -t tiercd_run0`（当前数据集可续训）。
 
 ### 4.3 本地工具（2026-12-12 已实测）
 

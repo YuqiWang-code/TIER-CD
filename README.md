@@ -6,7 +6,7 @@ Triadic Intervention-based Evidence Disentanglement and Repair for Lightweight R
 
 > 本仓库是 TIER-CD 的科研工程仓库。文中所有指标均为**研究目标**，不是已经取得的实验结果；未实际运行的结论一律标注为“待验证”。
 >
-> 当前状态（2026-12-12）：**项目初始化完成**。已建立目录、服务器环境、数据集审计、同步工具与指标表；尚未开始 Run 0，`models/` 中暂无模型代码。
+> 当前状态（2026-12-12）：**Run 0 Baseline 训练中**。已完成目录/服务器/数据审计/同步工具/指标表，完成 HAM-CD 源码核验，`models/` 已落地 v0 Baseline（2.894M / 1.062G FLOPs @256），四数据集 200 epoch 训练在服务器 tmux `tiercd_run0` 顺序执行（LEVIR → WHU → SYSU → CDD）。
 
 ## 1. 研究任务与硬约束
 
@@ -72,10 +72,11 @@ ECSR：真实误差引导的反事实结构修复（仅训练期）
 | 服务器环境 | ✅ `tiercd` conda 环境，2×RTX 5090 可用，BF16 通过 |
 | 数据集审计 | ✅ 四数据集完整、互斥、无缺失；变化像素比已实测（见服务器文档） |
 | 预训练权重 | ✅ MobileNetV2 ImageNet 已下载至共享目录；其余骨干待核验 |
-| 指标表 | ✅ `docs/experiment_metrics.xlsx` 已建表头 |
+| 指标表 | ✅ `docs/experiment_metrics.xlsx` 已建表头，Run 0 结果待填 |
 | 文献索引 | 🟡 已建索引骨架，链接与 PDF 待逐篇核验 |
-| HAM-CD 源码核验 | ⬜ 未开始（Run 0 前置） |
-| Run 0 Baseline | ⬜ 未开始 |
+| HAM-CD 源码核验 | ✅ [HAM-CD_源码核验](docs/HAM-CD_源码核验.md)：配方可复用，但官方循环/评估有缺陷（单 epoch、2000 iter 评估不触发） |
+| v0 Baseline 代码 | ✅ `models/`：MobileNetV2 + Concat TFM + 轻量 Decoder，2.894M / 1.062G @256 |
+| Run 0 Baseline | 🟡 训练中（服务器 tmux `tiercd_run0`），记录见 [Run0_baseline](docs/experiments/Run0_baseline.md) |
 | ICTPD / ECSR | ⬜ 未开始 |
 
 ## 4. 目录结构
@@ -83,7 +84,15 @@ ECSR：真实误差引导的反事实结构修复（仅训练期）
 ```text
 TIER-CD/
 ├─ models/                     # 所有实验代码；每次迭代都在这里修改
-│  └─ README.md                # 代码组织约定（待 Run 0 落地）
+│  ├─ model.py                 # TIERBaseline：TFM / FusionBlock / 双时相融合
+│  ├─ backbones/               # MobileNetV2 预训练骨干（timm/torchvision 权重）
+│  ├─ losses/                  # CE + 2×Lovász（binary logit 版）
+│  ├─ data/                    # A/B/label + list 数据集，增强与归一化
+│  ├─ metrics.py               # 全局混淆矩阵 → 6 指标
+│  ├─ complexity.py            # fvcore Params / FLOPs
+│  ├─ engine.py                # DDP、BF16、warmup+cosine、训练/评估循环
+│  ├─ train.py / test.py       # 入口
+│  └─ README.md                # 代码组织约定
 ├─ train_scripts/              # 每个版本、每个 Run 的训练/测试启动脚本
 │  └─ <Version>/<Run>/         # 例如 TIER-CD-Baseline/Run1/train_levir.sh
 ├─ tools/                      # 长期使用的工具（服务器同步、远程执行、数据统计等）
@@ -119,15 +128,15 @@ TIER-CD/
 ### 5.1 权重与日志命名
 
 ```text
-/home/yqwang/outputs/TIER-CD/<Dataset>/<Version>/<Run>/
-├─ train.log                 # 完整训练输出
-├─ metrics.csv               # 每 epoch：Recall Precision OA F1 IoU Kappa Params(M) FLOPs(G)
-├─ tb/                       # TensorBoard（可选）
-└─ test_metrics.json         # 最终测试结果
+/home/yqwang/outputs/TIER-CD/<Version>/<Run>/<Dataset>/
+├─ config.json                # 完整参数快照
+├─ complexity.json           # Params / FLOPs
+├─ train_log.csv              # 每 epoch：loss、6 指标、Params(M)、FLOPs(G)、耗时
+└─ summary.json               # best F1、结束时间
 
-/share_datasets/yqwang/checkpoints/TIER-CD/<Dataset>/<Version>/<Run>/
-├─ best_f1=92.34.pth         # 文件名直接写 F1，方便人工查看
-└─ last.pth                  # 仅用于续训
+/share_datasets/yqwang/checkpoints/TIER-CD/<Version>/<Run>/<Dataset>/
+├─ <Dataset>_best_F1=0.xxxx.pth   # 文件名直接写 F1，方便人工查看
+└─ last.pth                       # optimizer/epoch/best_f1，用于续训
 ```
 
 **只保留 best 与 last**，其余中间权重及时清理；大文件不下载到本地，只在文档/指标表中记录服务器路径。

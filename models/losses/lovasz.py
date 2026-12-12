@@ -1,0 +1,55 @@
+"""Binary Lovasz hinge loss (Berman 2018, MIT), equivalent to 2-class lovasz_softmax.
+
+HAM-CD trains with ``CE + 2 * lovasz_softmax(softmax(logits), labels)``; for the
+binary case the hinge form on ``logit_fg - logit_bg`` is used here for numerical
+stability. Both are the Lovasz extension of IoU.
+"""
+
+import torch
+import torch.nn.functional as F
+
+
+def lovasz_grad(gt_sorted):
+    p = len(gt_sorted)
+    gts = gt_sorted.sum()
+    intersection = gts - gt_sorted.float().cumsum(0)
+    union = gts + (1 - gt_sorted).float().cumsum(0)
+    jaccard = 1.0 - intersection / union
+    if p > 1:
+        jaccard[1:p] = jaccard[1:p] - jaccard[0:-1]
+    return jaccard
+
+
+def lovasz_hinge_flat(logits, labels):
+    if len(labels) == 0:
+        return logits.sum() * 0.0
+    signs = 2.0 * labels.float() - 1.0
+    errors = 1.0 - logits * signs
+    errors_sorted, perm = torch.sort(errors, dim=0, descending=True)
+    gt_sorted = labels[perm]
+    grad = lovasz_grad(gt_sorted)
+    return torch.dot(F.relu(errors_sorted), grad)
+
+
+def lovasz_hinge(logits, labels, per_image=True, ignore=255):
+    """logits/labels: (B, H, W) and (B, H, W)."""
+    if per_image:
+        losses = []
+        for logit, label in zip(logits, labels):
+            if ignore is not None:
+                mask = label != ignore
+                logit, label = logit[mask], label[mask]
+            losses.append(lovasz_hinge_flat(logit, label))
+        if not losses:
+            return logits.sum() * 0.0
+        return torch.stack(losses).mean()
+    if ignore is not None:
+        mask = labels != ignore
+        logits, labels = logits[mask], labels[mask]
+    return lovasz_hinge_flat(logits, labels)
+
+
+def binary_lovasz_loss(logits, labels, ignore=255):
+    """logits: (B, 2, H, W), labels: (B, H, W) with 0/1/ignore."""
+    margin = logits[:, 1] - logits[:, 0]
+    return lovasz_hinge(margin, labels, per_image=True, ignore=ignore)
