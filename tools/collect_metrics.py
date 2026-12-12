@@ -1,18 +1,19 @@
 #!/usr/bin/env python3
-"""从 outputs/ 的 train_log.csv 汇总最佳指标，写入 docs/experiment_metrics.xlsx。
+"""从 outputs/ 的 train_log.csv 汇总指标，写入 docs/experiment_metrics.xlsx。
 
 用法：
     python tools/collect_metrics.py                 # 扫描 outputs/ 下全部版本
     python tools/collect_metrics.py --version v0_baseline --dry-run
     python tools/collect_metrics.py --xlsx docs/experiment_metrics.xlsx
 
-说明：
-- 每行取 test-as-val 中 F1 最高的 epoch（与训练代码保存 best 的规则一致）；
-- 同一 (Version, Run, Dataset) 重复执行会更新原行，不会重复追加；
+协议：
+- test-as-val（Run0）：取日志中 F1 最高的 epoch，与该 run 保存 best 的规则一致；
+- strict：日志只用于 val 选模记录；正式 test 指标必须来自同目录 test_metrics.json
+  （由 models/test.py 在冻结 checkpoint 上生成）。没有 final test 时写 strict-val 行，
+  备注 "final test pending"，不与正式 test 表混淆；
+- 同一 (Version, Run, Dataset) 重复执行会更新原行；
 - 默认只读本地 outputs/，先执行
-  `python tools/server_sync.py download outputs --source-abs //home/yqwang/outputs/TIER-CD`
-  同步日志；
-- 复杂度取同目录 complexity.json；部署/训练参数量当前相同（无训练期辅助模块）。
+  `python tools/server_sync.py download outputs --source-abs //home/yqwang/outputs/TIER-CD`。
 """
 from __future__ import annotations
 
@@ -31,7 +32,6 @@ HEADERS = [
     "Params 部署(M)", "Params 训练(M)", "FLOPs(G)", "输入尺寸",
     "Checkpoint 路径", "日志路径", "日期", "备注",
 ]
-F1_COL = 9  # train_log.csv 的 f1 列（0-based）
 
 
 def parse_log(csv_path: Path) -> dict | None:
@@ -48,9 +48,72 @@ def parse_log(csv_path: Path) -> dict | None:
         "f1": float(best["f1"]),
         "iou": float(best["iou"]),
         "kappa": float(best["kappa"]),
-        "lr_backbone": best.get("lr_backbone"),
-        "lr_head": best.get("lr_head"),
         "last_epoch": int(rows[-1]["epoch"]),
+        "protocol": best.get("protocol") or "",
+        "eval_split": best.get("eval_split") or "",
+    }
+
+
+def _json(path: Path) -> dict:
+    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+
+
+def build_record(ds_dir: Path, log: Path, parsed: dict, cfg: dict, comp: dict) -> dict:
+    version, run = ds_dir.parent.parent.name, ds_dir.parent.name
+    dataset = ds_dir.name
+    ckpt_root = cfg.get("ckpt_root", "/share_datasets/yqwang/checkpoints/TIER-CD").rstrip("/")
+    planned = int(cfg.get("epochs", parsed["last_epoch"] + 1) or parsed["last_epoch"] + 1)
+    seed = cfg.get("seed", "")
+    protocol = cfg.get("protocol", "test-as-val")
+    test_json = _json(ds_dir / "test_metrics.json")
+    summary = _json(ds_dir / "summary.json")
+
+    if protocol == "strict" and test_json.get("split") == "test":
+        metrics = test_json["metrics"]
+        ckpt_path = test_json.get("checkpoint") or summary.get("best_checkpoint", "")
+        record_protocol = "strict-test"
+        best_epoch = test_json.get("epoch", parsed["best_epoch"])
+        note = f"epochs={parsed['last_epoch'] + 1}/{planned}; final test on frozen best"
+        if parsed["eval_split"]:
+            note += f"; val select split={parsed['eval_split']}"
+    elif protocol == "strict":
+        metrics = {k: parsed[k] for k in ("recall", "precision", "oa", "f1", "iou", "kappa")}
+        best_name = f"{dataset}_best_F1={parsed['f1']:.4f}.pth"
+        ckpt_path = summary.get("best_checkpoint") or f"{ckpt_root}/{version}/{run}/{dataset}/{best_name}"
+        record_protocol = "strict-val"
+        best_epoch = parsed["best_epoch"]
+        note = f"epochs={parsed['last_epoch'] + 1}/{planned}; final test pending"
+    else:
+        metrics = {k: parsed[k] for k in ("recall", "precision", "oa", "f1", "iou", "kappa")}
+        best_name = f"{dataset}_best_F1={parsed['f1']:.4f}.pth"
+        ckpt_path = f"{ckpt_root}/{version}/{run}/{dataset}/{best_name}"
+        record_protocol = "test-as-val"
+        best_epoch = parsed["best_epoch"]
+        note = f"epochs={parsed['last_epoch'] + 1}/{planned}; test-as-val (optimistic)"
+
+    deploy_m = comp.get("deploy_params_m", comp.get("params_m", ""))
+    train_m = comp.get("train_params_m", comp.get("params_m", ""))
+    return {
+        "Version": version,
+        "Run": run,
+        "Dataset": dataset,
+        "Protocol": record_protocol,
+        "Seed": seed,
+        "Best Epoch": best_epoch,
+        "Recall": round(metrics["recall"], 4),
+        "Precision": round(metrics["precision"], 4),
+        "OA": round(metrics["oa"], 4),
+        "F1": round(metrics["f1"], 4),
+        "IoU": round(metrics["iou"], 4),
+        "Kappa": round(metrics["kappa"], 4),
+        "Params 部署(M)": round(deploy_m, 4) if deploy_m != "" else "",
+        "Params 训练(M)": round(train_m, 4) if train_m != "" else "",
+        "FLOPs(G)": round(comp["flops_g"], 3) if comp.get("flops_g") else "",
+        "输入尺寸": comp.get("input_size", 256),
+        "Checkpoint 路径": ckpt_path,
+        "日志路径": str(log.relative_to(ROOT)).replace("\\", "/") if log.is_relative_to(ROOT) else str(log),
+        "日期": datetime.fromtimestamp(log.stat().st_mtime).strftime("%Y-%m-%d"),
+        "备注": note,
     }
 
 
@@ -58,42 +121,15 @@ def collect(output_root: Path, version: str | None) -> list[dict]:
     records: list[dict] = []
     for log in sorted(output_root.glob("*/*/*/train_log.csv")):
         ds_dir = log.parent
-        run_dir = ds_dir.parent
-        ver_dir = run_dir.parent
+        ver_dir = ds_dir.parent.parent
         if version and ver_dir.name != version:
             continue
-        cfg_path = ds_dir / "config.json"
-        cfg = json.loads(cfg_path.read_text(encoding="utf-8")) if cfg_path.exists() else {}
-        comp_path = ds_dir / "complexity.json"
-        comp = json.loads(comp_path.read_text(encoding="utf-8")) if comp_path.exists() else {}
         parsed = parse_log(log)
         if not parsed:
             continue
-        dataset = ds_dir.name
-        ckpt_root = cfg.get("ckpt_root", "/share_datasets/yqwang/checkpoints/TIER-CD").rstrip("/")
-        best_name = f"{dataset}_best_F1={parsed['f1']:.4f}.pth"
-        records.append({
-            "Version": ver_dir.name,
-            "Run": run_dir.name,
-            "Dataset": dataset,
-            "Protocol": "test-as-val",
-            "Seed": cfg.get("seed", ""),
-            "Best Epoch": parsed["best_epoch"],
-            "Recall": round(parsed["recall"], 4),
-            "Precision": round(parsed["precision"], 4),
-            "OA": round(parsed["oa"], 4),
-            "F1": round(parsed["f1"], 4),
-            "IoU": round(parsed["iou"], 4),
-            "Kappa": round(parsed["kappa"], 4),
-            "Params 部署(M)": comp.get("params_m", ""),
-            "Params 训练(M)": comp.get("params_m", ""),
-            "FLOPs(G)": round(comp["flops_g"], 3) if comp.get("flops_g") else "",
-            "输入尺寸": comp.get("input_size", 256),
-            "Checkpoint 路径": f"{ckpt_root}/{ver_dir.name}/{run_dir.name}/{dataset}/{best_name}",
-            "日志路径": str(log.relative_to(ROOT)).replace("\\", "/") if log.is_relative_to(ROOT) else str(log),
-            "日期": datetime.fromtimestamp(log.stat().st_mtime).strftime("%Y-%m-%d"),
-            "备注": f"last_epoch={parsed['last_epoch']}/200",
-        })
+        cfg = _json(ds_dir / "config.json")
+        comp = _json(ds_dir / "complexity.json")
+        records.append(build_record(ds_dir, log, parsed, cfg, comp))
     return records
 
 
@@ -110,12 +146,12 @@ def write_xlsx(xlsx: Path, records: list[dict]) -> None:
         key = (rec["Version"], rec["Run"], rec["Dataset"])
         row = existing.get(key)
         if row is None:
-            row = ws.max_row + 1 if ws.cell(ws.max_row, 1).value else 2
-            # 找到第一行空行
             for r in range(2, ws.max_row + 1):
                 if not ws.cell(r, 1).value:
                     row = r
                     break
+            if row is None:
+                row = ws.max_row + 1
             existing[key] = row
         for c, header in enumerate(HEADERS, start=1):
             ws.cell(row, c, rec.get(header, ""))
@@ -135,7 +171,7 @@ def main() -> None:
     records = collect(Path(args.output_root), args.version)
     if not records:
         raise SystemExit("没有找到 train_log.csv，请先同步 outputs/")
-    cols = ["Version", "Run", "Dataset", "F1", "IoU", "Kappa", "OA", "Best Epoch"]
+    cols = ["Version", "Run", "Dataset", "Protocol", "F1", "IoU", "Kappa", "OA", "Best Epoch"]
     widths = {c: max(len(c), *(len(str(r[c])) for r in records)) for c in cols}
     print("| " + " | ".join(c.ljust(widths[c]) for c in cols) + " |")
     print("|" + "|".join("-" * (widths[c] + 2) for c in cols) + "|")

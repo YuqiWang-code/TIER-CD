@@ -22,12 +22,13 @@ import random
 
 import numpy as np
 import torch
-from PIL import Image
+from PIL import Image, ImageEnhance
 from torch.utils.data import Dataset
 
 MEAN = np.array([0.485, 0.456, 0.406], dtype=np.float32).reshape(1, 1, 3)
 STD = np.array([0.229, 0.224, 0.225], dtype=np.float32).reshape(1, 1, 3)
 IMG_EXTS = (".png", ".jpg", ".jpeg", ".tif", ".tiff", ".bmp")
+AUG_MODES = ("basic", "strong")
 
 #: Aliases accepted on the command line -> directory name under the data root.
 DATASET_ALIASES = {
@@ -58,14 +59,19 @@ def _read_rgb(path):
         return np.asarray(im.convert("RGB"), dtype=np.uint8)
 
 
-def _read_mask(path):
-    with Image.open(path) as im:
-        arr = np.asarray(im)
+def mask_to_binary(arr):
+    """Binarise a mask array with the same rule everywhere: 0/1 -> >0, else >=128."""
     if arr.ndim == 3:
         arr = arr[..., 0]
     if arr.max(initial=0) <= 1:
         return (arr > 0).astype(np.uint8)
     return (arr >= 128).astype(np.uint8)
+
+
+def _read_mask(path):
+    with Image.open(path) as im:
+        arr = np.asarray(im)
+    return mask_to_binary(arr)
 
 
 def _read_list(path):
@@ -115,10 +121,70 @@ def _augment(t1, t2, mask, size):
     return t1, t2, mask
 
 
+def _resize_rgb(img, size):
+    return np.asarray(Image.fromarray(img).resize((size, size), Image.BILINEAR), dtype=np.uint8)
+
+
+def _resize_mask(mask, size):
+    return np.asarray(Image.fromarray(mask).resize((size, size), Image.NEAREST), dtype=np.uint8)
+
+
+def _jitter(img, brightness, contrast, saturation):
+    """Fixed order: brightness -> contrast -> saturation."""
+    im = Image.fromarray(img)
+    im = ImageEnhance.Brightness(im).enhance(brightness)
+    im = ImageEnhance.Contrast(im).enhance(contrast)
+    im = ImageEnhance.Color(im).enhance(saturation)
+    return np.asarray(im, dtype=np.uint8)
+
+
+def _strong_augment(t1, t2, mask, size):
+    """Run1 A1: synchronised scale + photometric jitter + weak independent jitter.
+
+    Geometry is identical for T1/T2/GT; photometric operations touch RGB only.
+    Padded GT is 255 (ignore), never a fake background.
+    """
+    if random.random() < 0.5:
+        scale = random.uniform(0.75, 1.25)
+        new_size = max(1, int(round(size * scale)))
+        if abs(new_size - size) > 0:
+            t1 = _resize_rgb(t1, new_size)
+            t2 = _resize_rgb(t2, new_size)
+            mask = _resize_mask(mask, new_size)
+            if new_size >= size:
+                top = random.randint(0, new_size - size)
+                left = random.randint(0, new_size - size)
+                t1 = t1[top:top + size, left:left + size]
+                t2 = t2[top:top + size, left:left + size]
+                mask = mask[top:top + size, left:left + size]
+            else:
+                pad = size - new_size
+                top, left = random.randint(0, pad), random.randint(0, pad)
+                pads = ((top, pad - top), (left, pad - left))
+                t1 = np.pad(t1, pads + ((0, 0),), mode="reflect")
+                t2 = np.pad(t2, pads + ((0, 0),), mode="reflect")
+                mask = np.pad(mask, pads, mode="constant", constant_values=255)
+
+    if random.random() < 0.5:
+        b = random.uniform(0.85, 1.15)
+        c = random.uniform(0.85, 1.15)
+        s = random.uniform(0.90, 1.10)
+        t1 = _jitter(t1, b, c, s)
+        t2 = _jitter(t2, b, c, s)
+
+    if random.random() < 0.3:
+        t1 = _jitter(t1, random.uniform(0.90, 1.10), random.uniform(0.90, 1.10), 1.0)
+        t2 = _jitter(t2, random.uniform(0.90, 1.10), random.uniform(0.90, 1.10), 1.0)
+
+    return np.ascontiguousarray(t1), np.ascontiguousarray(t2), np.ascontiguousarray(mask)
+
+
 class ChangeDetectionDataset(Dataset):
     """Samples are ``(t1, t2, mask, name)`` with images as float CHW tensors."""
 
-    def __init__(self, root, dataset, split="train", crop_size=256, train=False, limit=None):
+    def __init__(self, root, dataset, split="train", crop_size=256, train=False, limit=None, aug="basic"):
+        if aug not in AUG_MODES:
+            raise ValueError(f"unknown augmentation mode: {aug}")
         self.dataset_dir = canonical_dataset(dataset)
         self.root_dir = os.path.join(root, self.dataset_dir)
         if not os.path.isdir(self.root_dir):
@@ -142,6 +208,7 @@ class ChangeDetectionDataset(Dataset):
         self.split = split
         self.crop_size = crop_size
         self.train = train
+        self.aug = aug
 
     def _patch_records(self, list_dir, split):
         list_path = os.path.join(list_dir, f"{split}.txt")
@@ -186,9 +253,11 @@ class ChangeDetectionDataset(Dataset):
         mask = _read_mask(m)
         if self.train:
             t1, t2, mask = _augment(t1, t2, mask, self.crop_size)
+            if self.aug == "strong":
+                t1, t2, mask = _strong_augment(t1, t2, mask, self.crop_size)
         return (
-            torch.from_numpy(_normalize(t1)),
-            torch.from_numpy(_normalize(t2)),
-            torch.from_numpy(mask.astype(np.int64)),
+            torch.from_numpy(np.ascontiguousarray(_normalize(t1))),
+            torch.from_numpy(np.ascontiguousarray(_normalize(t2))),
+            torch.from_numpy(np.ascontiguousarray(mask.astype(np.int64))),
             name,
         )

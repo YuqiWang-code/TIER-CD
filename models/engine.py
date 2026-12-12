@@ -1,4 +1,4 @@
-"""Training / evaluation utilities (DDP, BF16, CE + 2*Lovasz, cosine schedule)."""
+"""Training / evaluation utilities (DDP, BF16, CE + Lovasz, cosine schedule)."""
 
 import glob
 import math
@@ -9,11 +9,12 @@ import numpy as np
 import torch
 import torch.distributed as dist
 import torch.nn.functional as F
-from torch.utils.data import DataLoader, DistributedSampler
+from torch.utils.data import DataLoader, DistributedSampler, Subset
 
 from .data import ChangeDetectionDataset
-from .losses import binary_lovasz_loss
+from .losses import binary_lovasz_loss, binary_lovasz_softmax_loss, native_aux_ce
 from .metrics import ConfusionMatrix
+from .model import unwrap_inference
 
 
 def seed_everything(seed):
@@ -84,10 +85,22 @@ def set_lrs(optimizer, step, total_steps, warmup_steps, min_lr):
 
 def build_loaders(args, world_size):
     train_set = ChangeDetectionDataset(
-        args.data_root, args.dataset, "train", crop_size=args.crop_size, train=True, limit=args.limit_train
+        args.data_root,
+        args.dataset,
+        "train",
+        crop_size=args.crop_size,
+        train=True,
+        limit=args.limit_train,
+        aug=args.aug,
     )
-    test_set = ChangeDetectionDataset(
-        args.data_root, args.dataset, "test", crop_size=args.crop_size, train=False, limit=args.limit_test
+    eval_split = "val" if args.protocol == "strict" else "test"
+    eval_set = ChangeDetectionDataset(
+        args.data_root,
+        args.dataset,
+        eval_split,
+        crop_size=args.crop_size,
+        train=False,
+        limit=args.limit_test,
     )
     if world_size > 1:
         train_sampler = DistributedSampler(train_set, num_replicas=world_size, shuffle=True, drop_last=True)
@@ -105,48 +118,102 @@ def build_loaders(args, world_size):
         worker_init_fn=worker_init_fn,
         persistent_workers=args.workers > 0,
     )
-    return train_set, test_set, train_loader, train_sampler
+    return train_set, eval_set, train_loader, train_sampler, eval_split
 
 
 @torch.no_grad()
-def evaluate(model, dataset, device, batch_size=1, num_workers=4, amp=True):
-    model.eval()
-    world = get_world_size()
-    sampler = (
-        DistributedSampler(dataset, num_replicas=world, shuffle=False, drop_last=False) if world > 1 else None
-    )
+def evaluate(model, dataset, device, batch_size=1, num_workers=4, amp=True, thresholds=None):
+    """Exact evaluation over every sample exactly once, independent of batch padding.
+
+    ``thresholds=None`` uses argmax (the official 0.50 operating point). A list of
+    thresholds accumulates one global confusion matrix per threshold in a single pass.
+    """
+    raw = unwrap(model)
+    was_training = raw.training
+    raw.eval()
+    world, rank = get_world_size(), get_rank()
+
+    if world > 1:
+        for buf in raw.buffers():
+            dist.broadcast(buf.data, src=0)
+
+    indices = list(range(rank, len(dataset), world))
     loader = DataLoader(
-        dataset,
+        Subset(dataset, indices),
         batch_size=batch_size,
         shuffle=False,
-        sampler=sampler,
         num_workers=num_workers,
         pin_memory=True,
         drop_last=False,
     )
-    cm = ConfusionMatrix(num_classes=2, device=device)
+    keys = [0.5] if thresholds is None else list(thresholds)
+    cms = {k: ConfusionMatrix(num_classes=2, device=device) for k in keys}
     total = 0
     for t1, t2, mask, _ in loader:
         t1 = t1.to(device, non_blocking=True)
         t2 = t2.to(device, non_blocking=True)
         mask = mask.to(device, non_blocking=True)
         with torch.autocast(device_type="cuda", dtype=torch.bfloat16, enabled=amp):
-            logits = model(t1, t2)
-        pred = logits.float().argmax(dim=1)
-        cm.update(pred, mask)
+            logits = unwrap_inference(raw(t1, t2))
+        logits = logits.float()
+        if thresholds is None:
+            cms[0.5].update(logits.argmax(dim=1), mask)
+        else:
+            prob = logits.softmax(dim=1)[:, 1]
+            for th in keys:
+                cms[th].update((prob > th).long(), mask)
         total += mask.shape[0]
-    cm.all_reduce()
-    metrics = cm.compute()
-    metrics["total_pixels"] = int(cm.mat.sum().item())
-    metrics["num_images"] = int(total)
-    model.train()
-    return metrics
+
+    total_t = torch.tensor([total], dtype=torch.int64, device=device)
+    if world > 1:
+        dist.all_reduce(total_t, op=dist.ReduceOp.SUM)
+    for cm in cms.values():
+        cm.all_reduce()
+    if int(total_t.item()) != len(dataset):
+        raise RuntimeError(f"evaluation covered {int(total_t.item())} samples, expected {len(dataset)}")
+
+    def pack(cm):
+        m = cm.compute()
+        pixels = int(cm.mat.sum().item())
+        m["num_images"] = int(total_t.item())
+        m["total_pixels"] = pixels
+        m["pred_fg_ratio"] = (m["tp"] + m["fp"]) / max(pixels, 1)
+        m["gt_fg_ratio"] = (m["tp"] + m["fn"]) / max(pixels, 1)
+        return m
+
+    raw.train(was_training)
+    if thresholds is None:
+        return pack(cms[0.5])
+    return {float(k): pack(cm) for k, cm in cms.items()}
+
+
+def cutmix_batch(t1, t2, mask, prob):
+    """Paired CutMix: the same donor image/region is pasted into T1, T2 and GT."""
+    if prob <= 0 or random.random() >= prob:
+        return t1, t2, mask
+    b, _, h, w = t1.shape
+    if b < 2:
+        return t1, t2, mask
+    perm = torch.randperm(b, device=t1.device)
+    lam = float(np.random.beta(1.0, 1.0))
+    ratio = math.sqrt(max(0.0, 1.0 - lam))
+    cut_w, cut_h = int(w * ratio), int(h * ratio)
+    if cut_w < 1 or cut_h < 1:
+        return t1, t2, mask
+    cx, cy = random.randint(0, w - 1), random.randint(0, h - 1)
+    x0, y0 = max(cx - cut_w // 2, 0), max(cy - cut_h // 2, 0)
+    x1, y1 = min(x0 + cut_w, w), min(y0 + cut_h, h)
+    src1, src2, srcm = t1[perm].clone(), t2[perm].clone(), mask[perm].clone()
+    t1[:, :, y0:y1, x0:x1] = src1[:, :, y0:y1, x0:x1]
+    t2[:, :, y0:y1, x0:x1] = src2[:, :, y0:y1, x0:x1]
+    mask[:, y0:y1, x0:x1] = srcm[:, y0:y1, x0:x1]
+    return t1, t2, mask
 
 
 def train_one_epoch(model, loader, optimizer, device, epoch, steps_per_epoch, total_steps, args, print_fn=None):
     model.train()
     amp = not args.no_amp
-    sum_loss = sum_ce = sum_lov = 0.0
+    sums = {"loss": 0.0, "ce": 0.0, "lovasz": 0.0, "main": 0.0, "aux2": 0.0, "aux3": 0.0}
     n = 0
     for step, (t1, t2, mask, _) in enumerate(loader):
         global_step = epoch * steps_per_epoch + step
@@ -154,31 +221,51 @@ def train_one_epoch(model, loader, optimizer, device, epoch, steps_per_epoch, to
         t1 = t1.to(device, non_blocking=True)
         t2 = t2.to(device, non_blocking=True)
         mask = mask.to(device, non_blocking=True)
+        if getattr(args, "cutmix_prob", 0.0) > 0:
+            t1, t2, mask = cutmix_batch(t1, t2, mask, args.cutmix_prob)
 
         optimizer.zero_grad(set_to_none=True)
         with torch.autocast(device_type="cuda", dtype=torch.bfloat16, enabled=amp):
-            logits = model(t1, t2)
+            out = model(t1, t2)
+        if isinstance(out, (tuple, list)):
+            logits, aux = out[0], out[1]
+        else:
+            logits, aux = out, None
         logits = logits.float()
         ce = F.cross_entropy(logits, mask, ignore_index=255)
-        lov = binary_lovasz_loss(logits, mask, ignore=255)
-        loss = ce + 2.0 * lov
+        if args.loss_type == "softmax":
+            lov = binary_lovasz_softmax_loss(logits, mask, ignore=255)
+        else:
+            lov = binary_lovasz_loss(logits, mask, ignore=255)
+        main_loss = ce + args.lovasz_weight * lov
+        loss = main_loss
+        aux2 = aux3 = logits.sum() * 0.0
+        if aux is not None:
+            aux2 = native_aux_ce(aux[0], mask)
+            aux3 = native_aux_ce(aux[1], mask)
+            loss = main_loss + 0.4 * aux2 + 0.2 * aux3
+
         loss.backward()
         if args.clip_grad > 0:
             torch.nn.utils.clip_grad_norm_(model.parameters(), args.clip_grad)
         optimizer.step()
 
-        sum_loss += loss.item()
-        sum_ce += ce.item()
-        sum_lov += lov.item()
+        sums["loss"] += loss.item()
+        sums["ce"] += ce.item()
+        sums["lovasz"] += lov.item()
+        sums["main"] += main_loss.item()
+        sums["aux2"] += float(aux2)
+        sums["aux3"] += float(aux3)
         n += 1
         if print_fn and is_main_process() and (step + 1) % args.print_freq == 0:
             print_fn(
                 f"[epoch {epoch}][step {step + 1}/{steps_per_epoch}] "
                 f"loss={loss.item():.4f} ce={ce.item():.4f} lovasz={lov.item():.4f} "
-                f"lr_bb={lrs.get('backbone', 0):.2e} lr_head={lrs.get('head', 0):.2e}",
+                + (f"aux2={float(aux2):.4f} aux3={float(aux3):.4f} " if aux is not None else "")
+                + f"lr_bb={lrs.get('backbone', 0):.2e} lr_head={lrs.get('head', 0):.2e}",
                 flush=True,
             )
-    return {"loss": sum_loss / max(n, 1), "ce": sum_ce / max(n, 1), "lovasz": sum_lov / max(n, 1)}
+    return {k: v / max(n, 1) for k, v in sums.items()}
 
 
 def save_checkpoint(path, model, optimizer, epoch, best_f1, args, metrics=None):
@@ -193,9 +280,9 @@ def save_checkpoint(path, model, optimizer, epoch, best_f1, args, metrics=None):
     torch.save(state, path)
 
 
-def load_checkpoint(path, model, optimizer=None, device="cuda"):
+def load_checkpoint(path, model, optimizer=None, device="cuda", strict=True):
     ckpt = torch.load(path, map_location=device)
-    unwrap(model).load_state_dict(ckpt["model"])
+    unwrap(model).load_state_dict(ckpt["model"], strict=strict)
     if optimizer is not None and "optimizer" in ckpt:
         optimizer.load_state_dict(ckpt["optimizer"])
     return ckpt

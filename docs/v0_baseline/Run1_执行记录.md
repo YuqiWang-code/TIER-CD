@@ -1,0 +1,83 @@
+# Run1 执行记录（基线诊断与配方候选）
+
+> 规范来源：[docs/temporary/TIER-CD_Baseline_Run1.md](../temporary/TIER-CD_Baseline_Run1.md)（用户 2026-12-12 提供）。
+> 本文记录**实际实现、运行状态与结果**；规范本身不复制，只记录差异与证据。
+> 代码位置：`models/`（Run1 修改）、`train_scripts/v0_baseline/Run1/`。
+
+## 1. 实现清单
+
+| 模块 | 文件 | 关键内容 |
+|---|---|---|
+| 模型 | `models/model.py` | `TFM(mode=concat/diff_mean)`；`deep_supervision`（aux2 32×32/96ch、aux3 16×16/160ch）；`joint_encode`（一次编码）；`deploy_state_dict` 过滤 aux |
+| 构建/加载 | `models/build.py` | 旧 ckpt 缺省字段自动回退 Run0；strict 重建；部署加载 |
+| 损失 | `models/losses/lovasz.py`、`aux_ce.py` | `binary_lovasz_softmax_loss`（HAM-CD 对齐，present/ignore 255）；`native_aux_ce` |
+| 数据 | `models/data/dataset.py` | `aug=basic/strong`；同步几何；GT pad=255；RGB-only 光度；独立弱扰动 p=0.3 |
+| 训练 | `models/engine.py`、`train.py` | `protocol=strict/test-as-val`；精确评估（rank 分片无补样、全量断言）；Paired CutMix；DS 损失 `main+0.4aux2+0.2aux3`；日志新列；dataset/seed 精确 resume 校验 |
+| 测试 | `models/test.py` | 冻结 ckpt 单次 test；`--threshold-sweep` 仅 val；`--verify-deploy` |
+| 复杂度 | `models/complexity.py` | 部署/训练参数量分开；FLOPs 按部署模型 |
+| 工具 | `tools/smoke_check.py`（+`check_run1_units`）、`collect_metrics.py`、`dataset_stats.py` | 代码级单测、strict 协议指标收集、change ratio 统计 |
+
+## 2. 协议与指标口径
+
+- **Run0 复现**：`test-as-val`，每 epoch 在 test 上选 best（历史口径，仅用于和 Run0 对齐）。
+- **Run1 主消融**：`strict`，每 epoch 在 **val** 上选 best，训练全程不碰 test；冻结后 `models/test.py --split test` 只跑一次。
+- **阈值**：主指标沿用 argmax（0.50）；仅供诊断的 val 阈值扫描 0.20–0.80（步长 0.05，另含 0.5），输出各阈值六指标与 TP/FP/TN/FN，不用于选模型。
+- **可复现字段**：`config.json` 记录 git commit、`split_fingerprints`（list 文件 sha256+行数）、完整 args；`summary.json` 记录 best epoch/checkpoint；`test_*.json` 记录 checkpoint 路径/seed/epoch/protocol/split/阈值/混淆计数/复杂度/`num_images`/`total_pixels`。
+
+## 3. 启动命令
+
+```bash
+# P0：SYSU 上 R0 → L1 → A1 → T1（串行，200 epochs each）
+cd /home/yqwang/projects/TIER-CD
+tmux new -s tiercd_run1_p0
+bash train_scripts/v0_baseline/Run1/train_p0_sysu.sh
+
+# 单实验通用入口
+bash train_scripts/v0_baseline/Run1/train_one.sh L1 SYSU 42 --loss-type softmax
+
+# 定稿四数据集（C1 组合由 P0 决定，默认 L1+A1+T1+D1）
+C1_FLAGS="--loss-type softmax --aug strong --tfm-mode diff_mean --deep-supervision" \
+  bash train_scripts/v0_baseline/Run1/train_final_all.sh
+
+# strict 冻结后 test 一次
+bash train_scripts/v0_baseline/Run1/test_final_all.sh C1 42
+```
+
+输出：`outputs/v0_baseline/Run1_<exp>_<dataset>_seed42_strict/<DATASET>/`；权重：`checkpoints/v0_baseline/...`。
+
+## 4. 验证记录
+
+| 日期 | 内容 | 结果 |
+|---|---|---|
+| 2026-12-12 | 本地 CPU 单测 `.tmp/local_unit_test.py`：5 种模型变体前/反向、diff_mean 交换一致、joint_encode 等价、DS 部署过滤与 logits 一致、hinge/softmax 有限、全背景/全前景、correct<wrong、HAM-CD 参考实现对齐、strong aug、checkpoint 重建 | **18/18 PASS** |
+| 2026-12-12 | 精确评估：33 张假数据，batch 8 | `num_images=33, total_pixels=33×256×256` PASS |
+| 2026-12-12 | 服务器 `tools/smoke_check.py`（含 `check_run1_units`，真实 CDD val 33 张） | **49/49 PASS**（含 FLOPs 口径：双分支 encoder 0.817G + 全模型 1.062G） |
+| 2026-12-12 | SYSU Run0 阈值诊断（val，单次推理累积 13 个 CM） | 见 §4.1，best 在 0.50 已最优；last 降阈值可回 Recall 但非主指标 |
+
+### 4.1 SYSU Run0 阈值诊断（val，4000 张）
+
+| checkpoint | th=0.50 F1 | val 最优 th | 最优 F1 | 说明 |
+|---|---|---|---|---|
+| best（epoch 6, test F1=0.8247） | 0.7992 | 0.50 | 0.7992 | 0.45–0.55 几乎持平，argmax 无需改 |
+| last（epoch 199, test F1=0.8035） | 0.7894 | 0.25 | 0.7992 | 降阈值 +0.98pt，但 pred_fg 0.183→0.205，仍低于 gt 0.215；Recall 0.730→0.779 |
+
+结论：阈值不是 SYSU 回落的主因；best 与 last 在 val 上仅差 0.010，test 上差 0.021，说明后期退化主要发生在 test 分布/采样波动，strict 协议用 val 选模能避开一部分。主指标仍用 argmax(0.50)，阈值仅诊断。
+
+
+## 5. 实验状态
+
+| 实验 | 数据集 | 状态 | best epoch | strict-val F1 | strict-test F1 | 备注 |
+|---|---|---|---|---|---|---|
+| R0 | SYSU | 待启动 | | | | Run0 配方 strict 对照 |
+| L1 | SYSU | 待启动 | | | | CE+2×Lovász-Softmax |
+| A1 | SYSU | 待启动 | | | | 同步强增强 |
+| T1 | SYSU | 待启动 | | | | TFM=diff_mean |
+| D1 | — | 待定 | | | | 视 P0 日志 |
+| C1 | 四数据集 | 待定 | | | | P0 后决定 |
+
+## 6. 判断标准（预先登记）
+
+- 看 strict-val F1 的 epoch 轨迹与最后 20 epoch 均值，不只看单点 best；同时记录 best epoch，避免把"训练更久"误判为"方法更好"。
+- 任一项相对 R0 的 strict-val F1 提升 <0.3 个点视为噪声，不进入 C1；≥0.5 个点且轨迹稳定才保留。
+- SYSU 额外看 best 后是否回落、Recall 是否塌陷（Run0 的 0.8247@6 → 0.8035@199 是重点诊断对象）。
+- 复杂度硬约束：部署 ≤3.5M、≤2.0G FLOPs；D1 只增加训练参数，部署参数量必须不变。

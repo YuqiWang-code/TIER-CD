@@ -1,7 +1,13 @@
-"""Evaluate a checkpoint on the test split and report the 6 metrics + complexity.
+"""Evaluate a checkpoint and report the six metrics, confusion counts and complexity.
 
-    torchrun --nproc_per_node=2 models/test.py --dataset SYSU \
-        --checkpoint /share_datasets/yqwang/checkpoints/TIER-CD/v0_baseline/Run0_sysu_seed42/SYSU/SYSU_best_F1=0.8123.pth
+Examples:
+    # final test once a strict run is frozen
+    torchrun --nproc_per_node=2 --master_port=29561 models/test.py \
+        --dataset SYSU --run Run1_R0_sysu_seed42_strict --split test
+
+    # threshold diagnostic on validation (best/last Run0 checkpoint)
+    python models/test.py --dataset SYSU --checkpoint /path/best.pth \
+        --split val --threshold-sweep --output /path/diag/best_val.json
 """
 
 import argparse
@@ -12,14 +18,16 @@ import sys
 
 import torch
 import torch.distributed as dist
-import torch.nn as nn
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from models import TIERBaseline  # noqa: E402
+from models.build import load_deploy_model, load_model  # noqa: E402
 from models.complexity import model_complexity  # noqa: E402
 from models.data import ChangeDetectionDataset, canonical_dataset  # noqa: E402
-from models.engine import evaluate, get_world_size, is_main_process, load_checkpoint  # noqa: E402
+from models.engine import evaluate, get_rank, get_world_size, is_main_process  # noqa: E402
+
+METRIC_KEYS = ("recall", "precision", "oa", "f1", "iou", "kappa", "tp", "fp", "tn", "fn",
+               "pred_fg_ratio", "gt_fg_ratio")
 
 
 def parse_args():
@@ -30,12 +38,15 @@ def parse_args():
     p.add_argument("--ckpt-root", default="/share_datasets/yqwang/checkpoints/TIER-CD")
     p.add_argument("--version", default="v0_baseline")
     p.add_argument("--run", default=None)
-    p.add_argument("--output", default=None, help="json output path; default next to checkpoint")
-    p.add_argument("--split", default="test")
+    p.add_argument("--output", default=None, help="json output path or directory")
+    p.add_argument("--split", choices=("train", "val", "test"), default="test")
     p.add_argument("--workers", type=int, default=4)
     p.add_argument("--limit", type=int, default=0)
+    p.add_argument("--eval-batch-size", type=int, default=8)
     p.add_argument("--no-amp", action="store_true")
     p.add_argument("--crop-size", type=int, default=256)
+    p.add_argument("--threshold-sweep", action="store_true")
+    p.add_argument("--verify-deploy", action="store_true")
     return p.parse_args()
 
 
@@ -61,6 +72,9 @@ def resolve_checkpoint(args):
 def main():
     args = parse_args()
     args.dataset = canonical_dataset(args.dataset)
+    if args.threshold_sweep and args.split != "val":
+        raise SystemExit("--threshold-sweep is only allowed with --split val")
+
     distributed = "RANK" in os.environ and int(os.environ.get("WORLD_SIZE", "1")) > 1
     if distributed:
         dist.init_process_group(backend="nccl")
@@ -72,44 +86,103 @@ def main():
     device = torch.device("cuda", local_rank)
 
     ckpt_path = resolve_checkpoint(args)
-    model = TIERBaseline(pretrained=False).to(device)
-    ckpt = load_checkpoint(ckpt_path, model, device=device)
+    model, ckpt = load_model(ckpt_path, device=device)
+    deploy, _ = load_deploy_model(ckpt_path, device=device)
+    complexity = model_complexity(model, input_size=args.crop_size, device=device, deploy_model=deploy)
 
-    complexity = model_complexity(model, input_size=args.crop_size, device=device)
-    if distributed:
-        model = nn.parallel.DistributedDataParallel(model, device_ids=[local_rank], find_unused_parameters=False)
+    if args.verify_deploy and is_main_process():
+        was = model.training
+        model.eval()
+        deploy.eval()
+        with torch.no_grad():
+            x1 = torch.randn(1, 3, args.crop_size, args.crop_size, device=device)
+            x2 = torch.randn(1, 3, args.crop_size, args.crop_size, device=device)
+            a = model(x1, x2)
+            b = deploy(x1, x2)
+        model.train(was)
+        print(f"[verify] deploy vs train logits max|diff|={float((a - b).abs().max()):.3e}", flush=True)
 
     dataset = ChangeDetectionDataset(
         args.data_root, args.dataset, args.split, crop_size=args.crop_size, train=False, limit=args.limit
     )
-    metrics = evaluate(model, dataset, device, batch_size=1, num_workers=args.workers, amp=not args.no_amp)
 
-    if is_main_process():
-        result = {
-            "checkpoint": os.path.abspath(ckpt_path),
-            "dataset": args.dataset,
-            "split": args.split,
-            "seed": ckpt.get("args", {}).get("seed"),
-            "epoch": ckpt.get("epoch"),
-            "metrics": {k: metrics[k] for k in ("recall", "precision", "oa", "f1", "iou", "kappa")},
-            "params_m": complexity["params_m"],
-            "trainable_m": complexity["trainable_m"],
-            "flops_g": complexity.get("flops_g"),
-            "num_images": metrics["num_images"],
-            "total_pixels": metrics["total_pixels"],
-        }
-        out = args.output or os.path.join(os.path.dirname(os.path.abspath(ckpt_path)), "test_metrics.json")
-        os.makedirs(os.path.dirname(out), exist_ok=True)
-        with open(out, "w") as f:
-            json.dump(result, f, indent=2)
+    if args.threshold_sweep:
+        thresholds = [round(0.20 + 0.05 * i, 2) for i in range(13)]
+        if 0.5 not in thresholds:
+            thresholds.append(0.5)
+        thresholds = sorted(set(thresholds))
+        per_threshold = evaluate(
+            model, dataset, device, batch_size=args.eval_batch_size, num_workers=args.workers,
+            amp=not args.no_amp, thresholds=thresholds,
+        )
+        metrics = None
+    else:
+        per_threshold = None
+        metrics = evaluate(
+            model, dataset, device, batch_size=args.eval_batch_size, num_workers=args.workers,
+            amp=not args.no_amp,
+        )
+
+    if not is_main_process():
+        if distributed:
+            dist.destroy_process_group()
+        return
+
+    ckpt_args = ckpt.get("args", {})
+    meta = {
+        "checkpoint": os.path.abspath(ckpt_path),
+        "dataset": args.dataset,
+        "split": args.split,
+        "protocol": ckpt_args.get("protocol", "test-as-val"),
+        "seed": ckpt_args.get("seed"),
+        "epoch": ckpt.get("epoch"),
+        "best_f1_in_ckpt": ckpt.get("best_f1"),
+        "num_images": int(metrics["num_images"]) if metrics else int(next(iter(per_threshold.values()))["num_images"]),
+        "total_pixels": int(metrics["total_pixels"]) if metrics else int(next(iter(per_threshold.values()))["total_pixels"]),
+        "params_m": complexity["deploy_params_m"],
+        "train_params_m": complexity["train_params_m"],
+        "flops_g": complexity.get("flops_g"),
+        "unsupported_ops": complexity.get("unsupported_ops", []),
+        "world_size": world,
+    }
+
+    if args.threshold_sweep:
+        payload = {**meta, "thresholds": {
+            f"{th:.2f}": {k: per_threshold[th][k] for k in METRIC_KEYS} for th in per_threshold
+        }}
+        default_name = "threshold_sweep.json"
+    else:
+        payload = {**meta, "threshold": 0.5, "metrics": {k: metrics[k] for k in METRIC_KEYS}}
+        default_name = "test_metrics.json" if args.split == "test" else f"{args.split}_metrics.json"
+
+    out = args.output
+    if out is None:
+        out = os.path.join(os.path.dirname(os.path.abspath(ckpt_path)), default_name)
+    elif os.path.isdir(out) or out.endswith(os.sep):
+        out = os.path.join(out, default_name)
+    else:
+        if os.path.splitext(out)[1] == "":
+            os.makedirs(out, exist_ok=True)
+            out = os.path.join(out, default_name)
+    os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
+    with open(out, "w") as f:
+        json.dump(payload, f, indent=2)
+
+    if args.threshold_sweep:
+        print(f"[sweep] {args.dataset} {args.split} epoch={ckpt.get('epoch')} images={meta['num_images']}")
+        print("th    F1      Rec     Pre     IoU     Kappa   pred_fg  gt_fg")
+        for th in per_threshold:
+            m = per_threshold[th]
+            print(f"{th:.2f}  {m['f1']:.4f}  {m['recall']:.4f}  {m['precision']:.4f}  {m['iou']:.4f}  {m['kappa']:.4f}  {m['pred_fg_ratio']:.4f}  {m['gt_fg_ratio']:.4f}")
+    else:
         print(
-            f"[test] {args.dataset} {args.split} epoch={result['epoch']} "
+            f"[test] {args.dataset} {args.split} epoch={ckpt.get('epoch')} "
             f"F1={metrics['f1']:.6f} Rec={metrics['recall']:.6f} Pre={metrics['precision']:.6f} "
             f"OA={metrics['oa']:.6f} IoU={metrics['iou']:.6f} Kappa={metrics['kappa']:.6f} "
-            f"params={complexity['params_m']:.3f}M flops={complexity.get('flops_g', 0):.3f}G images={metrics['num_images']}",
-            flush=True,
+            f"params={complexity['deploy_params_m']:.3f}M flops={complexity.get('flops_g', 0):.3f}G "
+            f"images={metrics['num_images']}"
         )
-        print(f"[test] json -> {out}", flush=True)
+    print(f"[test] json -> {out}")
     if distributed:
         dist.destroy_process_group()
 

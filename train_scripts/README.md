@@ -1,37 +1,41 @@
 # train_scripts/ —— 训练与测试启动脚本
 
-每个版本、每个 Run、每个数据集（必要时每个种子）一个脚本，按目录分层存放，禁止所有实验共用一个脚本。
+每个版本、每个 Run、每个数据集一个入口脚本，按目录分层存放，禁止所有实验共用一个脚本。
 
-## 目录格式
+## 目录
 
 ```text
 train_scripts/
-└─ <Version>/                 # 如 Run0_baseline、Run1_backbone
-   └─ <RunName>/              # 如 mobilenetv2_concat
-      ├─ train_levir_seed42.sh
-      ├─ train_sysu_seed42.sh
-      ├─ test_levir_seed42.sh
-      └─ README.md            # 该 Run 的假设、配置差异、启动命令、结果链接
+└─ v0_baseline/
+   ├─ Run0/                     # 2026-12-12 首次基线（四数据集，test-as-val）
+   │  ├─ train_levir.sh ... train_all.sh
+   │  └─ test_all.sh
+   └─ Run1/                     # 基线诊断与配方候选（strict 主协议）
+      ├─ train_one.sh           # 通用单实验入口
+      ├─ train_p0_sysu.sh       # P0：R0/L1/A1/T1 on SYSU
+      ├─ train_final_all.sh     # C1 四数据集
+      └─ test_final_all.sh      # strict 冻结后 test 一次
 ```
 
-## 脚本约定
+## 约定
+
+- 服务器项目目录 `/home/yqwang/projects/TIER-CD`，环境 `tiercd`，双卡 `torchrun --nproc_per_node=2`。
+- 输出：`/home/yqwang/outputs/TIER-CD/<Version>/<Run>/<DATASET>/`；
+  权重：`/share_datasets/yqwang/checkpoints/TIER-CD/<Version>/<Run>/<DATASET>/`，只保留
+  `<DATASET>_best_F1=0.xxxx.pth` 与 `last.pth`。
+- `protocol=strict` 时训练只评 val，test 由 `models/test.py` 在冻结后跑一次；`test-as-val` 仅用于 Run0 复现。
+- 脚本本身提交 Git；脚本里不得出现密码。
+- 启动前先 `bash tools/server_sync.sh`（或 `python tools/server_sync.py upload`）同步代码。
+
+## 常用命令
 
 ```bash
-#!/usr/bin/env bash
-set -euo pipefail
-source ~/miniforge3/etc/profile.d/conda.sh
-conda activate tiercd
-cd /home/yqwang/projects/TIER-CD
-export CUDA_VISIBLE_DEVICES=0
+# Run1 单实验
+bash train_scripts/v0_baseline/Run1/train_one.sh L1 SYSU 42 --loss-type softmax
 
-python -m models.train \
-  --config models/configs/run0_levir.yaml \
-  --seed 42 \
-  --output-dir /home/yqwang/outputs/TIER-CD/Run0_baseline/mobilenetv2_concat/levir/seed42
+# Run1 P0 串行
+bash train_scripts/v0_baseline/Run1/train_p0_sysu.sh
+
+# 定稿测试
+bash train_scripts/v0_baseline/Run1/test_final_all.sh C1 42
 ```
-
-- 日志与权重写到 `/home/yqwang/outputs/TIER-CD/<Version>/<RunName>/<Dataset>/seed<SEED>/`；
-- best 权重复制到 `/share_datasets/yqwang/checkpoints/TIER-CD/`，文件名必须含 `F1=0.xxxx`，例如
-  `TIERCD_Run0_LEVIR_seed42_epoch12_F1=0.9123.pth`，同目录只保留 best 与 `last.pth`；
-- 测试脚本复用训练脚本的环境与配置，显式写 `--checkpoint` 绝对路径；
-- 脚本本身提交 Git；脚本里不得出现密码。

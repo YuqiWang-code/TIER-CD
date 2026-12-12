@@ -78,6 +78,7 @@ ECSR：真实误差引导的反事实结构修复（仅训练期）
 | 网页版项目设置 | ✅ [TIER-CD_ChatGPT项目设置.txt](docs/网页版需求/TIER-CD_ChatGPT项目设置.txt)：可直接粘贴到 ChatGPT 项目 |
 | v0 Baseline 代码 | ✅ `models/`：MobileNetV2 + Concat TFM + 轻量 Decoder，2.894M / 1.062G @256 |
 | Run 0 Baseline | ✅ 完成：LEVIR 0.9007 / WHU 0.9457 / SYSU 0.8247 / CDD 0.9567（F1，test-as-val），记录见 [Run0_baseline](docs/experiments/Run0_baseline.md) |
+| Run 1 诊断/配方候选 | 🟡 代码与本地单测完成（18/18）：strict 协议、Lovász-Softmax、强增强、TFM=diff_mean、深监督、精确评估；见 [Run1_执行记录](docs/v0_baseline/Run1_执行记录.md) |
 | ICTPD / ECSR | ⬜ 未开始 |
 
 ## 4. 目录结构
@@ -85,10 +86,11 @@ ECSR：真实误差引导的反事实结构修复（仅训练期）
 ```text
 TIER-CD/
 ├─ models/                     # 所有实验代码；每次迭代都在这里修改
-│  ├─ model.py                 # TIERBaseline：TFM / FusionBlock / 双时相融合
+│  ├─ model.py                 # TIERBaseline：TFM(concat/diff_mean) / FusionBlock / 双时相融合
+│  ├─ build.py                 # 按 ckpt args 重建模型、部署权重过滤与 strict 加载
 │  ├─ backbones/               # MobileNetV2 预训练骨干（timm/torchvision 权重）
-│  ├─ losses/                  # CE + 2×Lovász（binary logit 版）
-│  ├─ data/                    # A/B/label + list 数据集，增强与归一化
+│  ├─ losses/                  # CE + Lovász（binary hinge 与 softmax 两种）、辅助深监督 CE
+│  ├─ data/                    # A/B/label + list 数据集，basic/strong 增强与归一化
 │  ├─ metrics.py               # 全局混淆矩阵 → 6 指标
 │  ├─ complexity.py            # fvcore Params / FLOPs
 │  ├─ engine.py                # DDP、BF16、warmup+cosine、训练/评估循环
@@ -104,6 +106,7 @@ TIER-CD/
 │  ├─ 网页版需求/                         # 给网页版 ChatGPT 的项目设置与需求文本
 │  ├─ 参考文献/                          # 分类 PDF + 文献索引.md
 │  ├─ experiments/                      # 每个版本/Run 的正式实验记录
+│  ├─ v0_baseline/                      # v0 基线的长期执行记录（Run1 协议、验证、结果）
 │  ├─ temporary/                        # 临时文档（项目指令、源码核验、初始化记录等）
 │  └─ 已归档的想法和快照/                # 归档文档 + 代码/指标整合快照
 ├─ .tmp/                       # 本地临时文件、一次性脚本（不入库）
@@ -150,7 +153,7 @@ TIER-CD/
 2. 在 `train_scripts/<Version>/<Run>/` 写 `train_<dataset>.sh` 与 `test_<dataset>.sh`，固定 seed、数据路径、超参、GPU 编号、输出路径。
 3. 用 SFTP（`.vscode/sftp.json`，手动上传）或 `python tools/server_sync.py upload ...` 同步代码到服务器。
 4. 服务器 `tmux` + `conda activate tiercd` 启动训练；日志重定向到 `/home/yqwang/outputs/TIER-CD/...`。
-5. 每 epoch 在 test 上评估 6 项指标与 Params/FLOPs；按 test F1 保存 `best_f1=...pth`。
+5. Run0 复现用 `test-as-val`（每 epoch 在 test 上评估并选 best）；Run1 起主消融用 `strict`（每 epoch 只在 val 上选 best，冻结后 `models/test.py --split test` 只跑一次），6 项指标与 Params/FLOPs 仍每 epoch 记录。
 6. 训练结束后把日志同步回本地：
    ```bash
    python tools/server_sync.py download

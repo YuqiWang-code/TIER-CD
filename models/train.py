@@ -1,18 +1,22 @@
-"""Run 0 baseline training entry point.
+"""TIER-CD training entry point (Run0 defaults preserved; Run1 switches opt-in).
 
 Launch (server, 2 GPUs):
-    torchrun --nproc_per_node=2 --master_port=29501 models/train.py \
-        --dataset SYSU --version v0_baseline --run Run0_sysu_seed42 --seed 42 \
-        --epochs 20 --batch-size 16
+    torchrun --nproc_per_node=2 --master_port=29501 models/train.py \\
+        --dataset SYSU --version v0_baseline --run Run1_R0_sysu_seed42_strict \\
+        --protocol strict --seed 42
 
-Epoch = one full pass over the training split; the test split is evaluated after
-every epoch (test-as-val protocol), and the best checkpoint is named with its F1.
+protocol=test-as-val evaluates the test split every epoch and saves the best test
+F1 (Run0 behaviour, optimistic). protocol=strict evaluates val every epoch, saves
+the best val F1, and never touches test during training; run models/test.py once
+on the frozen checkpoint for the final test metrics.
 """
 
 import argparse
 import csv
+import hashlib
 import json
 import os
+import subprocess
 import sys
 import time
 
@@ -29,26 +33,27 @@ from models.engine import (  # noqa: E402
     build_loaders,
     build_optimizer,
     evaluate,
+    get_world_size,
     is_main_process,
     load_checkpoint,
     remove_old_best,
     save_checkpoint,
     seed_everything,
     train_one_epoch,
-    get_world_size,
 )
 
 DEFAULT_WEIGHTS = "/share_datasets/yqwang/pretrained_weight/torchvision/mobilenet_v2-b0353104.pth"
 
 
 def parse_args():
-    p = argparse.ArgumentParser("TIER-CD Run-0 baseline training")
+    p = argparse.ArgumentParser("TIER-CD training")
     p.add_argument("--dataset", required=True, help="LEVIR | WHU | SYSU | CDD (mapped to *-256 dirs)")
     p.add_argument("--data-root", default="/share_datasets/CD")
     p.add_argument("--output-root", default="/home/yqwang/outputs/TIER-CD")
     p.add_argument("--ckpt-root", default="/share_datasets/yqwang/checkpoints/TIER-CD")
     p.add_argument("--version", default="v0_baseline")
     p.add_argument("--run", default=None)
+    p.add_argument("--protocol", choices=("test-as-val", "strict"), default="test-as-val")
     p.add_argument("--seed", type=int, default=42)
     p.add_argument("--encoder-weights", default=DEFAULT_WEIGHTS)
     p.add_argument("--epochs", type=int, default=200)
@@ -70,7 +75,56 @@ def parse_args():
     p.add_argument("--limit-test", type=int, default=0)
     p.add_argument("--print-freq", type=int, default=50)
     p.add_argument("--master-port", type=int, default=29501)
+    # Run1 candidates (defaults = Run0)
+    p.add_argument("--loss-type", choices=("hinge", "softmax"), default="hinge")
+    p.add_argument("--lovasz-weight", type=float, default=2.0)
+    p.add_argument("--aug", choices=("basic", "strong"), default="basic")
+    p.add_argument("--cutmix-prob", type=float, default=0.0)
+    p.add_argument("--tfm-mode", choices=("concat", "diff_mean"), default="concat")
+    p.add_argument("--deep-supervision", action="store_true")
+    p.add_argument("--sync-bn", action="store_true")
+    p.add_argument("--joint-encode", action="store_true")
     return p.parse_args()
+
+
+def _sha256(path):
+    h = hashlib.sha256()
+    with open(path, "rb") as fh:
+        for chunk in iter(lambda: fh.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()[:16]
+
+
+def split_fingerprints(data_root, dataset):
+    list_dir = os.path.join(data_root, dataset, "list")
+    out = {}
+    for split in ("train", "val", "test"):
+        path = os.path.join(list_dir, f"{split}.txt")
+        if os.path.isfile(path):
+            out[split] = {"sha256": _sha256(path), "lines": sum(1 for l in open(path) if l.strip())}
+    return out
+
+
+def git_commit():
+    try:
+        return subprocess.check_output(["git", "-C", os.path.dirname(os.path.dirname(__file__)), "rev-parse", "HEAD"], text=True).strip()
+    except Exception:
+        return None
+
+
+def core_config(args):
+    return {
+        "dataset": args.dataset,
+        "version": args.version,
+        "run": args.run,
+        "protocol": args.protocol,
+        "seed": args.seed,
+        "loss_type": args.loss_type,
+        "aug": args.aug,
+        "tfm_mode": args.tfm_mode,
+        "deep_supervision": args.deep_supervision,
+        "joint_encode": args.joint_encode,
+    }
 
 
 def main():
@@ -91,12 +145,11 @@ def main():
     device = torch.device("cuda", local_rank)
 
     seed_everything(args.seed)
-
-    train_set, test_set, train_loader, train_sampler = build_loaders(args, world)
+    train_set, eval_set, train_loader, train_sampler, eval_split = build_loaders(args, world)
     steps_per_epoch = len(train_loader)
     total_steps = steps_per_epoch * args.epochs
     args.warmup_steps = int(args.warmup_epochs * steps_per_epoch)
-    args_dict = vars(args)
+    args.eval_split = eval_split
 
     run_dir = os.path.join(args.output_root, args.version, args.run, args.dataset)
     ckpt_dir = os.path.join(args.ckpt_root, args.version, args.run, args.dataset)
@@ -106,20 +159,41 @@ def main():
     if distributed:
         dist.barrier()
 
-    model = TIERBaseline(encoder_weights=args.encoder_weights).to(device)
+    model = TIERBaseline(
+        encoder_weights=args.encoder_weights,
+        tfm_mode=args.tfm_mode,
+        deep_supervision=args.deep_supervision,
+        joint_encode=args.joint_encode,
+    ).to(device)
+    if args.sync_bn and distributed:
+        model = nn.SyncBatchNorm.convert_sync_batchnorm(model)
 
     complexity = {}
     if is_main_process():
-        complexity = model_complexity(model, input_size=args.crop_size, device=device)
+        deploy = TIERBaseline(
+            encoder_weights=None,
+            pretrained=False,
+            tfm_mode=args.tfm_mode,
+            deep_supervision=False,
+            joint_encode=args.joint_encode,
+        ).to(device)
+        complexity = model_complexity(model, input_size=args.crop_size, device=device, deploy_model=deploy)
         with open(os.path.join(run_dir, "complexity.json"), "w") as f:
             json.dump(complexity, f, indent=2)
+        config = {
+            **vars(args),
+            "world_size": world,
+            "steps_per_epoch": steps_per_epoch,
+            "git_commit": git_commit(),
+            "split_fingerprints": split_fingerprints(args.data_root, args.dataset),
+        }
+        with open(os.path.join(run_dir, "config.json"), "w") as f:
+            json.dump(config, f, indent=2)
         print(
-            f"[model] params={complexity['params_m']:.3f}M trainable={complexity['trainable_m']:.3f}M "
+            f"[model] deploy={complexity['deploy_params_m']:.3f}M train={complexity['train_params_m']:.3f}M "
             f"flops={complexity['flops_g']:.3f}G @ {args.crop_size}",
             flush=True,
         )
-        with open(os.path.join(run_dir, "config.json"), "w") as f:
-            json.dump({**args_dict, "world_size": world, "steps_per_epoch": steps_per_epoch}, f, indent=2)
 
     if distributed:
         ddp_model = nn.parallel.DistributedDataParallel(
@@ -139,8 +213,18 @@ def main():
             resume_path = candidate if os.path.exists(candidate) else ""
         if resume_path:
             ckpt = load_checkpoint(resume_path, ddp_model, optimizer, device=device)
+            old = ckpt.get("args", {})
+            for key, value in core_config(args).items():
+                if key in old and old[key] != value:
+                    raise RuntimeError(f"resume config mismatch {key}: ckpt={old[key]!r} args={value!r}")
             start_epoch = int(ckpt.get("epoch", -1)) + 1
             best_f1 = float(ckpt.get("best_f1", 0.0))
+            csv_path = os.path.join(run_dir, "train_log.csv")
+            if os.path.exists(csv_path):
+                with open(csv_path, newline="") as fh:
+                    rows = list(csv.DictReader(fh))
+                if rows and int(rows[-1]["epoch"]) != start_epoch - 1:
+                    raise RuntimeError("resume: last csv epoch does not match checkpoint epoch")
             if is_main_process():
                 print(f"[resume] {resume_path} -> epoch {start_epoch}, best_f1={best_f1:.4f}", flush=True)
 
@@ -149,10 +233,17 @@ def main():
         "epoch", "global_step", "loss", "ce", "lovasz", "lr_backbone", "lr_head",
         "recall", "precision", "oa", "f1", "iou", "kappa",
         "params_m", "flops_g", "seconds", "best_f1",
+        "eval_split", "protocol", "tp", "fp", "tn", "fn", "pred_fg_ratio", "gt_fg_ratio",
+        "main_loss", "aux2_loss", "aux3_loss", "train_params_m",
     ]
-    if is_main_process() and not os.path.exists(csv_path):
-        with open(csv_path, "w", newline="") as f:
-            csv.writer(f).writerow(csv_fields)
+    header = csv_fields
+    if is_main_process():
+        if not os.path.exists(csv_path):
+            with open(csv_path, "w", newline="") as f:
+                csv.writer(f).writerow(header)
+        else:
+            with open(csv_path, newline="") as fh:
+                header = next(csv.reader(fh))
 
     for epoch in range(start_epoch, args.epochs):
         t0 = time.time()
@@ -164,7 +255,7 @@ def main():
         metrics = None
         if args.eval_every > 0 and ((epoch + 1) % args.eval_every == 0 or epoch == args.epochs - 1):
             metrics = evaluate(
-                ddp_model, test_set, device, batch_size=args.eval_batch_size,
+                ddp_model, eval_set, device, batch_size=args.eval_batch_size,
                 num_workers=args.eval_workers, amp=not args.no_amp
             )
         elapsed = time.time() - t0
@@ -180,34 +271,56 @@ def main():
                 best_path = os.path.join(ckpt_dir, f"{args.dataset}_best_F1={best_f1:.4f}.pth")
                 save_checkpoint(best_path, ddp_model, optimizer, epoch, best_f1, args, metrics)
                 remove_old_best(ckpt_dir, best_path)
+                with open(os.path.join(run_dir, "summary.json"), "w") as f:
+                    json.dump({
+                        "dataset": args.dataset, "run": args.run, "protocol": args.protocol,
+                        "eval_split": eval_split, "best_f1": best_f1, "best_epoch": epoch,
+                        "best_checkpoint": best_path, "epochs_planned": args.epochs,
+                        "params_m": complexity.get("deploy_params_m"),
+                        "train_params_m": complexity.get("train_params_m"),
+                        "flops_g": complexity.get("flops_g"),
+                    }, f, indent=2)
 
+            row = {
+                "epoch": epoch,
+                "global_step": epoch * steps_per_epoch + steps_per_epoch,
+                "loss": f"{losses['loss']:.6f}",
+                "ce": f"{losses['ce']:.6f}",
+                "lovasz": f"{losses['lovasz']:.6f}",
+                "lr_backbone": f"{optimizer.param_groups[0]['lr']:.3e}",
+                "lr_head": f"{optimizer.param_groups[1]['lr']:.3e}",
+                "recall": f"{metrics['recall']:.6f}" if metrics else "",
+                "precision": f"{metrics['precision']:.6f}" if metrics else "",
+                "oa": f"{metrics['oa']:.6f}" if metrics else "",
+                "f1": f"{metrics['f1']:.6f}" if metrics else "",
+                "iou": f"{metrics['iou']:.6f}" if metrics else "",
+                "kappa": f"{metrics['kappa']:.6f}" if metrics else "",
+                "params_m": f"{complexity.get('deploy_params_m', 0):.4f}",
+                "flops_g": f"{complexity.get('flops_g', 0):.4f}",
+                "seconds": f"{elapsed:.1f}",
+                "best_f1": f"{best_f1:.6f}",
+                "eval_split": eval_split,
+                "protocol": args.protocol,
+                "tp": metrics["tp"] if metrics else "",
+                "fp": metrics["fp"] if metrics else "",
+                "tn": metrics["tn"] if metrics else "",
+                "fn": metrics["fn"] if metrics else "",
+                "pred_fg_ratio": f"{metrics['pred_fg_ratio']:.6f}" if metrics else "",
+                "gt_fg_ratio": f"{metrics['gt_fg_ratio']:.6f}" if metrics else "",
+                "main_loss": f"{losses['main']:.6f}",
+                "aux2_loss": f"{losses['aux2']:.6f}" if args.deep_supervision else "",
+                "aux3_loss": f"{losses['aux3']:.6f}" if args.deep_supervision else "",
+                "train_params_m": f"{complexity.get('train_params_m', 0):.4f}",
+            }
             with open(csv_path, "a", newline="") as f:
-                writer = csv.writer(f)
-                writer.writerow([
-                    epoch,
-                    epoch * steps_per_epoch + steps_per_epoch,
-                    f"{losses['loss']:.6f}",
-                    f"{losses['ce']:.6f}",
-                    f"{losses['lovasz']:.6f}",
-                    f"{optimizer.param_groups[0]['lr']:.3e}",
-                    f"{optimizer.param_groups[1]['lr']:.3e}",
-                    f"{metrics['recall']:.6f}" if metrics else "",
-                    f"{metrics['precision']:.6f}" if metrics else "",
-                    f"{metrics['oa']:.6f}" if metrics else "",
-                    f"{metrics['f1']:.6f}" if metrics else "",
-                    f"{metrics['iou']:.6f}" if metrics else "",
-                    f"{metrics['kappa']:.6f}" if metrics else "",
-                    f"{complexity.get('params_m', 0):.4f}",
-                    f"{complexity.get('flops_g', 0):.4f}",
-                    f"{elapsed:.1f}",
-                    f"{best_f1:.6f}",
-                ])
+                writer = csv.DictWriter(f, fieldnames=header)
+                writer.writerow({k: row.get(k, "") for k in header})
             if metrics:
                 print(
                     f"[epoch {epoch}] loss={losses['loss']:.4f} F1={metrics['f1']:.4f} "
                     f"Rec={metrics['recall']:.4f} Pre={metrics['precision']:.4f} OA={metrics['oa']:.4f} "
                     f"IoU={metrics['iou']:.4f} Kappa={metrics['kappa']:.4f} "
-                    f"params={complexity.get('params_m', 0):.3f}M flops={complexity.get('flops_g', 0):.3f}G "
+                    f"params={complexity.get('deploy_params_m', 0):.3f}M flops={complexity.get('flops_g', 0):.3f}G "
                     f"time={elapsed:.0f}s best={best_f1:.4f}",
                     flush=True,
                 )
@@ -215,17 +328,23 @@ def main():
             dist.barrier()
 
     if is_main_process():
-        summary = {
+        summary_path = os.path.join(run_dir, "summary.json")
+        summary = json.loads(open(summary_path).read()) if os.path.exists(summary_path) else {}
+        summary.update({
             "dataset": args.dataset,
             "run": args.run,
+            "protocol": args.protocol,
+            "eval_split": eval_split,
             "best_f1": best_f1,
             "epochs": args.epochs,
-            "params_m": complexity.get("params_m"),
+            "params_m": complexity.get("deploy_params_m"),
+            "train_params_m": complexity.get("train_params_m"),
             "flops_g": complexity.get("flops_g"),
             "csv": csv_path,
+            "test_pending": args.protocol == "strict",
             "finished": time.strftime("%Y-%m-%d %H:%M:%S"),
-        }
-        with open(os.path.join(run_dir, "summary.json"), "w") as f:
+        })
+        with open(summary_path, "w") as f:
             json.dump(summary, f, indent=2)
         print(f"[done] best_f1={best_f1:.4f} -> {run_dir}", flush=True)
     if distributed:

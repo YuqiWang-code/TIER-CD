@@ -53,3 +53,40 @@ def binary_lovasz_loss(logits, labels, ignore=255):
     """logits: (B, 2, H, W), labels: (B, H, W) with 0/1/ignore."""
     margin = logits[:, 1] - logits[:, 0]
     return lovasz_hinge(margin, labels, per_image=True, ignore=ignore)
+
+
+def lovasz_softmax_flat(probas, labels, classes="present"):
+    """Lovász-Softmax over flattened probabilities (Berman 2018), matching HAM-CD.
+
+    probas: (N, C) after softmax; labels: (N,) integers.
+    """
+    if probas.numel() == 0:
+        return probas.sum() * 0.0
+    c = probas.size(1)
+    losses = []
+    class_to_sum = list(range(c)) if classes in ["all", "present"] else classes
+    for cls in class_to_sum:
+        fg = (labels == cls).float()
+        if classes == "present" and not fg.any():
+            continue
+        errors = (fg - probas[:, cls]).abs()
+        errors_sorted, perm = torch.sort(errors, dim=0, descending=True)
+        losses.append(torch.dot(errors_sorted, lovasz_grad(fg[perm])))
+    if not losses:
+        return probas.sum() * 0.0
+    return torch.stack(losses).mean()
+
+
+def binary_lovasz_softmax_loss(logits, labels, ignore=255):
+    """HAM-CD style ``lovasz_softmax(softmax(logits), labels, ignore=255)`` for 2 classes.
+
+    logits: (B, 2, H, W); labels: (B, H, W) with 0/1/ignore. Aggregation is per
+    local mini-batch (``per_image=False``), as in HAM-CD.
+    """
+    prob = logits.float().softmax(dim=1).permute(0, 2, 3, 1).reshape(-1, 2)
+    y = labels.reshape(-1)
+    valid = y != ignore
+    prob, y = prob[valid], y[valid]
+    if y.numel() == 0:
+        return logits.sum() * 0.0
+    return lovasz_softmax_flat(prob, y, classes="present")
