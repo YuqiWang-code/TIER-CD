@@ -73,7 +73,7 @@ ECSR：真实误差引导的反事实结构修复（仅训练期）
 | 数据集审计 | ✅ 四数据集完整、互斥、无缺失；变化像素比已实测（见服务器文档） |
 | 预训练权重 | ✅ MobileNetV2 ImageNet 已下载至共享目录；其余骨干待核验 |
 | 指标表 | ✅ `docs/experiment_metrics.xlsx` 已建表头，Run 0 结果待填 |
-| 文献索引 | 🟡 五类目录已建，13 篇 OA PDF 已归档；IEEE/Elsevier 付费墙文献仅记链接（详见 [文献索引](docs/参考文献/文献索引.md)） |
+| 文献索引 | 🟡 五类目录已建，19/24 篇 PDF 已归档（6 篇为用户提供版权副本）；其余 5 篇仅记链接（详见 [文献索引](docs/参考文献/文献索引.md)） |
 | HAM-CD 源码核验 | ✅ [HAM-CD_源码核验](docs/temporary/HAM-CD_源码核验.md)：配方可复用，但官方循环/评估有缺陷（单 epoch、2000 iter 评估不触发） |
 | 网页版项目设置 | ✅ [TIER-CD_ChatGPT项目设置.txt](docs/网页版需求/TIER-CD_ChatGPT项目设置.txt)：可直接粘贴到 ChatGPT 项目 |
 | v0 Baseline 代码 | ✅ `models/`：MobileNetV2 + Concat TFM + 轻量 Decoder，2.894M / 1.062G @256 |
