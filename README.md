@@ -73,8 +73,9 @@ ECSR：真实误差引导的反事实结构修复（仅训练期）
 | 数据集审计 | ✅ 四数据集完整、互斥、无缺失；变化像素比已实测（见服务器文档） |
 | 预训练权重 | ✅ MobileNetV2 ImageNet 已下载至共享目录；其余骨干待核验 |
 | 指标表 | ✅ `docs/experiment_metrics.xlsx` 已建表头，Run 0 结果待填 |
-| 文献索引 | 🟡 已建索引骨架，链接与 PDF 待逐篇核验 |
-| HAM-CD 源码核验 | ✅ [HAM-CD_源码核验](docs/HAM-CD_源码核验.md)：配方可复用，但官方循环/评估有缺陷（单 epoch、2000 iter 评估不触发） |
+| 文献索引 | 🟡 五类目录已建，13 篇 OA PDF 已归档；IEEE/Elsevier 付费墙文献仅记链接（详见 [文献索引](docs/参考文献/文献索引.md)） |
+| HAM-CD 源码核验 | ✅ [HAM-CD_源码核验](docs/temporary/HAM-CD_源码核验.md)：配方可复用，但官方循环/评估有缺陷（单 epoch、2000 iter 评估不触发） |
+| 网页版项目设置 | ✅ [TIER-CD_ChatGPT项目设置.txt](docs/网页版需求/TIER-CD_ChatGPT项目设置.txt)：可直接粘贴到 ChatGPT 项目 |
 | v0 Baseline 代码 | ✅ `models/`：MobileNetV2 + Concat TFM + 轻量 Decoder，2.894M / 1.062G @256 |
 | Run 0 Baseline | 🟡 训练中（服务器 tmux `tiercd_run0`），记录见 [Run0_baseline](docs/experiments/Run0_baseline.md) |
 | ICTPD / ECSR | ⬜ 未开始 |
@@ -98,12 +99,12 @@ TIER-CD/
 ├─ tools/                      # 长期使用的工具（服务器同步、远程执行、数据统计等）
 ├─ outputs/                    # 与服务器 /home/yqwang/outputs/TIER-CD 同步
 ├─ docs/
-│  ├─ TIER-CD_服务器环境与数据说明.md   # 服务器、环境、数据集、路径（先读）
-│  ├─ 项目初始化记录.md                  # 初始化核验记录与遗留事项
-│  ├─ experiment_metrics.xlsx            # 每次迭代的指标汇总
-│  ├─ temporary/                        # 临时文档（项目指令等）
-│  ├─ 参考文献/                          # 参考文献 PDF + 文献索引.md
+│  ├─ TIER-CD_服务器环境与数据说明.md   # 服务器、环境、数据集、路径（长期维护，先读）
+│  ├─ experiment_metrics.xlsx            # 每次迭代的指标汇总（长期维护）
+│  ├─ 网页版需求/                         # 给网页版 ChatGPT 的项目设置与需求文本
+│  ├─ 参考文献/                          # 分类 PDF + 文献索引.md
 │  ├─ experiments/                      # 每个版本/Run 的正式实验记录
+│  ├─ temporary/                        # 临时文档（项目指令、源码核验、初始化记录等）
 │  └─ 已归档的想法和快照/                # 归档文档 + 代码/指标整合快照
 ├─ .tmp/                       # 本地临时文件、一次性脚本（不入库）
 ├─ .vscode/sftp.json           # 服务器连接配置（含密码，已被 .gitignore 排除）
@@ -140,6 +141,8 @@ TIER-CD/
 ```
 
 **只保留 best 与 last**，其余中间权重及时清理；大文件不下载到本地，只在文档/指标表中记录服务器路径。
+
+> 目录中的 `<Run>` 是实际运行名：脚本显式传 `--run` 时用该值；不传时 `train.py` 自动生成 `Run0_<dataset>_seed<seed>`（例如 `Run0_levir_seed42`），避免同版本多数据集重跑时互相覆盖。
 
 ## 6. 实验工作流
 

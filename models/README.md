@@ -49,4 +49,4 @@ torchrun --nproc_per_node=2 --master_port=29531 -- models/test.py \
 - 数据增强只作用于 train；test-as-val 与 strict 协议共用同一套定量指标；label 二值化：LEVIR/WHU/SYSU `>0`、CDD `>=128`。
 - checkpoint：best 文件名带 `F1=xxxx`，`last.pth` 保存 optimizer/epoch/best_f1 用于续训；旧 best 自动删除。
 - 不在 `models/` 放数据、日志、权重；这些走 `/share_datasets/`、`/home/yqwang/outputs/TIER-CD/`、`/share_datasets/yqwang/checkpoints/TIER-CD/`。
-- 当前已知偏差：Lovász 为 logit 版，HAM-CD 为 softmax 概率版，见 `docs/HAM-CD_源码核验.md` §2.1；做损失消融时单列。
+- 当前已知偏差：Lovász 为 logit 版，HAM-CD 为 softmax 概率版，见 `docs/temporary/HAM-CD_源码核验.md` §2.1；做损失消融时单列。

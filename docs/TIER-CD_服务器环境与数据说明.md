@@ -2,7 +2,7 @@
 
 > 用途：TIER-CD 项目在 RSML-3 服务器上的环境、目录、数据集与运行约定的唯一参考。写 DataLoader、配路径、加载预训练权重、启动训练前先读本文件。
 > 核验：2026-12-12，全部数值来自服务器实际命令与脚本输出，不是历史记录转抄。
-> 关联：[项目 README](../README.md) · [初始化记录](项目初始化记录.md) · [文献索引](参考文献/文献索引.md)
+> 关联：[项目 README](../README.md) · [初始化记录](temporary/项目初始化记录.md) · [文献索引](参考文献/文献索引.md)
 
 ## 1. 服务器环境
 
@@ -187,7 +187,7 @@ torchrun --nproc_per_node=2 --master_port=29521 -- models/train.py --dataset LEV
 - 长训练用 tmux/nohup + `tee`；退出前确认进程与日志仍在写。
 - best 权重名为 `<Dataset>_best_F1=0.xxxx.pth`，`last.pth` 每 epoch 覆盖用于续训；训练结束运行 `test_*.sh` 复测并保存 `test_metrics.json`。
 
-**当前训练（2026-12-12 12:22 起）**：tmux 会话 `tiercd_run0`，按 LEVIR → WHU → SYSU → CDD 顺序跑 `train_scripts/v0_baseline/Run0/train_all.sh`，每个数据集 200 epoch、2×5090 DDP、global batch 16。日志 `/home/yqwang/outputs/TIER-CD/v0_baseline/Run0/train_<ds>_<stamp>.log`，指标 `<Run>/<Dataset>/train_log.csv`，权重 `/share_datasets/yqwang/checkpoints/TIER-CD/v0_baseline/...`。查看：`tmux attach -t tiercd_run0`；停止：`tmux kill-session -t tiercd_run0`（当前数据集可续训）。
+**当前训练（2026-12-12 12:22 起）**：tmux 会话 `tiercd_run0`，按 LEVIR → WHU → SYSU → CDD 顺序跑 `train_scripts/v0_baseline/Run0/train_all.sh`，每个数据集 200 epoch、2×5090 DDP、global batch 16。实际输出目录为 `v0_baseline/Run0_<dataset>_seed42/<Dataset>/`（启动脚本显式传 `--run Run0_<dataset>_seed42`），日志在 `v0_baseline/<Run>/` 根下、指标在 `<Run>/<Dataset>/train_log.csv`，权重 `/share_datasets/yqwang/checkpoints/TIER-CD/v0_baseline/<Run>/<Dataset>/`。查看：`tmux attach -t tiercd_run0`；停止：`tmux kill-session -t tiercd_run0`（当前数据集可续训）。
 
 ### 4.3 本地工具（2026-12-12 已实测）
 
