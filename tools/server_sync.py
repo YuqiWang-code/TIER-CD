@@ -162,6 +162,7 @@ def main() -> None:
     parser.add_argument("action", choices=["upload", "download", "exec", "check"])
     parser.add_argument("paths", nargs="*")
     parser.add_argument("--remote", default=None, help="覆盖远端项目根目录")
+    parser.add_argument("--source-abs", default=None, help="下载时远端绝对源目录（映射到本地 target，如 /home/yqwang/outputs/TIER-CD）")
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args()
 
@@ -203,7 +204,10 @@ def main() -> None:
                 targets = args.paths or ["outputs"]
                 total = done = 0
                 for target in targets:
-                    remote = posixpath.join(remote_root, target.lstrip("/"))
+                    if args.source_abs:
+                        remote = args.source_abs.rstrip("/")
+                    else:
+                        remote = posixpath.join(remote_root, target.lstrip("/"))
                     local = ROOT / target
                     print(f"下载 {remote} -> {local.relative_to(ROOT)}")
                     f, o = download(sftp, remote, local, args.dry_run)

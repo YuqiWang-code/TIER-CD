@@ -1,0 +1,47 @@
+W1212 12:21:49.613000 1501661 site-packages/torch/distributed/run.py:982] 
+W1212 12:21:49.613000 1501661 site-packages/torch/distributed/run.py:982] *****************************************
+W1212 12:21:49.613000 1501661 site-packages/torch/distributed/run.py:982] Setting OMP_NUM_THREADS environment variable for each process to be 1 in default, to avoid your system being overloaded, please further tune the variable for optimal performance in your application as needed. 
+W1212 12:21:49.613000 1501661 site-packages/torch/distributed/run.py:982] *****************************************
+/home/yqwang/miniforge3/envs/tiercd/lib/python3.10/site-packages/torch/distributed/c10d_logger.py:83: UserWarning: barrier(): using the device under current context. You can specify `device_id` in `init_process_group` to mute this warning.
+  return func(*args, **kwargs)
+[rank0]:[W1212 12:21:51.915296691 ProcessGroupNCCL.cpp:5310] Guessing device ID based on global rank. This can cause a hang if rank to GPU mapping is heterogeneous. You can specify device_id in init_process_group()
+/home/yqwang/miniforge3/envs/tiercd/lib/python3.10/site-packages/torch/jit/_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+[model] params=2.894M trainable=2.894M flops=1.062G @ 256
+[epoch 0][step 50/445] loss=4.9655 ce=0.6417 lovasz=2.1619 lr_bb=3.18e-06 lr_head=7.58e-06
+[epoch 0][step 100/445] loss=5.1340 ce=0.6210 lovasz=2.2565 lr_bb=5.40e-06 lr_head=1.43e-05
+[epoch 0][step 150/445] loss=4.4284 ce=0.6057 lovasz=1.9114 lr_bb=7.63e-06 lr_head=2.10e-05
+[epoch 0][step 200/445] loss=4.1870 ce=0.5807 lovasz=1.8032 lr_bb=9.85e-06 lr_head=2.77e-05
+[epoch 0][step 250/445] loss=3.8105 ce=0.5552 lovasz=1.6276 lr_bb=1.21e-05 lr_head=3.45e-05
+[epoch 0][step 300/445] loss=3.6404 ce=0.5394 lovasz=1.5505 lr_bb=1.43e-05 lr_head=4.12e-05
+[epoch 0][step 350/445] loss=3.5497 ce=0.4906 lovasz=1.5295 lr_bb=1.65e-05 lr_head=4.79e-05
+[epoch 0][step 400/445] loss=3.2813 ce=0.4959 lovasz=1.3927 lr_bb=1.88e-05 lr_head=5.46e-05
+[epoch 0] loss=4.0832 F1=0.0328 Rec=0.0176 Pre=0.2346 OA=0.9470 IoU=0.0166 Kappa=0.0258 params=2.894M flops=1.062G time=43s best=0.0328
+/home/yqwang/miniforge3/envs/tiercd/lib/python3.10/site-packages/torch/distributed/c10d_logger.py:83: UserWarning: barrier(): using the device under current context. You can specify `device_id` in `init_process_group` to mute this warning.
+  return func(*args, **kwargs)
+[epoch 1][step 50/445] loss=3.0057 ce=0.4477 lovasz=1.2790 lr_bb=2.30e-05 lr_head=6.74e-05
+[epoch 1][step 100/445] loss=3.0340 ce=0.4432 lovasz=1.2954 lr_bb=2.52e-05 lr_head=7.41e-05
+[epoch 1][step 150/445] loss=2.7326 ce=0.4014 lovasz=1.1656 lr_bb=2.74e-05 lr_head=8.08e-05
+[epoch 1][step 200/445] loss=2.4951 ce=0.3399 lovasz=1.0776 lr_bb=2.97e-05 lr_head=8.75e-05
+[epoch 1][step 250/445] loss=2.2547 ce=0.3207 lovasz=0.9670 lr_bb=3.19e-05 lr_head=9.43e-05
+[epoch 1][step 300/445] loss=1.6005 ce=0.2791 lovasz=0.6607 lr_bb=3.41e-05 lr_head=1.01e-04
+[epoch 1][step 350/445] loss=1.6313 ce=0.2899 lovasz=0.6707 lr_bb=3.63e-05 lr_head=1.08e-04
+[epoch 1][step 400/445] loss=1.9200 ce=0.2724 lovasz=0.8238 lr_bb=3.86e-05 lr_head=1.14e-04
+[epoch 1] loss=2.4980 F1=0.4361 Rec=0.5906 Pre=0.3457 OA=0.9222 IoU=0.2788 Kappa=0.3974 params=2.894M flops=1.062G time=42s best=0.4361
+[epoch 2][step 50/445] loss=1.6819 ce=0.2810 lovasz=0.7004 lr_bb=4.28e-05 lr_head=1.27e-04
+[epoch 2][step 100/445] loss=2.2423 ce=0.3121 lovasz=0.9651 lr_bb=4.50e-05 lr_head=1.34e-04
+[epoch 2][step 150/445] loss=1.2089 ce=0.2629 lovasz=0.4730 lr_bb=4.72e-05 lr_head=1.41e-04
+[epoch 2][step 200/445] loss=1.6505 ce=0.2706 lovasz=0.6900 lr_bb=4.95e-05 lr_head=1.47e-04
+[epoch 2][step 250/445] loss=1.5431 ce=0.2181 lovasz=0.6625 lr_bb=5.17e-05 lr_head=1.54e-04
+[epoch 2][step 300/445] loss=2.0581 ce=0.2227 lovasz=0.9177 lr_bb=5.39e-05 lr_head=1.61e-04
+[epoch 2][step 350/445] loss=1.8182 ce=0.2327 lovasz=0.7927 lr_bb=5.61e-05 lr_head=1.67e-04
+[epoch 2][step 400/445] loss=1.3305 ce=0.1792 lovasz=0.5757 lr_bb=5.84e-05 lr_head=1.74e-04
+[epoch 2] loss=1.8371 F1=0.6019 Rec=0.5617 Pre=0.6484 OA=0.9622 IoU=0.4305 Kappa=0.5822 params=2.894M flops=1.062G time=42s best=0.6019
+[epoch 3][step 50/445] loss=0.9220 ce=0.2073 lovasz=0.3573 lr_bb=6.26e-05 lr_head=1.87e-04
+[epoch 3][step 100/445] loss=1.1303 ce=0.1620 lovasz=0.4842 lr_bb=6.48e-05 lr_head=1.94e-04
+[epoch 3][step 150/445] loss=1.7785 ce=0.1743 lovasz=0.8021 lr_bb=6.70e-05 lr_head=2.00e-04
+[epoch 3][step 200/445] loss=0.6129 ce=0.1393 lovasz=0.2368 lr_bb=6.93e-05 lr_head=2.07e-04
+[epoch 3][step 250/445] loss=1.5644 ce=0.1729 lovasz=0.6957 lr_bb=7.15e-05 lr_head=2.14e-04
+[epoch 3][step 300/445] loss=1.2217 ce=0.2057 lovasz=0.5080 lr_bb=7.37e-05 lr_head=2.21e-04
+[epoch 3][step 350/445] loss=1.4121 ce=0.1649 lovasz=0.6236 lr_bb=7.59e-05 lr_head=2.27e-04
+[epoch 3][step 400/445] loss=0.8553 ce=0.1447 lovasz=0.3553 lr_bb=7.82e-05 lr_head=2.34e-04

@@ -57,7 +57,21 @@ bash train_scripts/v0_baseline/Run0/train_all.sh
 └─ last.pth
 ```
 
-## 5. 结果
+## 5. 监控与汇总
+
+```bash
+# 远端查看
+python tools/server_sync.py exec "tmux ls; tail -3 /home/yqwang/outputs/TIER-CD/v0_baseline/Run0_levir_seed42/LEVIR-CD-256/train_log.csv"
+# 下载日志（Git Bash 用 // 前缀阻止 MSYS 路径转换）
+python tools/server_sync.py download outputs --source-abs //home/yqwang/outputs/TIER-CD
+# 汇总 best 指标 → xlsx（同一 Run 重复执行会更新原行）
+python tools/collect_metrics.py --dry-run
+python tools/collect_metrics.py
+```
+
+实测单 epoch：LEVIR 约 39–43 s（445 step + 2048 张 test 评估），200 epoch 约 2.2–2.4 h；四数据集预计 12–13 h。
+
+## 6. 结果
 
 待训练完成后填写（填写后同步到 `docs/experiment_metrics.xlsx`）。
 
@@ -68,13 +82,13 @@ bash train_scripts/v0_baseline/Run0/train_all.sh
 | SYSU-CD-256 | | | | | | | | 2.894 | 1.062 |
 | CDD-CD-256 | | | | | | | | 2.894 | 1.062 |
 
-## 6. 已知问题与备注
+## 7. 已知问题与备注
 
 - 本 Run 使用 **test-as-val**，best 选择受测试集影响，不能当作严格泛化结果；strict 协议（train/val 选模、test 只评一次）另开 Run。
 - 训练 loss 的 Lovász 为 logit 版，与 HAM-CD 的概率版不同（见 `docs/HAM-CD_源码核验.md` §2.1），后续做损失消融时需单列。
 - CDD 的 label 为 JPEG，二值化固定 ≥128；与其它数据集不可混用阈值。
 - 每 epoch 全量 test 评估会拉长训练时间；若需缩短，可把 `--eval-every` 设为 2，但会降低 best 选择精度，本 Run 保持 1。
 
-## 7. 结论
+## 8. 结论
 
 待填。
