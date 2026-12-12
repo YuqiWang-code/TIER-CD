@@ -45,6 +45,8 @@ bash train_scripts/v0_baseline/Run1/test_final_all.sh C1 42
 
 输出：`outputs/v0_baseline/Run1_<exp>_<dataset>_seed42_strict/<DATASET>/`；权重：`checkpoints/v0_baseline/...`。
 
+> 当前 P0 已由 `launch_when_free.sh` 排队（tmux `tiercd_run1_p0`）：等 CASA-CD 退出且两卡 free≥14GiB 后自动串行执行。日志：`outputs/v0_baseline/logs/run1_p0_launch.log`。
+
 ## 4. 验证记录
 
 | 日期 | 内容 | 结果 |
@@ -53,6 +55,14 @@ bash train_scripts/v0_baseline/Run1/test_final_all.sh C1 42
 | 2026-12-12 | 精确评估：33 张假数据，batch 8 | `num_images=33, total_pixels=33×256×256` PASS |
 | 2026-12-12 | 服务器 `tools/smoke_check.py`（含 `check_run1_units`，真实 CDD val 33 张） | **49/49 PASS**（含 FLOPs 口径：双分支 encoder 0.817G + 全模型 1.062G） |
 | 2026-12-12 | SYSU Run0 阈值诊断（val，单次推理累积 13 个 CM） | 见 §4.1，best 在 0.50 已最优；last 降阈值可回 Recall 但非主指标 |
+| 2026-12-12 | DDP 冒烟（2×5090，`torchrun --nproc_per_node=2 -- ...`）：完整 strict 流程 train→val→best/last→CSV→config | PASS；`num_images=20` 精确、`git_commit` 已记录 |
+| 2026-12-12 | `train_one.sh` 端到端（CDD 小样本，覆盖 epochs/limit） | PASS，输出目录/CSV/权重命名符合约定 |
+
+### 4.2 启动链路注意（已修复）
+
+- torchrun 必须在入口脚本前加 `--`，否则 `--run` 会被当成 torchrun 自身的 `--run-path/--run_path` 前缀而报 `ambiguous option`。
+- Windows 写出的 `.sh` 必须是 LF；CRLF 会让反斜杠续行失效。`.gitattributes` 已强制 `*.sh eol=lf`，上传前用 `file`/`git diff --check` 复核。
+- 服务器项目根 `.commit` 由 `tools/server_sync.py upload` 写入，`train.py` 记录进 `config.json`（服务器无 `.git` 时也能追溯提交）。
 
 ### 4.1 SYSU Run0 阈值诊断（val，4000 张）
 
