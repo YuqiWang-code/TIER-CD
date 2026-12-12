@@ -1,0 +1,33 @@
+{
+  "name": "RSML-3 Server",
+  "_comment": "模板：复制为同目录下的 sftp.json 并填写真实密码。sftp.json 已被 .gitignore 排除，禁止提交。",
+  "host": "<SERVER_IP>",
+  "protocol": "sftp",
+  "port": 22,
+  "username": "<USERNAME>",
+  "password": "<PASSWORD>",
+  "remotePath": "/home/yqwang/projects/TIER-CD/",
+  "uploadOnSave": false,
+  "syncMode": "update",
+  "ignore": [
+    ".git",
+    ".git/**",
+    "**/__pycache__/**",
+    "**/*.pyc",
+    "**/*.pth",
+    "**/.DS_Store",
+    "**/.idea/**",
+    "**/.vscode/**",
+    "results/**",
+    "**/logs/**",
+    "**/pre-trained_weights/**",
+    "**/*.pdf",
+    "outputs/**",
+    ".tmp/**"
+  ],
+  "watcher": {
+    "files": "**/*",
+    "autoUpload": false,
+    "autoDelete": false
+  }
+}

@@ -1,0 +1,15 @@
+* text=auto eol=lf
+
+*.sh   text eol=lf
+*.py   text eol=lf
+*.md   text eol=lf
+*.json text eol=lf
+*.txt  text eol=lf
+
+*.xlsx binary
+*.pdf  binary
+*.pth  binary
+*.pt   binary
+*.png  binary
+*.jpg  binary
+*.jpeg binary

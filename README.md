@@ -1,0 +1,213 @@
+# TIER-CD
+
+**面向轻量化遥感变化检测的三元干预式证据解耦与结构修复网络**
+
+Triadic Intervention-based Evidence Disentanglement and Repair for Lightweight Remote Sensing Change Detection
+
+> 本仓库是 TIER-CD 的科研工程仓库。文中所有指标均为**研究目标**，不是已经取得的实验结果；未实际运行的结论一律标注为“待验证”。
+>
+> 当前状态（2026-12-12）：**项目初始化完成**。已建立目录、服务器环境、数据集审计、同步工具与指标表；尚未开始 Run 0，`models/` 中暂无模型代码。
+
+## 1. 研究任务与硬约束
+
+| 项目 | 约定 |
+|---|---|
+| 任务 | 全监督遥感二值变化检测（Binary Change Detection，BCD） |
+| 输入 | 配准后的 RGB 双时相图像 `T1, T2 ∈ R^{B×3×256×256}` |
+| 输出 | `256×256` 单通道二值变化图（或双类别 logits） |
+| 骨干 | 预训练、T1/T2 共享权重、默认全量微调；冻结仅作对照 |
+| 部署参数量 | **严格 < 5M（硬约束）**，争取 ≈3M 或更低 |
+| 部署计算量 | 初始目标 ≈3G FLOPs，以实际统计为准，不作为未验证承诺 |
+| 训练期机制 | ICTPD / ECSR 的辅助模块优先在部署时完全移除，且需实测验证 |
+| 数据集 | LEVIR-CD、SYSU-CD、WHU-CD、CDD-CD（256×256 版本） |
+
+### 1.1 指标目标
+
+| 数据集 | 变化类 F1 目标 (%) | 关注重点 |
+|---|---:|---|
+| LEVIR-CD | ≥ 92.00 | 建筑小目标、边界、误检 |
+| SYSU-CD | ≥ 84.00 | 复杂场景、伪变化、区域完整性 |
+| WHU-CD | ≥ 95.00 | 建筑边界、区域完整性、严重类别不平衡 |
+| CDD-CD | ≥ 97.00 | 外观变化鲁棒性、跨域泛化 |
+| Macro F1 | ≥ 92.00 | 四数据集 F1 的算术平均 |
+
+以上为研究目标。需在相同数据划分、评价协议和复杂度口径下持续核查公开工作，不得写成已证明的 SOTA。
+
+### 1.2 每个 epoch 必须记录的指标
+
+在 **test 划分**上直接评估（Test-as-Val 协议，见 §7），每个 epoch 记录：
+
+`Recall` · `Precision` · `OA` · `F1` · `IoU` · `Kappa` · `Params(M)` · `FLOPs(G)`
+
+其中 Params/FLOPs 在模型结构确定后统计一次并在指标表中复用；结构变化时必须重新统计。选模以 test F1 为准（与 ChangeMamba 体系一致），同时明确该结果的“测试集参与选模”偏差。
+
+## 2. 方法框架（待验证）
+
+```text
+T1 / T2 (RGB 256×256)
+      │
+共享轻量预训练 Encoder（4 个尺度：64/32/16/8）
+      │
+ICTPD：Common / Change / Nuisance 三元证据解耦
+      │        └── 训练期：双向离散语义预测 + 成像条件干预 + Nuisance 监督
+      │
+ECSR：真实误差引导的反事实结构修复（仅训练期）
+      │
+共享由粗到细轻量 Decoder
+      │
+1×1 预测头 + 双线性上采样 → 256×256 变化图
+```
+
+- **ICTPD（Intervention-aware Cross-Temporal Predictability Disentanglement）**：用双向离散语义预测与保持标签的成像干预，把共有语义、真实变化、无关差异做任务导向的功能性分离。
+- **ECSR（Error-Guided Counterfactual Structural Repair）**：用训练集上的真实误差画像，在特征空间主动构造结构缺陷，由同一个 Decoder 学习补漏、去误、保持正确结构。
+
+统一主线是**变化判别准确性 + 空间结构完整性 + 极低部署复杂度**。完整设计、公式、消融与风险见 [项目指令](docs/temporary/TIER-CD_Project_Instructions.md)。
+
+## 3. 当前状态
+
+| 事项 | 状态 |
+|---|---|
+| 本地仓库 / GitHub 远端 | ✅ 已初始化并推送 |
+| 目录结构与职责 | ✅ 已建立（见 §4） |
+| 服务器环境 | ✅ `tiercd` conda 环境，2×RTX 5090 可用，BF16 通过 |
+| 数据集审计 | ✅ 四数据集完整、互斥、无缺失；变化像素比已实测（见服务器文档） |
+| 预训练权重 | ✅ MobileNetV2 ImageNet 已下载至共享目录；其余骨干待核验 |
+| 指标表 | ✅ `docs/experiment_metrics.xlsx` 已建表头 |
+| 文献索引 | 🟡 已建索引骨架，链接与 PDF 待逐篇核验 |
+| HAM-CD 源码核验 | ⬜ 未开始（Run 0 前置） |
+| Run 0 Baseline | ⬜ 未开始 |
+| ICTPD / ECSR | ⬜ 未开始 |
+
+## 4. 目录结构
+
+```text
+TIER-CD/
+├─ models/                     # 所有实验代码；每次迭代都在这里修改
+│  └─ README.md                # 代码组织约定（待 Run 0 落地）
+├─ train_scripts/              # 每个版本、每个 Run 的训练/测试启动脚本
+│  └─ <Version>/<Run>/         # 例如 TIER-CD-Baseline/Run1/train_levir.sh
+├─ tools/                      # 长期使用的工具（服务器同步、远程执行、数据统计等）
+├─ outputs/                    # 与服务器 /home/yqwang/outputs/TIER-CD 同步
+├─ docs/
+│  ├─ TIER-CD_服务器环境与数据说明.md   # 服务器、环境、数据集、路径（先读）
+│  ├─ 项目初始化记录.md                  # 初始化核验记录与遗留事项
+│  ├─ experiment_metrics.xlsx            # 每次迭代的指标汇总
+│  ├─ temporary/                        # 临时文档（项目指令等）
+│  ├─ 参考文献/                          # 参考文献 PDF + 文献索引.md
+│  ├─ experiments/                      # 每个版本/Run 的正式实验记录
+│  └─ 已归档的想法和快照/                # 归档文档 + 代码/指标整合快照
+├─ .tmp/                       # 本地临时文件、一次性脚本（不入库）
+├─ .vscode/sftp.json           # 服务器连接配置（含密码，已被 .gitignore 排除）
+├─ .vscode/sftp.example.json   # 连接配置模板
+└─ README.md
+```
+
+## 5. 服务器与数据
+
+完整信息见 [TIER-CD 服务器环境与数据说明](docs/TIER-CD_服务器环境与数据说明.md)。
+
+| 用途 | 服务器路径 |
+|---|---|
+| 项目代码 | `/home/yqwang/projects/TIER-CD/` |
+| 训练日志 / 实验输出 | `/home/yqwang/outputs/TIER-CD/` |
+| best / last 权重 | `/share_datasets/yqwang/checkpoints/TIER-CD/` |
+| 预训练权重 | `/share_datasets/yqwang/pretrained_weight/` |
+| 数据集 | `/share_datasets/CD/` |
+
+连接：`ssh yqwang@172.18.232.202`（密钥已配置；密码见本地 `.vscode/sftp.json`）。训练环境：`conda activate tiercd`。
+
+### 5.1 权重与日志命名
+
+```text
+/home/yqwang/outputs/TIER-CD/<Dataset>/<Version>/<Run>/
+├─ train.log                 # 完整训练输出
+├─ metrics.csv               # 每 epoch：Recall Precision OA F1 IoU Kappa Params(M) FLOPs(G)
+├─ tb/                       # TensorBoard（可选）
+└─ test_metrics.json         # 最终测试结果
+
+/share_datasets/yqwang/checkpoints/TIER-CD/<Dataset>/<Version>/<Run>/
+├─ best_f1=92.34.pth         # 文件名直接写 F1，方便人工查看
+└─ last.pth                  # 仅用于续训
+```
+
+**只保留 best 与 last**，其余中间权重及时清理；大文件不下载到本地，只在文档/指标表中记录服务器路径。
+
+## 6. 实验工作流
+
+1. 在 `models/` 中修改/新增代码；结构变化必须在 `models/README.md` 或对应 Run 文档记录。
+2. 在 `train_scripts/<Version>/<Run>/` 写 `train_<dataset>.sh` 与 `test_<dataset>.sh`，固定 seed、数据路径、超参、GPU 编号、输出路径。
+3. 用 SFTP（`.vscode/sftp.json`，手动上传）或 `python tools/server_sync.py upload ...` 同步代码到服务器。
+4. 服务器 `tmux` + `conda activate tiercd` 启动训练；日志重定向到 `/home/yqwang/outputs/TIER-CD/...`。
+5. 每 epoch 在 test 上评估 6 项指标与 Params/FLOPs；按 test F1 保存 `best_f1=...pth`。
+6. 训练结束后把日志同步回本地：
+   ```bash
+   python tools/server_sync.py download
+   ```
+7. 把该 Run 的指标写入 `docs/experiment_metrics.xlsx`，把配置、结论、失败原因写入 `docs/experiments/<Version>/<Run>/README.md`。
+8. 需要归档时，将 `models/` 代码与指标表整合为 txt 快照，连同阶段文档放入 `docs/已归档的想法和快照/`。
+9. 代码、文档、指标表、实验记录提交 GitHub；权重与事件文件不入库。
+
+## 7. 评价协议与指标口径
+
+### 7.1 双协议
+
+| 协议 | 用途 | 说明 |
+|---|---|---|
+| **Legacy / Test-as-Val** | 与 ChangeMamba / HAM-CD 体系对照；本仓库默认 | 每个 epoch 用 test 评估并按 F1 选模。结果存在测试集参与选模偏差，不能称为独立盲测 |
+| **Strict / Train-Val-Test** | 可靠科研结论 | 用官方 val 划分做模型选择与早停，test 只在最终固定后评估一次 |
+
+四数据集均已有 `list/val.txt`，可直接支持 strict 协议。两种协议的结果分开记录，不得把 Test-as-Val 的结果改名为严格泛化结果。
+
+### 7.2 指标定义
+
+- 基于整个数据集累计的 `TP/FP/TN/FN` 计算，**不是逐图 F1 的简单平均**：
+  - `Precision = TP/(TP+FP)`，`Recall = TP/(TP+FN)`
+  - `F1 = 2TP/(2TP+FP+FN)`，`IoU = TP/(TP+FP+FN)`
+  - `OA = (TP+TN)/(TP+FP+TN+FN)`
+  - `Kappa = (OA - p_e)/(1 - p_e)`，`p_e` 由混淆矩阵边际概率计算
+- 二值化：双类别输出取 `argmax`；单通道输出固定阈值 `0.5`。默认关闭 TTA，若开启需单独注明。
+- 效率：`Params` 区分部署/训练/可训练；共享 Encoder 只计一次。`FLOPs` 统计双时相完整推理路径，注明 1 MAC = 2 FLOPs 的换算与 profiler 未覆盖的算子。
+- 多种子：正式结论至少 3 个 seed，报告 mean ± std 与配对增量；不挑最高单 seed。
+
+## 8. 版本与脚本约定
+
+| 约定 | 说明 |
+|---|---|
+| 版本目录 | `train_scripts/<Version>/<Run>/`，如 `TIER-CD-Baseline/Run1` |
+| 每 Run 三件套 | `README.md`（目的/配置/结论）、`train_*.sh`、`test_*.sh` |
+| 命名 | 数据集用 `levir/sysu/whu/cdd`；变体加后缀，如 `train_levir_nobackbone.sh` |
+| 固定项 | 数据划分、增强、优化器、预算、评价脚本在同一对比组内保持一致 |
+| 随机种子 | 42、123、3407（至少三种，配对比较） |
+| 环境记录 | 脚本内注释 conda 环境、GPU、启动命令、git commit |
+
+## 9. 参考文献
+
+所有参考文献/参考工作的名称与链接统一登记在 [文献索引](docs/参考文献/文献索引.md)；PDF 按主题放入 `docs/参考文献/<分类>/`。2026 年条目与未正式出版条目一律先标“待核验”，不得直接作为正式引用。
+
+## 10. 首轮计划
+
+| 阶段 | 内容 | 完成判据 |
+|---|---|---|
+| P0 源码核验 | HAM-CD 训练/数据代码、Loss、迭代定义、预训练加载、评价协议；补核 M2M-LINet、ChangeViT | 配置来源表 + 差异清单 |
+| P1 骨干核查 | MobileNetV2 / EMOv2-2M / TinyNeXt-M 的官方权重、四级输出 shape、许可、算子可用性 | 权重加载报告 + Params/FLOPs 表 |
+| P2 Run 0 | 简单 Baseline（Concat+1×1 TFM、轻量四级 Decoder、1×1 Head）、数据加载、CE+2×Lovász、训练/验证/测试、日志与 checkpoint | 端到端短训 + 指标正确性检查 |
+| P3 Run 1 | 相同训练配方下比较骨干，部署 <5M | 多数据集短训对比 |
+| P4 之后 | ICTPD（Run 3）→ ECSR（Run 4）→ 组合与消融（Run 5/6） | 见项目指令 §9 |
+
+## 11. 项目规范
+
+- 代码只在 `models/` 中修改；`train_scripts/` 只放启动脚本，不复制模型代码。
+- 临时文档放 `docs/temporary/`；归档文档与快照放 `docs/已归档的想法和快照/`。
+- 临时文件、一次性工具放 `.tmp/`，不入库、不同步。
+- checkpoint、预训练权重、大型数据集只留在服务器；本地仅记录路径。
+- `.vscode/sftp.json` 含服务器密码，**禁止提交**；仓库只保留 `sftp.example.json`。
+- 任何“零额外部署开销”“参数量 <5M”“FLOPs 下降”等结论都必须有实测记录；未运行就写“未验证”。
+- 负结果、失败 seed、调参过程保留在实验记录中，不筛除、不伪造。
+
+## 12. 链接
+
+- GitHub：<https://github.com/YuqiWang-code/TIER-CD>
+- 项目指令：[docs/temporary/TIER-CD_Project_Instructions.md](docs/temporary/TIER-CD_Project_Instructions.md)
+- 服务器与数据：[docs/TIER-CD_服务器环境与数据说明.md](docs/TIER-CD_服务器环境与数据说明.md)
+- 文献索引：[docs/参考文献/文献索引.md](docs/参考文献/文献索引.md)
+- 指标表：[docs/experiment_metrics.xlsx](docs/experiment_metrics.xlsx)

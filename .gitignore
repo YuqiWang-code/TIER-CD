@@ -1,0 +1,38 @@
+# ===== 大文件 / 权重（只记录服务器路径，不下载、不入库）=====
+*.pth
+*.pt
+*.ckpt
+*.safetensors
+checkpoints/
+pretrained_weight/
+
+# ===== Python =====
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# ===== 本地配置 / 密钥（sftp.json 含服务器密码，禁止入库）=====
+.vscode/*
+!.vscode/sftp.example.json
+
+# ===== 临时目录 / 工具状态 =====
+.tmp/
+.agent-teams/
+.codex/
+.claude/
+.dsh-*/
+
+# ===== 训练输出：文本日志与指标入库；事件文件、二进制不入库 =====
+outputs/**/*.tfevents.*
+outputs/**/events.out.tfevents.*
+outputs/**/*.npy
+outputs/**/*.npz
+outputs/**/*.pth
+outputs/**/*.pt
+
+# ===== 系统文件 =====
+.DS_Store
+Thumbs.db
+desktop.ini
