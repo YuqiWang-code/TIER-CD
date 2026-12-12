@@ -16,7 +16,7 @@ for ds in LEVIR WHU SYSU CDD; do
   out="$ROOT/$run/$ds"
   mkdir -p "$out"
   echo "===== $(date '+%F %T') test $ds ($run) ====="
-  torchrun --nproc_per_node=2 --master_port="$port" models/test.py \
+  torchrun --nproc_per_node=2 --master_port="$port" -- models/test.py \
     --dataset "$ds" --version v0_baseline --run "$run" \
     --split test --verify-deploy --eval-batch-size 8 \
     --output "$out/test_metrics.json" 2>&1 | tee "$out/test_console.log"

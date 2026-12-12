@@ -13,3 +13,6 @@
 *.png  binary
 *.jpg  binary
 *.jpeg binary
+
+# 脚本强制 LF（服务器 Linux 直接执行）
+*.sh text eol=lf

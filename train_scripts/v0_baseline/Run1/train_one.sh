@@ -16,7 +16,7 @@ LOWER=$(printf '%s' "$DATASET" | tr '[:upper:]' '[:lower:]')
 RUN="Run1_${EXP}_${LOWER}_seed${SEED}_strict"
 
 cd "$ROOT"
-exec torchrun --nproc_per_node=2 --master_port="$PORT" models/train.py \
+exec torchrun --nproc_per_node=2 --master_port="$PORT" -- models/train.py \
   --dataset "$DATASET" \
   --version v0_baseline \
   --run "$RUN" \
