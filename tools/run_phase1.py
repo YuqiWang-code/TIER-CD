@@ -52,24 +52,29 @@ def log(message: str) -> None:
         pass
 
 
-def gpu_free_mib() -> List[int]:
+def gpu_free_mib(gpu: str) -> int:
     out = subprocess.check_output(
-        ["nvidia-smi", "--query-gpu=memory.free", "--format=csv,noheader,nounits"],
+        ["nvidia-smi", f"--id={gpu}", "--query-gpu=memory.free", "--format=csv,noheader,nounits"],
         text=True,
     )
-    return [int(line.strip()) for line in out.splitlines() if line.strip()]
+    return int(out.strip().splitlines()[0].strip())
 
 
-def ensure_no_casa() -> None:
+def ensure_gpu_free(gpu: str, min_free_mib: int = 12000) -> None:
+    """Only the selected card is checked: the user explicitly reserved GPU1 while
+    CASA-CD keeps GPU0.  We never preempt an existing process on the chosen card."""
     try:
-        out = subprocess.check_output(["pgrep", "-f", "train_CASA.py"], text=True)
+        apps = subprocess.check_output(
+            ["nvidia-smi", f"--id={gpu}", "--query-compute-apps=pid", "--format=csv,noheader"],
+            text=True,
+        ).strip()
     except subprocess.CalledProcessError:
-        out = ""
-    if out.strip():
-        raise RuntimeError(f"CASA 仍在运行（pids: {out.split()}），拒绝抢占 GPU")
-    free = gpu_free_mib()
-    if len(free) < 2 or min(free[:2]) < 12000:
-        raise RuntimeError(f"GPU 空闲显存不足（free MiB: {free}），需两卡均 >=12000 MiB")
+        apps = ""
+    if apps:
+        raise RuntimeError(f"GPU{gpu} 仍有计算进程（pids: {apps.split()}），拒绝抢占")
+    free = gpu_free_mib(gpu)
+    if free < min_free_mib:
+        raise RuntimeError(f"GPU{gpu} 空闲显存不足（free={free} MiB，需 >= {min_free_mib} MiB）")
 
 
 def read_flags(config: Dict[str, Any]) -> List[str]:
@@ -113,13 +118,15 @@ def run_ready(outputs_root: Path, run: str) -> bool:
         return False
 
 
-def train(exp: str, flags: List[str], repo: Path, port: int) -> None:
-    env = dict(os.environ, PORT=str(port))
+def train(exp: str, flags: List[str], repo: Path, port: int, gpu: str, nproc: str,
+          min_free_mib: int) -> None:
+    ensure_gpu_free(gpu, min_free_mib)
+    env = dict(os.environ, PORT=str(port), GPUS=gpu, NPROC=nproc)
     cmd = [
         "bash", str(repo / "train_scripts/v0_baseline/Run1/train_one.sh"),
         exp, "SYSU", "42", *flags, "--resume", "none",
     ]
-    log(f"START {exp}: {' '.join(flags)} (port={port})")
+    log(f"START {exp}: {' '.join(flags)} (port={port}, GPU={gpu}, nproc={nproc})")
     with subprocess.Popen(cmd, cwd=repo, env=env) as proc:
         code = proc.wait()
     if code != 0:
@@ -142,6 +149,9 @@ def run_stage(
     outputs_root: Path,
     repo: Path,
     port: int,
+    gpu: str,
+    nproc: str,
+    min_free_mib: int,
 ) -> Dict[str, Any]:
     run = f"Run1_{name}_sysu_seed42_strict"
     d = run_dir(outputs_root, run)
@@ -150,8 +160,7 @@ def run_stage(
             raise RuntimeError(f"{d} 已存在但不是一个完整 200-epoch strict-val run；拒绝覆盖")
         log(f"REUSE {run} (already complete)")
     else:
-        ensure_no_casa()
-        train(name, flags, repo, port)
+        train(name, flags, repo, port, gpu, nproc, min_free_mib)
     child = metrics(run, outputs_root)
     parent = metrics(parent_run, outputs_root)
     v = verdict(child, parent)
@@ -187,6 +196,9 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--outputs-root", default="/home/yqwang/outputs/TIER-CD/v0_baseline")
     parser.add_argument("--repo", default=str(REPO))
+    parser.add_argument("--gpu", default="1", help="nvidia-smi index to use (user reserved GPU1)")
+    parser.add_argument("--nproc", default="1", help="torchrun processes; 1 keeps global batch16 on one card")
+    parser.add_argument("--min-free-mib", type=int, default=12000)
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args()
 
@@ -204,7 +216,8 @@ def main() -> int:
 
     # B1: T1 + strong augmentation.
     b1_flags = ["--tfm-mode", "diff_mean", "--aug", "strong", "--loss-type", "hinge"]
-    b1 = run_stage("B1", b1_flags, T1_RUN, outputs_root, repo, 29571)
+    b1 = run_stage("B1", b1_flags, T1_RUN, outputs_root, repo, 29571,
+                   args.gpu, args.nproc, args.min_free_mib)
     stages.append(b1)
 
     aug = "strong" if b1["passed"] else "basic"
@@ -213,7 +226,8 @@ def main() -> int:
 
     # B2: parent + softmax Lovasz.
     b2_flags = ["--tfm-mode", "diff_mean", "--aug", aug, "--loss-type", "softmax"]
-    b2 = run_stage("B2", b2_flags, parent2, outputs_root, repo, 29572)
+    b2 = run_stage("B2", b2_flags, parent2, outputs_root, repo, 29572,
+                   args.gpu, args.nproc, args.min_free_mib)
     stages.append(b2)
 
     loss = "softmax" if b2["passed"] else parent2_metrics["loss_type"]
@@ -222,7 +236,8 @@ def main() -> int:
 
     # B3: parent + deep supervision.
     b3_flags = ["--tfm-mode", "diff_mean", "--aug", aug, "--loss-type", loss, "--deep-supervision"]
-    b3 = run_stage("B3", b3_flags, parent3, outputs_root, repo, 29573)
+    b3 = run_stage("B3", b3_flags, parent3, outputs_root, repo, 29573,
+                   args.gpu, args.nproc, args.min_free_mib)
     stages.append(b3)
 
     if b3["passed"]:
