@@ -62,7 +62,8 @@ def gpu_free_mib(gpu: str) -> int:
 
 def ensure_gpu_free(gpu: str, min_free_mib: int = 12000) -> None:
     """Only the selected card is checked: the user explicitly reserved GPU1 while
-    CASA-CD keeps GPU0.  We never preempt an existing process on the chosen card."""
+    CASA-CD keeps GPU0.  Concurrency with our own parallel runs is intentional, so
+    we only require enough free memory (and never preempt a foreign process)."""
     try:
         apps = subprocess.check_output(
             ["nvidia-smi", f"--id={gpu}", "--query-compute-apps=pid", "--format=csv,noheader"],
@@ -71,7 +72,7 @@ def ensure_gpu_free(gpu: str, min_free_mib: int = 12000) -> None:
     except subprocess.CalledProcessError:
         apps = ""
     if apps:
-        raise RuntimeError(f"GPU{gpu} 仍有计算进程（pids: {apps.split()}），拒绝抢占")
+        log(f"GPU{gpu} 已有计算进程 {apps.split()[:6]}，按并行口径继续（仅检查显存）")
     free = gpu_free_mib(gpu)
     if free < min_free_mib:
         raise RuntimeError(f"GPU{gpu} 空闲显存不足（free={free} MiB，需 >= {min_free_mib} MiB）")
@@ -157,8 +158,15 @@ def run_stage(
     d = run_dir(outputs_root, run)
     if d.exists():
         if not run_ready(outputs_root, run):
-            raise RuntimeError(f"{d} 已存在但不是一个完整 200-epoch strict-val run；拒绝覆盖")
-        log(f"REUSE {run} (already complete)")
+            log(f"ATTACH {run}: 目录已存在但未完成，等待正在运行的训练结束（不重训、不覆盖）")
+            deadline = time.time() + 12 * 3600
+            while not run_ready(outputs_root, run):
+                if time.time() > deadline:
+                    raise RuntimeError(f"{run} 等待超过 12h 仍未完成；请人工检查后重跑")
+                time.sleep(60)
+            log(f"ATTACH {run}: 已完成")
+        else:
+            log(f"REUSE {run} (already complete)")
     else:
         train(name, flags, repo, port, gpu, nproc, min_free_mib)
     child = metrics(run, outputs_root)

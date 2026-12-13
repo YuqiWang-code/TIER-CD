@@ -138,5 +138,22 @@ bash train_scripts/v0_baseline/Run1/test_final_all.sh C1 42
 - 用户明确指令“用 GPU 卡 1”后，阶段一改为 **GPU1 单卡**执行（tmux `tiercd_phase1`，17:35 启动 B1）；GPU0 的 CASA 不受影响，未抢占。
 - 单卡口径：`world_size=1`、global batch 16（单卡一次前向 16）、BF16、200 epoch、workers 8 / eval-workers 4 / eval-batch 8；`models/train.py` 的 config 已记录 `world_size=1` 与单卡 GPU 名。
 - **与任务书的偏差**：任务书默认 2×5090 DDP、每卡 batch 8；本次为单卡 batch 16，BN 统计与 2×8 不完全等价。strict val 选择流程不变，但本批结果按“单卡复现口径”记录，跨 seed / 跨数据集对比需注明该差异。
-- B1 实测：epoch 0 val F1=0.7126，epoch 1 F1=0.7844，约 40 s/epoch；B1→B3 预计 6–7 h，脚本会自动按预登记阈值决定 B2/B3 并写决策 JSON。
+- B1 单卡独立运行时约 40 s/epoch；17:52 起按用户要求并行启动 5 个后续阶段对照后，6 个训练进程共享 GPU1，B1 与两个 SYSU R0 seed 约 130 s/epoch（GPU 利用率 96–100%，显存占用约 17 GB/32 GB）。并行任务与吞吐见 §7.4。
 - 首次启动前检查已通过：GPU1 无计算进程、free≥12 GB、B1 run 目录不存在、T1 父对照完整；训练输出与 checkpoint 路径符合 `outputs/v0_baseline/<run>/SYSU-CD-256/`。
+
+### 7.4 并行执行（2026-12-13 17:52 起）
+
+用户指令“GPU 还有很多显存，可并行跑，增加显卡利用率”。阶段一 B1/B2/B3 有 Val 决策依赖，不能并行；因此把后续阶段无论如何都需要的对照实验并行到 GPU1 上（不做 test）：
+
+| run | 数据集 | seed | 用途 | 日志 |
+|---|---|---|---|---|
+| `Run1_B1_sysu_seed42_strict` | SYSU | 42 | 阶段一 B1（已在跑） | `Run1_phase1_console.log` |
+| `Run1_R0_sysu_seed43_strict` | SYSU | 43 | 阶段二 R0 配对 | `parallel_logs/` |
+| `Run1_R0_sysu_seed44_strict` | SYSU | 44 | 阶段二 R0 配对 | `parallel_logs/` |
+| `Run1_R0_levir_seed42_strict` | LEVIR | 42 | 阶段三 strict R0 | `parallel_logs/` |
+| `Run1_R0_whu_seed42_strict` | WHU | 42 | 阶段三 strict R0 | `parallel_logs/` |
+| `Run1_R0_cdd_seed42_strict` | CDD | 42 | 阶段三 strict R0 | `parallel_logs/` |
+
+- 启动器：[launch_parallel_gpu1.sh](train_scripts/v0_baseline/Run1/launch_parallel_gpu1.sh)；所有任务 `GPUS=1 NPROC=1`、独立端口 29601–29605、已存在目录跳过。
+- 实测（18:05）：GPU1 利用率 100%、显存约 17 GB；LEVIR 73 s/epoch、WHU 61 s、CDD 109 s、SYSU 130 s。6 进程聚合吞吐约为单进程的 1.8 倍，但 B1 自身由 40 s 放慢到 130 s，阶段一 ETA 约 00:10（B1）→ 06:00（B2）→ 12:00（B3）；R0 对照在 21:30–01:15 陆续完成。
+- 并行不改变任何训练数学、seed 或选择规则；只影响速度，因此不影响 strict val 结论。
