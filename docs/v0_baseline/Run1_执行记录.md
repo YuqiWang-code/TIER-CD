@@ -115,7 +115,7 @@ bash train_scripts/v0_baseline/Run1/test_final_all.sh C1 42
 
 | 阶段 | 内容 | 状态 |
 |---|---|---|
-| 一 | SYSU seed42：B1(T1+strong) → B2(父组合+softmax Lovász) → B3(父组合+DS)，只看 val | 排队，等 CASA 释放双卡后自动启动 |
+| 一 | SYSU seed42：B1(T1+strong) → B2(父组合+softmax Lovász) → B3(父组合+DS)，只看 val | 进行中（GPU1 单卡，2026-12-13 17:35 启动 B1） |
 | 二 | 冻结 C1_candidate，SYSU R0/C1 seed43/44 配对确认 | 未开始（依赖阶段一） |
 | 三 | LEVIR/WHU/CDD 各 strict R0/C1 seed42（SYSU 复用） | 未开始（依赖阶段二） |
 | 四 | 冻结 `Run1_C1_freeze.json`，再对冻结 best 做正式 test | 未开始（禁止提前） |
@@ -130,10 +130,13 @@ bash train_scripts/v0_baseline/Run1/test_final_all.sh C1 42
 - `test_final_all.sh`：从 `Run1_C1_freeze.json` 读取 run/dataset/checkpoint，按 canonical 目录（`SYSU-CD-256` 等）写 `test_metrics.json`，默认复用已存在的正式 test；单卡测试与 P0 world_size=1 保持一致。
 - `train_final_all.sh`：删除默认四项全开；要求显式 `C1_FLAGS`；只跑 LEVIR/WHU/CDD，SYSU 复用；拒绝覆盖已存在的未完成 run。
 - `tools/collect_metrics.py`：strict-test 入库前校验 protocol、checkpoint 与 summary best 一致、epoch 一致、`num_images` 与 test list 行数一致、`total_pixels` 一致、deploy 验证必须 passed。
-- `tools/run_phase1.py` + `wait_and_run_phase1.sh`：CASA 全部 `train_CASA.py` 退出且两卡 free ≥14 GB 后，串行运行 B1→B2→B3；已有完整 run 直接复用，不覆盖；决策写入 `docs/v0_baseline/Run1_phase1_decisions.json` 与 `Run1_C1_candidate.json`；全程不跑 test。
+- `tools/run_phase1.py` + `wait_and_run_phase1.sh`：串行运行 B1→B2→B3；已有完整 run 直接复用，不覆盖；决策写入 `docs/v0_baseline/Run1_phase1_decisions.json` 与 `Run1_C1_candidate.json`；全程不跑 test。脚本支持 `--gpu/--nproc`：本批按用户指令用 `--gpu 1 --nproc 1`，只检查所选卡无计算进程且 free≥12 GB，不要求双卡空闲。
 
-### 7.3 当前机器状态
+### 7.3 当前机器状态与执行口径
 
 - 2026-12-13 17:00：GPU0 被 CASA-CD `Run5`（30 job × 40000 step，LEVIR/SYSU × 5 arms × seed 2333/2334/2335）占用，已完成 12；GPU1 空闲。
-- 按任务书"不与其他项目抢占 GPU"，阶段一通过 tmux `tiercd_phase1` 排队，CASA 结束后自动启动；若 48h 内仍不空闲则放弃启动并记录。
-- 首次 B1 启动前会再次确认两卡空闲、run 目录不存在、T1 父对照完整。
+- 用户明确指令“用 GPU 卡 1”后，阶段一改为 **GPU1 单卡**执行（tmux `tiercd_phase1`，17:35 启动 B1）；GPU0 的 CASA 不受影响，未抢占。
+- 单卡口径：`world_size=1`、global batch 16（单卡一次前向 16）、BF16、200 epoch、workers 8 / eval-workers 4 / eval-batch 8；`models/train.py` 的 config 已记录 `world_size=1` 与单卡 GPU 名。
+- **与任务书的偏差**：任务书默认 2×5090 DDP、每卡 batch 8；本次为单卡 batch 16，BN 统计与 2×8 不完全等价。strict val 选择流程不变，但本批结果按“单卡复现口径”记录，跨 seed / 跨数据集对比需注明该差异。
+- B1 实测：epoch 0 val F1=0.7126，epoch 1 F1=0.7844，约 40 s/epoch；B1→B3 预计 6–7 h，脚本会自动按预登记阈值决定 B2/B3 并写决策 JSON。
+- 首次启动前检查已通过：GPU1 无计算进程、free≥12 GB、B1 run 目录不存在、T1 父对照完整；训练输出与 checkpoint 路径符合 `outputs/v0_baseline/<run>/SYSU-CD-256/`。
