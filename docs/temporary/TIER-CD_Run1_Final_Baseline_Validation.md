@@ -4,6 +4,7 @@
 > 核查日期：2026-12-13；仓库：https://github.com/YuqiWang-code/TIER-CD
 > 核查依据：当前 main 的 `docs/v0_baseline/Run1_执行记录.md`、`models/`、`train_scripts/v0_baseline/Run1/` 与 P0 四组真实日志。P0 配置记录的训练 commit 为 `28024562dd028d1ed6c3d75d1ce59209433d24c0`。
 > 本阶段统一沿用 `version=v0_baseline`，实验名仍为 Run1，不开启 ICTPD/ECSR，不引入新骨干。
+> 目录变更（2026-12-13）：执行记录与冻结清单已迁至 `docs/已归档的想法和快照/v0_baseline/`；本文中出现的 `docs/v0_baseline/` 均按新位置理解。
 
 ## 1. 任务目标与范围
 
