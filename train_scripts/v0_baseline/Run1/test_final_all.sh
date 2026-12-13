@@ -13,7 +13,7 @@ cd "$(dirname "$0")"
 REPO_ROOT=$(cd ../../.. && pwd)
 cd "$REPO_ROOT"
 
-FREEZE=${FREEZE_JSON:-docs/v0_baseline/Run1_C1_freeze.json}
+FREEZE=${FREEZE_JSON:-docs/已归档的想法和快照/v0_baseline/Run1_C1_freeze.json}
 ROLE=${ROLE:-C1}
 GPU=${GPU:-0}
 ROOT=/home/yqwang/outputs/TIER-CD/v0_baseline
@@ -22,7 +22,7 @@ if [ ! -f "$FREEZE" ]; then
   echo "ERROR: 冻结清单不存在：$FREEZE（先完成并提交 Run1_C1_freeze.json，再测 test）" >&2
   exit 2
 fi
-if [ "$ROLE" = "C1" ] && [ ! -f docs/v0_baseline/Run1_C1_freeze.json ]; then
+if [ "$ROLE" = "C1" ] && [ ! -f "$FREEZE" ]; then
   echo "ERROR: 禁止在冻结清单缺失时测 C1。" >&2
   exit 2
 fi

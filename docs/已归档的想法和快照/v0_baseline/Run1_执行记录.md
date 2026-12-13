@@ -1,5 +1,6 @@
 # Run1 执行记录（基线诊断与配方候选）
 
+> 2026-12-13：本目录由 `docs/v0_baseline/` 迁入 `docs/已归档的想法和快照/v0_baseline/`；文中出现的旧路径均指本目录。
 > 规范来源：[docs/temporary/TIER-CD_Baseline_Run1.md](../temporary/TIER-CD_Baseline_Run1.md)（用户 2026-12-12 提供）。
 > 本文记录**实际实现、运行状态与结果**；规范本身不复制，只记录差异与证据。
 > 代码位置：`models/`（Run1 修改）、`train_scripts/v0_baseline/Run1/`。
@@ -130,7 +131,7 @@ bash train_scripts/v0_baseline/Run1/test_final_all.sh C1 42
 - `test_final_all.sh`：从 `Run1_C1_freeze.json` 读取 run/dataset/checkpoint，按 canonical 目录（`SYSU-CD-256` 等）写 `test_metrics.json`，默认复用已存在的正式 test；单卡测试与 P0 world_size=1 保持一致。
 - `train_final_all.sh`：删除默认四项全开；要求显式 `C1_FLAGS`；只跑 LEVIR/WHU/CDD，SYSU 复用；拒绝覆盖已存在的未完成 run。
 - `tools/collect_metrics.py`：strict-test 入库前校验 protocol、checkpoint 与 summary best 一致、epoch 一致、`num_images` 与 test list 行数一致、`total_pixels` 一致、deploy 验证必须 passed。
-- `tools/run_phase1.py` + `wait_and_run_phase1.sh`：串行运行 B1→B2→B3；已有完整 run 直接复用，不覆盖；决策写入 `docs/v0_baseline/Run1_phase1_decisions.json` 与 `Run1_C1_candidate.json`；全程不跑 test。脚本支持 `--gpu/--nproc`：本批按用户指令用 `--gpu 1 --nproc 1`，只检查所选卡无计算进程且 free≥12 GB，不要求双卡空闲。
+- `tools/run_phase1.py` + `wait_and_run_phase1.sh`：串行运行 B1→B2→B3；已有完整 run 直接复用，不覆盖；决策写入 `docs/已归档的想法和快照/v0_baseline/Run1_phase1_decisions.json` 与 `Run1_C1_candidate.json`；全程不跑 test。脚本支持 `--gpu/--nproc`：本批按用户指令用 `--gpu 1 --nproc 1`，只检查所选卡无计算进程且 free≥12 GB，不要求双卡空闲。
 
 ### 7.3 当前机器状态与执行口径
 

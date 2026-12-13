@@ -78,7 +78,7 @@ ECSR：真实误差引导的反事实结构修复（仅训练期）
 | 网页版项目设置 | ✅ [TIER-CD_ChatGPT项目设置.txt](docs/网页版需求/TIER-CD_ChatGPT项目设置.txt)：可直接粘贴到 ChatGPT 项目 |
 | v0 Baseline 代码 | ✅ `models/`：MobileNetV2 + Concat TFM + 轻量 Decoder，2.894M / 1.062G @256 |
 | Run 0 Baseline | ✅ 完成：LEVIR 0.9007 / WHU 0.9457 / SYSU 0.8247 / CDD 0.9567（F1，test-as-val），记录见 [Run0_baseline](docs/experiments/Run0_baseline.md) |
-| Run 1 诊断/配方候选 | 🟡 代码与本地单测完成（18/18）：strict 协议、Lovász-Softmax、强增强、TFM=diff_mean、深监督、精确评估；见 [Run1_执行记录](docs/v0_baseline/Run1_执行记录.md) |
+| Run 1 诊断/配方候选 | 🟡 代码与本地单测完成（18/18）：strict 协议、Lovász-Softmax、强增强、TFM=diff_mean、深监督、精确评估；见 [Run1_执行记录](docs/已归档的想法和快照/v0_baseline/Run1_执行记录.md) |
 | ICTPD / ECSR | ⬜ 未开始 |
 
 ## 4. 目录结构
@@ -106,9 +106,8 @@ TIER-CD/
 │  ├─ 网页版需求/                         # 给网页版 ChatGPT 的项目设置与需求文本
 │  ├─ 参考文献/                          # 分类 PDF + 文献索引.md
 │  ├─ experiments/                      # 每个版本/Run 的正式实验记录
-│  ├─ v0_baseline/                      # v0 基线的长期执行记录（Run1 协议、验证、结果）
 │  ├─ temporary/                        # 临时文档（项目指令、源码核验、初始化记录等）
-│  └─ 已归档的想法和快照/                # 归档文档 + 代码/指标整合快照
+│  └─ 已归档的想法和快照/                # 归档文档 + 代码/指标快照（含 v0_baseline/）
 ├─ .tmp/                       # 本地临时文件、一次性脚本（不入库）
 ├─ .vscode/sftp.json           # 服务器连接配置（含密码，已被 .gitignore 排除）
 ├─ .vscode/sftp.example.json   # 连接配置模板

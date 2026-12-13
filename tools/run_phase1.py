@@ -11,7 +11,7 @@ The decisions are made with the pre-registered rules from
 * B3 adds deep supervision on the selected parent (loss from B2 decision).
 
 The script never runs test.  It writes every decision and the resulting C1
-candidate to ``docs/v0_baseline/`` (server repo checkout).  If a run already
+candidate to ``docs/已归档的想法和快照/v0_baseline/`` (server repo checkout).  If a run already
 finished (summary.json + 200-row CSV), it is reused instead of retrained.
 """
 from __future__ import annotations
@@ -285,7 +285,7 @@ def main() -> int:
         "c1_candidate": candidate,
     }
 
-    docs = repo / "docs/v0_baseline"
+    docs = repo / "docs/已归档的想法和快照/v0_baseline"
     docs.mkdir(parents=True, exist_ok=True)
     (docs / "Run1_phase1_decisions.json").write_text(
         json.dumps(payload, ensure_ascii=False, indent=1), encoding="utf-8"

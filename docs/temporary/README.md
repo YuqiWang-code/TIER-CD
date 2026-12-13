@@ -6,6 +6,6 @@
 
 - 本目录内容**不是权威信息**，可随时被修改或作废；
 - 项目指令原件 `TIER-CD_Project_Instructions.md` 也放在这里，但它是研究约束的原始来源，修改前先与用户确认；
-- `TIER-CD_Baseline_Run1.md` 是 Run1 任务书原件；`TIER-CD_Run1_Final_Baseline_Validation.md` 是 Run1 收尾（B1/B2/B3、三种子、四数据集定稿）任务书原件，执行状态记录在 `docs/v0_baseline/Run1_执行记录.md`；
+- `TIER-CD_Baseline_Run1.md` 是 Run1 任务书原件；`TIER-CD_Run1_Final_Baseline_Validation.md` 是 Run1 收尾（B1/B2/B3、三种子、四数据集定稿）任务书原件，执行状态记录在 `docs/已归档的想法和快照/v0_baseline/Run1_执行记录.md`；
 - 源码核验、初始化记录、讨论草稿等“过程性文档”统一放这里；`docs/` 顶层只保留需要长期维护的文档（服务器说明、指标表、参考文献索引、实验记录、网页版项目设置）；
 - 稳定后的结论迁移到 `docs/` 正式文档（服务器说明、实验记录、指标表），再删除或归档草稿。
