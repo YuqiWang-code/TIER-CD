@@ -92,7 +92,7 @@ def _sha256(path):
     with open(path, "rb") as fh:
         for chunk in iter(lambda: fh.read(1 << 20), b""):
             h.update(chunk)
-    return h.hexdigest()[:16]
+    return h.hexdigest()
 
 
 def split_fingerprints(data_root, dataset):
@@ -101,8 +101,36 @@ def split_fingerprints(data_root, dataset):
     for split in ("train", "val", "test"):
         path = os.path.join(list_dir, f"{split}.txt")
         if os.path.isfile(path):
-            out[split] = {"sha256": _sha256(path), "lines": sum(1 for l in open(path) if l.strip())}
+            digest = _sha256(path)
+            out[split] = {
+                "sha256": digest,
+                "sha256_16": digest[:16],
+                "lines": sum(1 for line in open(path) if line.strip()),
+            }
     return out
+
+
+def environment_info():
+    """Record the actual runtime so random-seed files are not mistaken for determinism."""
+    import platform
+    import socket
+
+    info = {
+        "hostname": socket.gethostname(),
+        "platform": platform.platform(),
+        "python": platform.python_version(),
+        "torch": torch.__version__,
+        "cuda": torch.version.cuda,
+        "cudnn": torch.backends.cudnn.version(),
+        "cudnn_deterministic": bool(torch.backends.cudnn.deterministic),
+        "gpu_names": [],
+        "gpu_count": torch.cuda.device_count(),
+    }
+    try:
+        info["gpu_names"] = [torch.cuda.get_device_name(i) for i in range(torch.cuda.device_count())]
+    except Exception:
+        pass
+    return info
 
 
 def git_commit():
@@ -194,7 +222,9 @@ def main():
             "world_size": world,
             "steps_per_epoch": steps_per_epoch,
             "git_commit": git_commit(),
+            "environment": environment_info(),
             "split_fingerprints": split_fingerprints(args.data_root, args.dataset),
+            "hash_note": "split_fingerprints.sha256 is full SHA256; sha256_16 is the legacy truncated form",
         }
         with open(os.path.join(run_dir, "config.json"), "w") as f:
             json.dump(config, f, indent=2)

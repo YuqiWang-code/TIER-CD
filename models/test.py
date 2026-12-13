@@ -47,6 +47,12 @@ def parse_args():
     p.add_argument("--crop-size", type=int, default=256)
     p.add_argument("--threshold-sweep", action="store_true")
     p.add_argument("--verify-deploy", action="store_true")
+    p.add_argument(
+        "--allow-last",
+        action="store_true",
+        help="debug only: allow falling back to last.pth when a directory has no best; "
+        "formal tests must name the frozen best checkpoint explicitly",
+    )
     return p.parse_args()
 
 
@@ -57,13 +63,27 @@ def resolve_checkpoint(args):
             raise SystemExit("--checkpoint or --run is required")
         path = os.path.join(args.ckpt_root, args.version, args.run, args.dataset)
     if os.path.isdir(path):
+        summary_path = os.path.join(path, "summary.json")
+        if os.path.isfile(summary_path):
+            with open(summary_path, encoding="utf-8") as f:
+                frozen = json.load(f).get("best_checkpoint")
+            if frozen:
+                if not os.path.isfile(frozen):
+                    raise FileNotFoundError(
+                        f"summary.json points to a missing best checkpoint: {frozen}"
+                    )
+                return frozen
         best = sorted(glob.glob(os.path.join(path, "*_best_F1=*.pth")))
         if best:
             return best[-1]
         last = os.path.join(path, "last.pth")
-        if os.path.exists(last):
+        if os.path.exists(last) and args.allow_last:
             return last
-        raise FileNotFoundError(f"no checkpoint under {path}")
+        raise FileNotFoundError(
+            f"no best checkpoint under {path}; formal test must use the frozen best "
+            f"(pass an explicit --checkpoint or fix summary.json). "
+            f"--allow-last is debug-only."
+        )
     if not os.path.isfile(path):
         raise FileNotFoundError(path)
     return path
@@ -90,7 +110,9 @@ def main():
     deploy, _ = load_deploy_model(ckpt_path, device=device)
     complexity = model_complexity(model, input_size=args.crop_size, device=device, deploy_model=deploy)
 
+    deploy_verify = None
     if args.verify_deploy and is_main_process():
+        tolerance = 1e-6
         was = model.training
         model.eval()
         deploy.eval()
@@ -99,8 +121,25 @@ def main():
             x2 = torch.randn(1, 3, args.crop_size, args.crop_size, device=device)
             a = model(x1, x2)
             b = deploy(x1, x2)
+            max_abs_diff = float((a.float() - b.float()).abs().max())
         model.train(was)
-        print(f"[verify] deploy vs train logits max|diff|={float((a - b).abs().max()):.3e}", flush=True)
+        passed = max_abs_diff <= tolerance
+        deploy_verify = {
+            "max_abs_diff": max_abs_diff,
+            "tolerance": tolerance,
+            "passed": passed,
+            "dtype": "float32",
+            "checkpoint": os.path.abspath(ckpt_path),
+        }
+        print(
+            f"[verify] deploy vs train logits max|diff|={max_abs_diff:.3e} "
+            f"(tolerance {tolerance:g}) passed={passed}",
+            flush=True,
+        )
+        if not passed:
+            raise SystemExit(
+                f"deploy verification failed: max|diff|={max_abs_diff:.3e} > {tolerance:g}"
+            )
 
     dataset = ChangeDetectionDataset(
         args.data_root, args.dataset, args.split, crop_size=args.crop_size, train=False, limit=args.limit
@@ -129,8 +168,11 @@ def main():
         return
 
     ckpt_args = ckpt.get("args", {})
+    base = os.path.basename(ckpt_path)
+    checkpoint_kind = "best" if "_best_F1=" in base else ("last" if base == "last.pth" else "explicit")
     meta = {
         "checkpoint": os.path.abspath(ckpt_path),
+        "checkpoint_kind": checkpoint_kind,
         "dataset": args.dataset,
         "split": args.split,
         "protocol": ckpt_args.get("protocol", "test-as-val"),
@@ -145,6 +187,10 @@ def main():
         "unsupported_ops": complexity.get("unsupported_ops", []),
         "world_size": world,
     }
+    if deploy_verify is not None:
+        meta["deploy_verify"] = deploy_verify
+    elif args.verify_deploy:
+        meta["deploy_verify"] = {"requested": True, "passed": None, "note": "non-main rank skipped"}
 
     if args.threshold_sweep:
         payload = {**meta, "thresholds": {

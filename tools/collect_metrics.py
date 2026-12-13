@@ -20,6 +20,7 @@ from __future__ import annotations
 import argparse
 import csv
 import json
+import os
 from datetime import datetime
 from pathlib import Path
 
@@ -58,6 +59,33 @@ def _json(path: Path) -> dict:
     return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
 
 
+def _check_strict_test(ds_dir: Path, test_json: dict, summary: dict, cfg: dict) -> None:
+    """Reject stale/mismatched final-test JSON before it reaches the metrics table."""
+    if test_json.get("protocol") != "strict":
+        raise RuntimeError(f"{ds_dir}: test_metrics protocol={test_json.get('protocol')}, need strict")
+    ckpt = str(test_json.get("checkpoint", ""))
+    best = str(summary.get("best_checkpoint", ""))
+    if best and os.path.abspath(ckpt) != os.path.abspath(best):
+        raise RuntimeError(f"{ds_dir}: test checkpoint {ckpt} != summary best {best}")
+    if test_json.get("epoch") != summary.get("best_epoch"):
+        raise RuntimeError(
+            f"{ds_dir}: test epoch {test_json.get('epoch')} != summary best_epoch {summary.get('best_epoch')}"
+        )
+    data_root = Path(cfg.get("data_root", "/share_datasets/CD"))
+    list_path = data_root / ds_dir.name / "list" / "test.txt"
+    if list_path.is_file():
+        n_lines = sum(1 for line in list_path.open(encoding="utf-8") if line.strip())
+        if int(test_json.get("num_images", -1)) != n_lines:
+            raise RuntimeError(f"{ds_dir}: test num_images={test_json.get('num_images')} != list {n_lines}")
+        crop = int(cfg.get("crop_size", 256))
+        total = int(test_json.get("total_pixels", 0))
+        if total != n_lines * crop ** 2:
+            raise RuntimeError(f"{ds_dir}: total_pixels={total} inconsistent with {n_lines} images @ {crop}")
+    verify = test_json.get("deploy_verify") or {}
+    if verify and verify.get("passed") is False:
+        raise RuntimeError(f"{ds_dir}: deploy verification failed: {verify}")
+
+
 def build_record(ds_dir: Path, log: Path, parsed: dict, cfg: dict, comp: dict) -> dict:
     version, run = ds_dir.parent.parent.name, ds_dir.parent.name
     dataset = ds_dir.name
@@ -69,6 +97,7 @@ def build_record(ds_dir: Path, log: Path, parsed: dict, cfg: dict, comp: dict) -
     summary = _json(ds_dir / "summary.json")
 
     if protocol == "strict" and test_json.get("split") == "test":
+        _check_strict_test(ds_dir, test_json, summary, cfg)
         metrics = test_json["metrics"]
         ckpt_path = test_json.get("checkpoint") or summary.get("best_checkpoint", "")
         record_protocol = "strict-test"
