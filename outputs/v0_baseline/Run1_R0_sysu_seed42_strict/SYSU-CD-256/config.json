@@ -1,0 +1,57 @@
+{
+  "dataset": "SYSU-CD-256",
+  "data_root": "/share_datasets/CD",
+  "output_root": "/home/yqwang/outputs/TIER-CD",
+  "ckpt_root": "/share_datasets/yqwang/checkpoints/TIER-CD",
+  "version": "v0_baseline",
+  "run": "Run1_R0_sysu_seed42_strict",
+  "protocol": "strict",
+  "seed": 42,
+  "encoder_weights": "/share_datasets/yqwang/pretrained_weight/torchvision/mobilenet_v2-b0353104.pth",
+  "epochs": 200,
+  "batch_size": 16,
+  "crop_size": 256,
+  "workers": 8,
+  "eval_workers": 4,
+  "lr_backbone": 0.0001,
+  "lr_head": 0.0003,
+  "weight_decay": 0.0005,
+  "warmup_epochs": 5.0,
+  "min_lr": 1e-06,
+  "clip_grad": 1.0,
+  "no_amp": false,
+  "eval_every": 1,
+  "eval_batch_size": 8,
+  "resume": "auto",
+  "limit_train": 0,
+  "limit_test": 0,
+  "print_freq": 50,
+  "master_port": 29501,
+  "loss_type": "hinge",
+  "lovasz_weight": 2.0,
+  "aug": "basic",
+  "cutmix_prob": 0.0,
+  "tfm_mode": "concat",
+  "deep_supervision": false,
+  "sync_bn": false,
+  "joint_encode": false,
+  "warmup_steps": 3750,
+  "eval_split": "val",
+  "world_size": 2,
+  "steps_per_epoch": 750,
+  "git_commit": "28024562dd028d1ed6c3d75d1ce59209433d24c0",
+  "split_fingerprints": {
+    "train": {
+      "sha256": "3fd039fa22f1d002",
+      "lines": 12000
+    },
+    "val": {
+      "sha256": "7c7bea6af286cbad",
+      "lines": 4000
+    },
+    "test": {
+      "sha256": "b24e5b0750cbf3d5",
+      "lines": 4000
+    }
+  }
+}

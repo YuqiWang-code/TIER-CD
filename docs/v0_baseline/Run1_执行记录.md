@@ -78,12 +78,24 @@ bash train_scripts/v0_baseline/Run1/test_final_all.sh C1 42
 
 | 实验 | 数据集 | 状态 | best epoch | strict-val F1 | strict-test F1 | 备注 |
 |---|---|---|---|---|---|---|
-| R0 | SYSU | 待启动 | | | | Run0 配方 strict 对照 |
-| L1 | SYSU | 待启动 | | | | CE+2×Lovász-Softmax |
-| A1 | SYSU | 待启动 | | | | 同步强增强 |
-| T1 | SYSU | 待启动 | | | | TFM=diff_mean |
-| D1 | — | 待定 | | | | 视 P0 日志 |
-| C1 | 四数据集 | 待定 | | | | P0 后决定 |
+| R0 | SYSU | 完成 | 17 | 0.8096 | 0.8097 | Run0 配方 strict 对照 |
+| L1 | SYSU | 完成 | 23 | 0.8138 | 0.8174 | CE+2×Lovász-Softmax |
+| A1 | SYSU | 完成 | 33 | 0.8151 | 0.8211 | 同步强增强 |
+| T1 | SYSU | 完成 | 16 | 0.8186 | **0.8317** | TFM=diff_mean，P0 最优 |
+| D1 | — | 待定 | | | | 建议在 SYSU 或 LEVIR 补一项 |
+| C1 | 四数据集 | 待定 | | | | 依据本表与 seed 方差决定 |
+
+> 训练：2026-12-13 02:14 自动启动，四个实验串行 200 epochs；test 于 16:5x 由 `models/test.py` 只测一次（`test_metrics.json` 已随日志入库）。
+
+### 5.1 P0 结果解读
+
+- **Run0 的 0.8247 不能直接与 Run1 比**：它是 test-as-val（用 test 选模）的乐观值；同配方 R0 strict 只有 0.8097，低 1.5pt，说明协议差异大于方法差异。
+- 相对 R0 strict：T1 **+2.20pt**（0.8317）、A1 **+1.14pt**、L1 **+0.77pt**；val 排序同样是 T1 > A1 > L1 > R0。
+- T1 的提升主要来自 Recall +3.6pt（pred_fg 0.2243→0.2328，更接近 gt 0.2358），Precision 基本持平；符合 diff-mean 强化边界证据的预期。
+- best epoch 都在 16–33，之后 val 回落 1–2pt（last 0.791–0.807）；属于轻度过拟合，不是训练不足。
+- 单 seed，按预登记标准（<0.3pt 视为噪声）三个改动都过线，但仍需 seed 43/44 判断稳定性；建议优先补 **R0 与 T1 的 43/44**，再决定 C1 是否包含 A1/L1。
+- 复杂度未变：2.894M / 1.062G；四次 test 的 deploy logits 与训练模型完全一致（`max|diff|=0`）。
+
 
 ## 6. 判断标准（预先登记）
 

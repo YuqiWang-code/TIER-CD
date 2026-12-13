@@ -1,0 +1,31 @@
+{
+  "checkpoint": "/share_datasets/yqwang/checkpoints/TIER-CD/v0_baseline/Run1_R0_sysu_seed42_strict/SYSU-CD-256/SYSU-CD-256_best_F1=0.8096.pth",
+  "dataset": "SYSU-CD-256",
+  "split": "test",
+  "protocol": "strict",
+  "seed": 42,
+  "epoch": 17,
+  "best_f1_in_ckpt": 0.8095869525204634,
+  "num_images": 4000,
+  "total_pixels": 262144000,
+  "params_m": 2.894018,
+  "train_params_m": 2.894018,
+  "flops_g": 1.062109184,
+  "unsupported_ops": [],
+  "world_size": 1,
+  "threshold": 0.5,
+  "metrics": {
+    "recall": 0.7899896405613006,
+    "precision": 0.8304229268415524,
+    "oa": 0.9124297866821289,
+    "f1": 0.8097018286404352,
+    "iou": 0.6802512581502409,
+    "kappa": 0.7528776214231353,
+    "tp": 48837884,
+    "fp": 9972973,
+    "tn": 190350110,
+    "fn": 12983033,
+    "pred_fg_ratio": 0.2243456153869629,
+    "gt_fg_ratio": 0.23582808303833008
+  }
+}
