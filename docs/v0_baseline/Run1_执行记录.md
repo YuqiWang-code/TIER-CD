@@ -155,5 +155,7 @@ bash train_scripts/v0_baseline/Run1/test_final_all.sh C1 42
 | `Run1_R0_cdd_seed42_strict` | CDD | 42 | 阶段三 strict R0 | `parallel_logs/` |
 
 - 启动器：[launch_parallel_gpu1.sh](train_scripts/v0_baseline/Run1/launch_parallel_gpu1.sh)；所有任务 `GPUS=1 NPROC=1`、独立端口 29601–29605、已存在目录跳过。
-- 实测（18:05）：GPU1 利用率 100%、显存约 17 GB；LEVIR 73 s/epoch、WHU 61 s、CDD 109 s、SYSU 130 s。6 进程聚合吞吐约为单进程的 1.8 倍，但 B1 自身由 40 s 放慢到 130 s，阶段一 ETA 约 00:10（B1）→ 06:00（B2）→ 12:00（B3）；R0 对照在 21:30–01:15 陆续完成。
+- 实测（18:05）：GPU1 利用率 100%、显存约 17 GB；LEVIR 73 s/epoch、WHU 61 s、CDD 109 s、SYSU 130–145 s。6–7 进程聚合吞吐约为单进程的 1.8 倍，但 B1 自身由 40 s 放慢到 130–145 s，阶段一 ETA 约 01:00（B1）→ 07:00（B2）→ 13:00（B3）；R0 对照在 21:30–01:15 陆续完成。
+- B1 续训事件：18:05 为把驱动切换为“允许并行”的版本，旧驱动进程被终止时其子进程收到 SIGHUP；B1 的 `last.pth`（epoch 29，best F1=0.8180）完整，18:05 用 `resume_b1_gpu1.sh` 从 epoch 30 续训，CSV 追加无重复，`[resume]` 行与 config 校验通过。此事件只影响速度，不影响结果。
+- 阶段一 B1/B2/B3 仍串行：B2 的 aug/父组合与 B3 的 loss/父组合依赖前一项 Val 判决，不能预跑；并行只用于与决策无关的 R0 对照。
 - 并行不改变任何训练数学、seed 或选择规则；只影响速度，因此不影响 strict val 结论。
