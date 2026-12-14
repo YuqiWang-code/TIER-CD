@@ -102,7 +102,7 @@ def build_record(ds_dir: Path, log: Path, parsed: dict, cfg: dict, comp: dict) -
         ckpt_path = test_json.get("checkpoint") or summary.get("best_checkpoint", "")
         record_protocol = "strict-test"
         best_epoch = test_json.get("epoch", parsed["best_epoch"])
-        note = f"epochs={parsed['last_epoch'] + 1}/{planned}; final test on frozen best"
+        note = f"epochs={parsed['last_epoch'] + 1}/{planned}; final test on val-selected best"
         if parsed["eval_split"]:
             note += f"; val select split={parsed['eval_split']}"
     elif protocol == "strict":

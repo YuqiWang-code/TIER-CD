@@ -4,7 +4,7 @@ TIER-CD v0.1 代码 + 指标快照
 版本号      : v0.1
 指标版本    : v0_baseline
 生成日期    : 20261214
-Git commit  : f369d41 (f369d41ee205e69722673f00933c7813a4289306)
+Git commit  : 7e4d144 (7e4d1449a8da56195e288cec758e9dacaa8695eb)
 变更说明    : Run1 定稿：C1（diff_mean + basic + hinge）冻结，四数据集 strict-test 完成
 生成命令    : python tools/build_snapshot.py --version v0.1 --metrics-version v0_baseline
 
@@ -44,29 +44,29 @@ Run1_R0_whu_seed42_strict   | WHU-CD-256   | strict-test |   42 |        115 |  
 Run1_T1_sysu_seed42_strict  | SYSU-CD-256  | strict-test |   42 |         16 |  82.64 |     83.71 | 92.11 | 83.17 | 71.19 | 78.02
 
 【附表：复杂度与出处】
-Params 部署(M) | Params 训练(M) | FLOPs(G) | 输入尺寸 | Checkpoint 路径                 | 备注                                                           
----------------+----------------+----------+----------+---------------------------------+----------------------------------------------------------------
-         2.894 |          2.894 |    1.062 |      256 | CDD-CD-256_best_F1=0.9567.pth   | epochs=200/200; test-as-val (optimistic)                       
-         2.894 |          2.894 |    1.062 |      256 | LEVIR-CD-256_best_F1=0.9007.pth | epochs=200/200; test-as-val (optimistic)                       
-         2.894 |          2.894 |    1.062 |      256 | SYSU-CD-256_best_F1=0.8247.pth  | epochs=200/200; test-as-val (optimistic)                       
-         2.894 |          2.894 |    1.062 |      256 | WHU-CD-256_best_F1=0.9457.pth   | epochs=200/200; test-as-val (optimistic)                       
-         2.894 |          2.894 |    1.062 |      256 | SYSU-CD-256_best_F1=0.8151.pth  | epochs=200/200; final test on frozen best; val select split=val
-         2.894 |          2.894 |    1.062 |      256 | SYSU-CD-256_best_F1=0.8180.pth  | epochs=200/200; final test pending                             
-         2.894 |          2.894 |    1.062 |      256 | SYSU-CD-256_best_F1=0.8163.pth  | epochs=200/200; final test pending                             
-         2.894 |         2.8945 |    1.062 |      256 | SYSU-CD-256_best_F1=0.8182.pth  | epochs=200/200; final test pending                             
-         2.894 |          2.894 |    1.062 |      256 | CDD-CD-256_best_F1=0.9655.pth   | epochs=200/200; final test on frozen best; val select split=val
-         2.894 |          2.894 |    1.062 |      256 | LEVIR-CD-256_best_F1=0.9089.pth | epochs=200/200; final test on frozen best; val select split=val
-         2.894 |          2.894 |    1.062 |      256 | SYSU-CD-256_best_F1=0.8159.pth  | epochs=200/200; final test on frozen best; val select split=val
-         2.894 |          2.894 |    1.062 |      256 | SYSU-CD-256_best_F1=0.8149.pth  | epochs=200/200; final test on frozen best; val select split=val
-         2.894 |          2.894 |    1.062 |      256 | WHU-CD-256_best_F1=0.9434.pth   | epochs=200/200; final test on frozen best; val select split=val
-         2.894 |          2.894 |    1.062 |      256 | SYSU-CD-256_best_F1=0.8138.pth  | epochs=200/200; final test on frozen best; val select split=val
-         2.894 |          2.894 |    1.062 |      256 | CDD-CD-256_best_F1=0.9613.pth   | epochs=200/200; final test on frozen best; val select split=val
-         2.894 |          2.894 |    1.062 |      256 | LEVIR-CD-256_best_F1=0.9085.pth | epochs=200/200; final test on frozen best; val select split=val
-         2.894 |          2.894 |    1.062 |      256 | SYSU-CD-256_best_F1=0.8096.pth  | epochs=200/200; final test on frozen best; val select split=val
-         2.894 |          2.894 |    1.062 |      256 | SYSU-CD-256_best_F1=0.8054.pth  | epochs=200/200; final test on frozen best; val select split=val
-         2.894 |          2.894 |    1.062 |      256 | SYSU-CD-256_best_F1=0.8073.pth  | epochs=200/200; final test on frozen best; val select split=val
-         2.894 |          2.894 |    1.062 |      256 | WHU-CD-256_best_F1=0.9387.pth   | epochs=200/200; final test on frozen best; val select split=val
-         2.894 |          2.894 |    1.062 |      256 | SYSU-CD-256_best_F1=0.8186.pth  | epochs=200/200; final test on frozen best; val select split=val
+Params 部署(M) | Params 训练(M) | FLOPs(G) | 输入尺寸 | Checkpoint 路径                 | 备注                                                                 
+---------------+----------------+----------+----------+---------------------------------+----------------------------------------------------------------------
+         2.894 |          2.894 |    1.062 |      256 | CDD-CD-256_best_F1=0.9567.pth   | epochs=200/200; test-as-val (optimistic)                             
+         2.894 |          2.894 |    1.062 |      256 | LEVIR-CD-256_best_F1=0.9007.pth | epochs=200/200; test-as-val (optimistic)                             
+         2.894 |          2.894 |    1.062 |      256 | SYSU-CD-256_best_F1=0.8247.pth  | epochs=200/200; test-as-val (optimistic)                             
+         2.894 |          2.894 |    1.062 |      256 | WHU-CD-256_best_F1=0.9457.pth   | epochs=200/200; test-as-val (optimistic)                             
+         2.894 |          2.894 |    1.062 |      256 | SYSU-CD-256_best_F1=0.8151.pth  | epochs=200/200; final test on val-selected best; val select split=val
+         2.894 |          2.894 |    1.062 |      256 | SYSU-CD-256_best_F1=0.8180.pth  | epochs=200/200; final test pending                                   
+         2.894 |          2.894 |    1.062 |      256 | SYSU-CD-256_best_F1=0.8163.pth  | epochs=200/200; final test pending                                   
+         2.894 |         2.8945 |    1.062 |      256 | SYSU-CD-256_best_F1=0.8182.pth  | epochs=200/200; final test pending                                   
+         2.894 |          2.894 |    1.062 |      256 | CDD-CD-256_best_F1=0.9655.pth   | epochs=200/200; final test on val-selected best; val select split=val
+         2.894 |          2.894 |    1.062 |      256 | LEVIR-CD-256_best_F1=0.9089.pth | epochs=200/200; final test on val-selected best; val select split=val
+         2.894 |          2.894 |    1.062 |      256 | SYSU-CD-256_best_F1=0.8159.pth  | epochs=200/200; final test on val-selected best; val select split=val
+         2.894 |          2.894 |    1.062 |      256 | SYSU-CD-256_best_F1=0.8149.pth  | epochs=200/200; final test on val-selected best; val select split=val
+         2.894 |          2.894 |    1.062 |      256 | WHU-CD-256_best_F1=0.9434.pth   | epochs=200/200; final test on val-selected best; val select split=val
+         2.894 |          2.894 |    1.062 |      256 | SYSU-CD-256_best_F1=0.8138.pth  | epochs=200/200; final test on val-selected best; val select split=val
+         2.894 |          2.894 |    1.062 |      256 | CDD-CD-256_best_F1=0.9613.pth   | epochs=200/200; final test on val-selected best; val select split=val
+         2.894 |          2.894 |    1.062 |      256 | LEVIR-CD-256_best_F1=0.9085.pth | epochs=200/200; final test on val-selected best; val select split=val
+         2.894 |          2.894 |    1.062 |      256 | SYSU-CD-256_best_F1=0.8096.pth  | epochs=200/200; final test on val-selected best; val select split=val
+         2.894 |          2.894 |    1.062 |      256 | SYSU-CD-256_best_F1=0.8054.pth  | epochs=200/200; final test on val-selected best; val select split=val
+         2.894 |          2.894 |    1.062 |      256 | SYSU-CD-256_best_F1=0.8073.pth  | epochs=200/200; final test on val-selected best; val select split=val
+         2.894 |          2.894 |    1.062 |      256 | WHU-CD-256_best_F1=0.9387.pth   | epochs=200/200; final test on val-selected best; val select split=val
+         2.894 |          2.894 |    1.062 |      256 | SYSU-CD-256_best_F1=0.8186.pth  | epochs=200/200; final test on val-selected best; val select split=val
 
 
 ============================================================
