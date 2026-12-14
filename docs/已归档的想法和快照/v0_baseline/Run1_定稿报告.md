@@ -49,7 +49,7 @@ bash train_scripts/v0_baseline/Run1/train_one.sh C1 SYSU 42 \
 | 增强 | `basic`（翻转/旋转 90°），无强增强、无 CutMix |
 | 深监督 | 关闭 |
 | 优化 | AdamW，lr_backbone 1e-4，lr_head 3e-4，wd 5e-4，warmup 5 epoch，cosine 至 1e-6，clip 1.0 |
-| 训练 | 200 epoch，global batch 16，BF16，world_size=1（单卡） |
+| 训练 | 200 epoch，global batch 16，BF16，world_size=1（单卡）；C1 六个 run 中 5 个训练于 commit `0315d69`，T1（SYSU seed42）更早训练于 `2802456`（差异仅在等待器/驱动脚本） |
 | 选模 | strict：只用 Val 选 best，test 不参与任何选择 |
 | 预训练 | `torchvision/mobilenet_v2-b0353104.pth`（Kaiming 官方权重，哈希见 manifest） |
 
@@ -74,9 +74,9 @@ bash train_scripts/v0_baseline/Run1/train_one.sh C1 SYSU 42 \
 | 42（复用 T1） | 81.86 | 80.96 | +0.90 | 80.82 | 78.86 | +1.97 |
 | 43 | 81.59 | 80.54 | +1.05 | 80.33 | 79.27 | +1.06 |
 | 44 | 81.49 | 80.73 | +0.76 | 79.76 | 79.05 | +0.71 |
-| **mean** | 81.65 | 80.74 | **+0.90** | 80.30 | 79.06 | **+1.24** |
+| **mean** | 81.65 | 80.74 | **+0.91** | 80.30 | 79.06 | **+1.25** |
 
-判定：mean Δ = +0.90 pp ≥ 0.5 pp，3/3 种子为正，单种子最差 +0.76 pp（未跌破 −0.5 pp），tail20 均值 +1.24 pp。**通过**。配对差标准差 0.15 pp，三种子证据一致，但仅是稳定性证据，不构成统计显著性检验。
+判定：mean Δ = +0.91 pp ≥ 0.5 pp，3/3 种子为正，单种子最差 +0.76 pp（未跌破 −0.5 pp），tail20 均值 +1.25 pp。**通过**。配对差标准差 0.14 pp，三种子证据一致，但仅是稳定性证据，不构成统计显著性检验。
 
 ### 3.3 阶段三：四数据集 strict（seed42，Val）
 

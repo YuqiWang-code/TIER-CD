@@ -9,6 +9,7 @@
 
 | 路径 | 内容 |
 |---|---|
+| `v0.1_models_metrics_snapshot_20261214.txt` | v0.1（v0_baseline / Run1 定稿）代码 + 指标快照：21 行指标（test-as-val / strict-val / strict-test 分列）、`models/` 全部源码、冻结配方与复杂度 |
 | `v0_baseline/` | v0 基线 Run1 执行记录（协议、B1/B2/B3、阶段二/三判定、正式 test）、冻结清单 `Run1_C1_freeze.json`、定稿报告 `Run1_定稿报告.md`，2026-12-13 由 `docs/v0_baseline/` 迁入 |
 
 ## 快照格式

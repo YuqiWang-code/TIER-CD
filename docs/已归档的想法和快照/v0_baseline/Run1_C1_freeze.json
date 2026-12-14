@@ -27,7 +27,7 @@
   43,
   44
  ],
- "training_commit": "28024562dd028d1ed6c3d75d1ce59209433d24c0",
+ "training_commit": "0315d69f55e0efe0ca7fff2ee4f85399e3e5aec9",
  "world_size": 1,
  "batch_size": 16,
  "epochs": 200,
@@ -862,6 +862,21 @@
    }
   }
  ],
- "final_test_attached_at": "2026-12-14 19:11:16",
- "final_test_note": "冻结后按 test_final_all.sh 每 checkpoint 只测一次；已存在且同协议/同 checkpoint 的 test JSON 复用"
+ "final_test_attached_at": "2026-12-14 19:22:06",
+ "final_test_note": "冻结后按 test_final_all.sh 每 checkpoint 只测一次；已存在且同协议/同 checkpoint 的 test JSON 复用",
+ "training_commits": {
+  "Run1_T1_sysu_seed42_strict": "28024562dd028d1ed6c3d75d1ce59209433d24c0",
+  "Run1_C1_sysu_seed43_strict": "0315d69f55e0efe0ca7fff2ee4f85399e3e5aec9",
+  "Run1_C1_sysu_seed44_strict": "0315d69f55e0efe0ca7fff2ee4f85399e3e5aec9",
+  "Run1_C1_levir_seed42_strict": "0315d69f55e0efe0ca7fff2ee4f85399e3e5aec9",
+  "Run1_C1_whu_seed42_strict": "0315d69f55e0efe0ca7fff2ee4f85399e3e5aec9",
+  "Run1_C1_cdd_seed42_strict": "0315d69f55e0efe0ca7fff2ee4f85399e3e5aec9",
+  "Run1_R0_sysu_seed42_strict": "28024562dd028d1ed6c3d75d1ce59209433d24c0",
+  "Run1_R0_sysu_seed43_strict": "0807acede7a27962ada5d219adc63b8841401823",
+  "Run1_R0_sysu_seed44_strict": "0807acede7a27962ada5d219adc63b8841401823",
+  "Run1_R0_levir_seed42_strict": "0807acede7a27962ada5d219adc63b8841401823",
+  "Run1_R0_whu_seed42_strict": "0807acede7a27962ada5d219adc63b8841401823",
+  "Run1_R0_cdd_seed42_strict": "0807acede7a27962ada5d219adc63b8841401823"
+ },
+ "training_commit_note": "training_commit 取 C1 六个 run 中出现最多的 commit；Run1_T1_sysu_seed42_strict 更早训练，config 记录的 commit 见 training_commits，两者代码差异仅限等待器/驱动脚本，不影响模型与训练数学"
 }

@@ -196,6 +196,9 @@ def main() -> int:
     phase3_pass = macro_delta >= PHASE3_MACRO_DELTA and worst > PHASE3_SINGLE_DROP
 
     pretrained = arms[("C1", "SYSU", 42)]["environment"]
+    c1_commits = [arms[k]["git_commit"] for k in arms if k[0] == "C1"]
+    commit_mode = max(set(c1_commits), key=c1_commits.count)
+    commit_map = {arms[k]["run"]: arms[k]["git_commit"] for k in arms}
     enc = Path("/share_datasets/yqwang/pretrained_weight/torchvision/mobilenet_v2-b0353104.pth")
     manifest = {
         "baseline_id": "C1",
@@ -207,7 +210,13 @@ def main() -> int:
         "flags": C1_FLAGS,
         "flags_argv": ["--tfm-mode", "diff_mean", "--aug", "basic", "--loss-type", "hinge"],
         "seeds": [42, 43, 44],
-        "training_commit": arms[("C1", "SYSU", 42)]["git_commit"],
+        "training_commit": commit_mode,
+        "training_commits": commit_map,
+        "training_commit_note": (
+            "training_commit 取 C1 六个 run 中出现最多的 commit；"
+            "Run1_T1_sysu_seed42_strict 更早训练，config 记录的 commit 见 training_commits，"
+            "两者代码差异仅限等待器/驱动脚本，不影响模型与训练数学"
+        ),
         "world_size": 1,
         "batch_size": 16,
         "epochs": 200,
