@@ -10,6 +10,10 @@ Run1 switches (defaults reproduce Run0 exactly):
     tfm_mode='concat' | 'diff_mean'
     joint_encode=False | True   (T1/T2 stacked in one encoder pass)
     deep_supervision=False | True (d2/d3 auxiliary heads, training only)
+
+v1_tier training-only mechanisms (deployment graph unchanged):
+    ictpd_mode='off' | 'full' | 'no_pred' | 'no_interv'
+    ecsr_mode='off'  | 'full' | 'no_cf'   | 'weight'
 """
 
 import torch
@@ -18,10 +22,15 @@ import torch.nn.functional as F
 
 from .backbones import MobileNetV2Encoder
 from .backbones.mobilenetv2 import DEFAULT_WEIGHTS
+from .innovations.common import freeze_bn_stats
+from .innovations.ecsr import ECSR, error_weight_control
+from .innovations.ictpd import ICTPD, photometric
 
 DEFAULT_CHANNELS = (64, 96, 160, 256)
 TFM_MODES = ("concat", "diff_mean")
-AUX_PREFIXES = ("aux2.", "aux3.")
+AUX_PREFIXES = ("aux2.", "aux3.", "ictpd.", "ecsr.")
+ICTPD_MODES = ("off", "full", "no_pred", "no_interv")
+ECSR_MODES = ("off", "full", "no_cf", "weight")
 
 
 class TFM(nn.Module):
@@ -74,14 +83,24 @@ class TIERBaseline(nn.Module):
         tfm_mode="concat",
         deep_supervision=False,
         joint_encode=False,
+        ictpd_mode="off",
+        ecsr_mode="off",
     ):
         super().__init__()
+        if ictpd_mode not in ICTPD_MODES:
+            raise ValueError(f"unknown ictpd mode: {ictpd_mode}")
+        if ecsr_mode not in ECSR_MODES:
+            raise ValueError(f"unknown ecsr mode: {ecsr_mode}")
+        if (ictpd_mode != "off" or ecsr_mode != "off") and deep_supervision:
+            raise ValueError("v1 does not mix innovations with failed C1 deep supervision")
         self.encoder = MobileNetV2Encoder(weights_path=encoder_weights, pretrained=pretrained)
         in_channels = self.encoder.out_channels
         assert len(in_channels) == len(channels) == 4
 
         self.tfm_mode = tfm_mode
         self.deep_supervision = deep_supervision
+        self.ictpd_mode = ictpd_mode
+        self.ecsr_mode = ecsr_mode
         self.joint_encode = joint_encode
         self.num_classes = num_classes
 
@@ -104,6 +123,13 @@ class TIERBaseline(nn.Module):
             # Native-scale auxiliary heads: d2 32x32 (96ch), d3 16x16 (160ch).
             self.aux2 = nn.Conv2d(channels[1], num_classes, 1)
             self.aux3 = nn.Conv2d(channels[2], num_classes, 1)
+        # Auxiliary modules use their own CPU RNG stream so enabling them cannot shift
+        # the initialization of the main graph (B/I/E stay weight-identical at epoch 0).
+        with torch.random.fork_rng(devices=[]):
+            if ictpd_mode != "off":
+                self.ictpd = ICTPD(scales=(channels[1], channels[2]))
+            if ecsr_mode in ("full", "no_cf"):
+                self.ecsr = ECSR()
 
     def encode(self, t1, t2):
         if self.joint_encode:
@@ -112,7 +138,7 @@ class TIERBaseline(nn.Module):
             return [f[:b] for f in feats], [f[b:] for f in feats]
         return self.encoder(t1), self.encoder(t2)
 
-    def forward(self, t1, t2):
+    def forward(self, t1, t2, mask=None, aux_generator=None):
         f1, f2 = self.encode(t1, t2)
         p1 = [proj(f) for proj, f in zip(self.proj, f1)]
         p2 = [proj(f) for proj, f in zip(self.proj, f2)]
@@ -124,6 +150,32 @@ class TIERBaseline(nn.Module):
         d1 = self.dec1(d2, feats[0])
         logits = self.head(d1)
         main = F.interpolate(logits, size=t1.shape[-2:], mode="bilinear", align_corners=False)
+        if self.training and (self.ictpd_mode != "off" or self.ecsr_mode != "off"):
+            if mask is None or aux_generator is None:
+                raise ValueError("innovation modes require mask= and aux_generator=")
+            gens = aux_generator if isinstance(aux_generator, dict) else {"ictpd": aux_generator, "ecsr": aux_generator}
+            losses, stats = {}, {}
+            if self.ictpd_mode != "off":
+                # Intervention pass: same encoder/proj, gradients flow, BN stats frozen.
+                with freeze_bn_stats(self.encoder, self.proj):
+                    fg1, fg2 = self.encode(
+                        photometric(t1, gens["ictpd"]), photometric(t2, gens["ictpd"])
+                    )
+                    pg1 = [proj(f) for proj, f in zip(self.proj, fg1)]
+                    pg2 = [proj(f) for proj, f in zip(self.proj, fg2)]
+                with torch.autocast(device_type=t1.device.type, enabled=False):
+                    losses["ictpd"], s = self.ictpd(
+                        t1.float(), t2.float(), p1, p2, pg1, pg2, mask, mode=self.ictpd_mode
+                    )
+                stats.update(s)
+            if self.ecsr_mode in ("full", "no_cf"):
+                losses["ecsr"], s = self.ecsr(
+                    d1, d2, main, mask, gens["ecsr"], mode=self.ecsr_mode
+                )
+                stats.update(s)
+            elif self.ecsr_mode == "weight":
+                losses["ecsr"] = error_weight_control(main, mask)
+            return main, {"innovation_losses": losses, "innovation_stats": stats}
         if self.training and self.deep_supervision:
             return main, (self.aux2(d2), self.aux3(d3))
         return main

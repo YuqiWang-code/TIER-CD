@@ -12,6 +12,9 @@ def model_config(args_dict):
         "tfm_mode": args_dict.get("tfm_mode", "concat"),
         "deep_supervision": bool(args_dict.get("deep_supervision", False)),
         "joint_encode": bool(args_dict.get("joint_encode", False)),
+        # v1 innovations: training-only, not part of the deployment graph.
+        "ictpd_mode": args_dict.get("ictpd_mode", "off"),
+        "ecsr_mode": args_dict.get("ecsr_mode", "off"),
     }
 
 
@@ -20,8 +23,11 @@ def build_model(args_dict, encoder_weights=DEFAULT_WEIGHTS, pretrained=True):
 
 
 def build_deploy_model(args_dict):
+    """Deployment graph: the exact C1 network, all training-only heads removed."""
     cfg = model_config(args_dict)
     cfg["deep_supervision"] = False
+    cfg["ictpd_mode"] = "off"
+    cfg["ecsr_mode"] = "off"
     return TIERBaseline(encoder_weights=None, pretrained=False, **cfg)
 
 

@@ -27,6 +27,7 @@ import torch.nn as nn
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from models import TIERBaseline  # noqa: E402
+from models.build import build_deploy_model, build_model  # noqa: E402
 from models.complexity import model_complexity  # noqa: E402
 from models.data import canonical_dataset  # noqa: E402
 from models.engine import (  # noqa: E402
@@ -43,6 +44,32 @@ from models.engine import (  # noqa: E402
 )
 
 DEFAULT_WEIGHTS = "/share_datasets/yqwang/pretrained_weight/torchvision/mobilenet_v2-b0353104.pth"
+
+# v1_tier freezes the C1 recipe: these are not tunables inside the version.
+V1_C1 = {
+    "protocol": "strict",
+    "loss_type": "hinge",
+    "lovasz_weight": 2.0,
+    "aug": "basic",
+    "cutmix_prob": 0.0,
+    "tfm_mode": "diff_mean",
+    "deep_supervision": False,
+    "joint_encode": False,
+    "sync_bn": False,
+    "batch_size": 16,
+    "crop_size": 256,
+    "epochs": 200,
+}
+V1_DEPLOY_PARAMS_M = 2.894018
+V1_FLOPS_G = 1.062109184
+INNOV_CSV_FIELDS = [
+    "ictpd_loss", "ecsr_loss", "innovation_ramp",
+    "ictpd_pred", "ictpd_common", "ictpd_change", "ictpd_inv", "ictpd_surprise", "ictpd_reliability",
+    "ictpd_cells_n", "ictpd_stable_cells_n",
+    "ecsr_action", "ecsr_cf", "ecsr_kd", "ecsr_fixed_rate", "ecsr_damage_rate",
+    "ecsr_fn_n", "ecsr_fp_n", "ecsr_add_n", "ecsr_remove_n", "ecsr_reliable_add_n",
+    "ecsr_reliable_remove_n", "ecsr_correct_n", "ecsr_fixed_n", "ecsr_damaged_n",
+]
 
 
 def parse_args():
@@ -84,7 +111,54 @@ def parse_args():
     p.add_argument("--deep-supervision", action="store_true")
     p.add_argument("--sync-bn", action="store_true")
     p.add_argument("--joint-encode", action="store_true")
+    # v1_tier training-only mechanisms (defaults = off, i.e. bit-for-bit C1 recipe)
+    p.add_argument("--ictpd-mode", choices=("off", "full", "no_pred", "no_interv"), default="off")
+    p.add_argument("--ecsr-mode", choices=("off", "full", "no_cf", "weight"), default="off")
+    p.add_argument("--ictpd-bank", default="", help="bank .pt built by tools/build_ictpd_bank.py")
+    p.add_argument("--ictpd-bank-sha", default="", help="expected bank sha256 when resuming")
+    p.add_argument("--ictpd-weight", type=float, default=0.10)
+    p.add_argument("--ecsr-weight", type=float, default=0.10)
+    p.add_argument("--innovation-start", type=int, default=5, help="0-based epoch where innovation losses start")
+    p.add_argument("--innovation-ramp", type=int, default=5)
     return p.parse_args()
+
+
+def validate_v1(args):
+    """Refuse to train a v1_tier run that silently drifts from the frozen C1 recipe."""
+    if args.version != "v1_tier":
+        return
+    smoke = bool(args.limit_train or args.limit_test)
+    for key, want in V1_C1.items():
+        # Smoke runs may shrink the schedule and the batch; they must not change the recipe.
+        if smoke and key in ("epochs", "batch_size"):
+            continue
+        got = getattr(args, key)
+        if got != want:
+            raise SystemExit(f"v1_tier freezes {key}={want!r} (got {got!r}); use another --version for exploration")
+    if args.ictpd_mode != "off" and not args.ictpd_bank:
+        raise SystemExit("v1_tier: --ictpd-bank is required when --ictpd-mode != off")
+    if args.ictpd_mode == "off" and args.ecsr_mode == "off":
+        print("[v1] both innovations off -> B arm (strict baseline)", flush=True)
+
+
+def load_ictpd_bank(args, model, fresh):
+    """Attach the frozen prototype bank; on resume only the hash is re-validated."""
+    if getattr(args, "ictpd_mode", "off") == "off":
+        return None
+    if not os.path.isfile(args.ictpd_bank):
+        raise SystemExit(f"ICTPD bank not found: {args.ictpd_bank}")
+    digest = _sha256(args.ictpd_bank)
+    if not fresh and args.ictpd_bank_sha and digest != args.ictpd_bank_sha:
+        raise SystemExit(f"ICTPD bank hash changed: {digest} != {args.ictpd_bank_sha}")
+    payload = torch.load(args.ictpd_bank, map_location="cpu")
+    meta = payload.get("meta", {})
+    if meta.get("dataset") and meta["dataset"] != args.dataset:
+        raise SystemExit(f"ICTPD bank dataset {meta['dataset']!r} != {args.dataset!r}")
+    if fresh:
+        model.ictpd.init_from_student(model.encoder.state_dict(), payload)
+    if is_main_process():
+        print(f"[ictpd] bank={args.ictpd_bank} sha256={digest} fresh_fit={fresh} meta={meta}", flush=True)
+    return {"path": args.ictpd_bank, "sha256": digest, "fresh_fit": fresh, "meta": meta}
 
 
 def _sha256(path):
@@ -161,12 +235,15 @@ def core_config(args):
         "tfm_mode": args.tfm_mode,
         "deep_supervision": args.deep_supervision,
         "joint_encode": args.joint_encode,
+        "ictpd_mode": args.ictpd_mode,
+        "ecsr_mode": args.ecsr_mode,
     }
 
 
 def main():
     args = parse_args()
     args.dataset = canonical_dataset(args.dataset)
+    validate_v1(args)
     if args.run is None:
         args.run = f"Run0_{args.dataset.lower()}_seed{args.seed}"
 
@@ -196,27 +273,33 @@ def main():
     if distributed:
         dist.barrier()
 
-    model = TIERBaseline(
-        encoder_weights=args.encoder_weights,
-        tfm_mode=args.tfm_mode,
-        deep_supervision=args.deep_supervision,
-        joint_encode=args.joint_encode,
-    ).to(device)
+    model = build_model(vars(args), encoder_weights=args.encoder_weights, pretrained=True).to(device)
     if args.sync_bn and distributed:
         model = nn.SyncBatchNorm.convert_sync_batchnorm(model)
 
+    if args.resume == "auto":
+        cand = os.path.join(ckpt_dir, "last.pth")
+        resume_will_load = os.path.exists(cand)
+    else:
+        resume_will_load = args.resume != "none"
+    # Fresh runs fit the frozen bank from the just-initialized student; resumes get it back
+    # from the checkpoint and only re-validate the bank file hash.
+    bank_info = load_ictpd_bank(args, model, fresh=not resume_will_load)
+
     complexity = {}
     if is_main_process():
-        deploy = TIERBaseline(
-            encoder_weights=None,
-            pretrained=False,
-            tfm_mode=args.tfm_mode,
-            deep_supervision=False,
-            joint_encode=args.joint_encode,
-        ).to(device)
-        complexity = model_complexity(model, input_size=args.crop_size, device=device, deploy_model=deploy)
+        deploy = build_deploy_model(vars(args)).to(device)
+        with torch.random.fork_rng(devices=list(range(torch.cuda.device_count())) if torch.cuda.is_available() else []):
+            complexity = model_complexity(model, input_size=args.crop_size, device=device, deploy_model=deploy)
         with open(os.path.join(run_dir, "complexity.json"), "w") as f:
             json.dump(complexity, f, indent=2)
+        if args.version == "v1_tier":
+            got_params, got_flops = complexity["deploy_params_m"], complexity["flops_g"]
+            if abs(got_params - V1_DEPLOY_PARAMS_M) > 1e-9 or abs(got_flops - V1_FLOPS_G) > 1e-5 * V1_FLOPS_G:
+                raise SystemExit(
+                    f"v1_tier deployment graph drifted: params={got_params:.6f}M flops={got_flops:.6f}G "
+                    f"(expected {V1_DEPLOY_PARAMS_M}M / {V1_FLOPS_G}G)"
+                )
         config = {
             **vars(args),
             "world_size": world,
@@ -224,6 +307,15 @@ def main():
             "git_commit": git_commit(),
             "environment": environment_info(),
             "split_fingerprints": split_fingerprints(args.data_root, args.dataset),
+            "ictpd_bank": bank_info,
+            "innovation": {
+                "ictpd_mode": args.ictpd_mode,
+                "ecsr_mode": args.ecsr_mode,
+                "ictpd_weight": args.ictpd_weight,
+                "ecsr_weight": args.ecsr_weight,
+                "start": args.innovation_start,
+                "ramp": args.innovation_ramp,
+            },
             "hash_note": "split_fingerprints.sha256 is full SHA256; sha256_16 is the legacy truncated form",
         }
         with open(os.path.join(run_dir, "config.json"), "w") as f:
@@ -235,8 +327,15 @@ def main():
         )
 
     if distributed:
+        # During the warm-up epochs the innovation terms are scaled by ramp=0, so the
+        # auxiliary losses exist in the graph but contribute nothing; their parameters
+        # legitimately receive no gradient until the ramp starts.
+        innovations_on = args.ictpd_mode != "off" or args.ecsr_mode != "off"
         ddp_model = nn.parallel.DistributedDataParallel(
-            model, device_ids=[local_rank], output_device=local_rank, find_unused_parameters=False
+            model,
+            device_ids=[local_rank],
+            output_device=local_rank,
+            find_unused_parameters=innovations_on,
         )
     else:
         ddp_model = model
@@ -275,6 +374,8 @@ def main():
         "eval_split", "protocol", "tp", "fp", "tn", "fn", "pred_fg_ratio", "gt_fg_ratio",
         "main_loss", "aux2_loss", "aux3_loss", "train_params_m",
     ]
+    if args.version == "v1_tier" or args.ictpd_mode != "off" or args.ecsr_mode != "off":
+        csv_fields = csv_fields + INNOV_CSV_FIELDS
     header = csv_fields
     if is_main_process():
         if not os.path.exists(csv_path):
@@ -351,16 +452,29 @@ def main():
                 "aux3_loss": f"{losses['aux3']:.6f}" if args.deep_supervision else "",
                 "train_params_m": f"{complexity.get('train_params_m', 0):.4f}",
             }
+            innovation_keys = [k for k in INNOV_CSV_FIELDS if k in losses]
+            for key in innovation_keys:
+                row[key] = f"{losses[key]:.6f}" if not key.endswith("_n") else f"{int(losses[key])}"
             with open(csv_path, "a", newline="") as f:
                 writer = csv.DictWriter(f, fieldnames=header)
                 writer.writerow({k: row.get(k, "") for k in header})
+            if innovation_keys:
+                with open(os.path.join(run_dir, "innovation_stats.jsonl"), "a") as f:
+                    f.write(json.dumps({"epoch": epoch, **{k: losses[k] for k in innovation_keys}}) + "\n")
             if metrics:
                 print(
                     f"[epoch {epoch}] loss={losses['loss']:.4f} F1={metrics['f1']:.4f} "
                     f"Rec={metrics['recall']:.4f} Pre={metrics['precision']:.4f} OA={metrics['oa']:.4f} "
                     f"IoU={metrics['iou']:.4f} Kappa={metrics['kappa']:.4f} "
                     f"params={complexity.get('deploy_params_m', 0):.3f}M flops={complexity.get('flops_g', 0):.3f}G "
-                    f"time={elapsed:.0f}s best={best_f1:.4f}",
+                    f"time={elapsed:.0f}s best={best_f1:.4f}"
+                    + (
+                        " " + " ".join(
+                            f"{k}={losses[k]:.4f}" for k in ("ictpd_loss", "ecsr_loss", "innovation_ramp")
+                            if k in losses
+                        )
+                        if args.ictpd_mode != "off" or args.ecsr_mode != "off" else ""
+                    ),
                     flush=True,
                 )
         if distributed:
@@ -380,6 +494,13 @@ def main():
             "train_params_m": complexity.get("train_params_m"),
             "flops_g": complexity.get("flops_g"),
             "csv": csv_path,
+            "ictpd_bank": bank_info,
+            "innovation": {
+                "ictpd_mode": args.ictpd_mode,
+                "ecsr_mode": args.ecsr_mode,
+                "start": args.innovation_start,
+                "ramp": args.innovation_ramp,
+            },
             "test_pending": args.protocol == "strict",
             "finished": time.strftime("%Y-%m-%d %H:%M:%S"),
         })

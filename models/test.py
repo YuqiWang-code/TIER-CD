@@ -110,8 +110,10 @@ def main():
     deploy, _ = load_deploy_model(ckpt_path, device=device)
     complexity = model_complexity(model, input_size=args.crop_size, device=device, deploy_model=deploy)
 
+    ckpt_args_early = ckpt.get("args", {})
+    innovation_on = ckpt_args_early.get("ictpd_mode", "off") != "off" or ckpt_args_early.get("ecsr_mode", "off") != "off"
     deploy_verify = None
-    if args.verify_deploy and is_main_process():
+    if (args.verify_deploy or innovation_on) and is_main_process():
         tolerance = 1e-6
         was = model.training
         model.eval()
@@ -151,14 +153,14 @@ def main():
             thresholds.append(0.5)
         thresholds = sorted(set(thresholds))
         per_threshold = evaluate(
-            model, dataset, device, batch_size=args.eval_batch_size, num_workers=args.workers,
+            deploy, dataset, device, batch_size=args.eval_batch_size, num_workers=args.workers,
             amp=not args.no_amp, thresholds=thresholds,
         )
         metrics = None
     else:
         per_threshold = None
         metrics = evaluate(
-            model, dataset, device, batch_size=args.eval_batch_size, num_workers=args.workers,
+            deploy, dataset, device, batch_size=args.eval_batch_size, num_workers=args.workers,
             amp=not args.no_amp,
         )
 
@@ -186,10 +188,12 @@ def main():
         "flops_g": complexity.get("flops_g"),
         "unsupported_ops": complexity.get("unsupported_ops", []),
         "world_size": world,
+        "evaluated_model": "deploy",
+        "innovation_on": innovation_on,
     }
     if deploy_verify is not None:
         meta["deploy_verify"] = deploy_verify
-    elif args.verify_deploy:
+    elif args.verify_deploy or innovation_on:
         meta["deploy_verify"] = {"requested": True, "passed": None, "note": "non-main rank skipped"}
 
     if args.threshold_sweep:

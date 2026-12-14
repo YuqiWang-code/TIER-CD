@@ -12,6 +12,7 @@ import torch.nn.functional as F
 from torch.utils.data import DataLoader, DistributedSampler, Subset
 
 from .data import ChangeDetectionDataset
+from .innovations.common import InnovationStats, make_generator
 from .losses import binary_lovasz_loss, binary_lovasz_softmax_loss, native_aux_ce
 from .metrics import ConfusionMatrix
 from .model import unwrap_inference
@@ -210,10 +211,26 @@ def cutmix_batch(t1, t2, mask, prob):
     return t1, t2, mask
 
 
+def innovation_ramp(epoch, start, ramp):
+    """Per-epoch weight of the innovation losses (0 before ``start``, then linear)."""
+    ramp = max(int(ramp), 1)
+    return min(1.0, max(0.0, (int(epoch) - int(start) + 1) / ramp))
+
+
 def train_one_epoch(model, loader, optimizer, device, epoch, steps_per_epoch, total_steps, args, print_fn=None):
     model.train()
     amp = not args.no_amp
     sums = {"loss": 0.0, "ce": 0.0, "lovasz": 0.0, "main": 0.0, "aux2": 0.0, "aux3": 0.0}
+    ictpd_mode = getattr(args, "ictpd_mode", "off")
+    ecsr_mode = getattr(args, "ecsr_mode", "off")
+    innovation_on = ictpd_mode != "off" or ecsr_mode != "off"
+    ramp = innovation_ramp(epoch, getattr(args, "innovation_start", 0), getattr(args, "innovation_ramp", 1)) if innovation_on else 0.0
+    weights = (float(getattr(args, "ictpd_weight", 0.5)), float(getattr(args, "ecsr_weight", 0.5)))
+    stats = InnovationStats() if innovation_on else None
+    # Per-step generators: seed/epoch/step/rank/salt, independent of the DataLoader RNG and of
+    # each other, so joint arms cannot shift the I or E random stream.
+    rank = dist.get_rank() if dist.is_available() and dist.is_initialized() else 0
+    seed0 = int(getattr(args, "seed", 2026))
     n = 0
     for step, (t1, t2, mask, _) in enumerate(loader):
         global_step = epoch * steps_per_epoch + step
@@ -224,9 +241,16 @@ def train_one_epoch(model, loader, optimizer, device, epoch, steps_per_epoch, to
         if getattr(args, "cutmix_prob", 0.0) > 0:
             t1, t2, mask = cutmix_batch(t1, t2, mask, args.cutmix_prob)
 
+        gens = None
+        if innovation_on:
+            gens = {}
+            for name, salt in (("ictpd", 101), ("ecsr", 203)):
+                value = (seed0 * 1000003 + epoch * 100003 + step * 101 + rank * 17 + salt) % (2 ** 63 - 1)
+                gens[name] = make_generator(device, value)
+
         optimizer.zero_grad(set_to_none=True)
         with torch.autocast(device_type="cuda", dtype=torch.bfloat16, enabled=amp):
-            out = model(t1, t2)
+            out = model(t1, t2, mask=mask, aux_generator=gens) if innovation_on else model(t1, t2)
         if isinstance(out, (tuple, list)):
             logits, aux = out[0], out[1]
         else:
@@ -240,12 +264,35 @@ def train_one_epoch(model, loader, optimizer, device, epoch, steps_per_epoch, to
         main_loss = ce + args.lovasz_weight * lov
         loss = main_loss
         aux2 = aux3 = logits.sum() * 0.0
-        if aux is not None:
+        innovation_losses = {}
+        if isinstance(aux, dict):
+            innovation_losses = dict(aux.get("innovation_losses", {}))
+            for name, weight in (("ictpd", weights[0]), ("ecsr", weights[1])):
+                term = innovation_losses.get(name)
+                if term is not None:
+                    loss = loss + ramp * weight * term
+            if stats is not None:
+                stats.update(aux.get("innovation_stats", {}))
+        elif aux is not None:
             aux2 = native_aux_ce(aux[0], mask)
             aux3 = native_aux_ce(aux[1], mask)
             loss = main_loss + 0.4 * aux2 + 0.2 * aux3
 
+        if not torch.isfinite(loss):
+            raise RuntimeError(
+                f"non-finite loss at rank={rank} epoch={epoch} step={step} "
+                f"loss={float(loss.detach())} main={float(main_loss.detach())} "
+                f"innov={ {k: float(v.detach()) for k, v in innovation_losses.items()} }"
+            )
         loss.backward()
+        if innovation_on and step % max(args.print_freq, 1) == 0:
+            base_model = model.module if hasattr(model, "module") else model
+            for name, param in base_model.named_parameters():
+                if name.startswith(("ictpd.", "ecsr.")) and param.grad is not None:
+                    if not torch.isfinite(param.grad).all():
+                        raise RuntimeError(
+                            f"non-finite innovation grad {name} rank={rank} epoch={epoch} step={step}"
+                        )
         if args.clip_grad > 0:
             torch.nn.utils.clip_grad_norm_(model.parameters(), args.clip_grad)
         optimizer.step()
@@ -256,16 +303,33 @@ def train_one_epoch(model, loader, optimizer, device, epoch, steps_per_epoch, to
         sums["main"] += main_loss.item()
         sums["aux2"] += float(aux2.detach())
         sums["aux3"] += float(aux3.detach())
+        for name, term in innovation_losses.items():
+            key = f"{name}_loss"
+            sums[key] = sums.get(key, 0.0) + float(term.detach())
         n += 1
         if print_fn and is_main_process() and (step + 1) % args.print_freq == 0:
+            extra = ""
+            if stats is not None:
+                cur = stats.as_dict()
+                extra = " ".join(
+                    f"{k}={cur[k]:.4f}" for k in ("ictpd_pred", "ictpd_common", "ictpd_change", "ictpd_inv",
+                                                   "ecsr_action", "ecsr_fixed_rate", "ecsr_damage_rate")
+                    if k in cur
+                )
             print_fn(
                 f"[epoch {epoch}][step {step + 1}/{steps_per_epoch}] "
                 f"loss={loss.item():.4f} ce={ce.item():.4f} lovasz={lov.item():.4f} "
-                + (f"aux2={float(aux2):.4f} aux3={float(aux3):.4f} " if aux is not None else "")
+                + (f"aux2={float(aux2):.4f} aux3={float(aux3):.4f} " if aux is not None and not isinstance(aux, dict) else "")
+                + (f"ramp={ramp:.2f} " if innovation_on else "")
+                + (f"{extra} " if extra else "")
                 + f"lr_bb={lrs.get('backbone', 0):.2e} lr_head={lrs.get('head', 0):.2e}",
                 flush=True,
             )
-    return {k: v / max(n, 1) for k, v in sums.items()}
+    out = {k: v / max(n, 1) for k, v in sums.items()}
+    if stats is not None:
+        out.update(stats.as_dict())
+        out["innovation_ramp"] = ramp
+    return out
 
 
 def save_checkpoint(path, model, optimizer, epoch, best_f1, args, metrics=None):
