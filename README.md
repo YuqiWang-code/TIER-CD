@@ -6,6 +6,8 @@ Triadic Intervention-based Evidence Disentanglement and Repair for Lightweight R
 
 > 本仓库是 TIER-CD 的科研工程仓库。文中所有指标均为**研究目标**，不是已经取得的实验结果；未实际运行的结论一律标注为“待验证”。
 >
+> 当前状态（2026-12-14）：**v1_tier 已进入首轮训练**。ICTPD/ECSR 已按实施方案接入（本地 55 项单测通过，服务器单卡/双卡冒烟通过，部署图 2.894M / 1.062G 实测无漂移）；SYSU-CD seed42 的 B/I/E 三臂正在共享服务器上并行训练，val 结果决定 IE 是否开跑，test 只在冻结清单登记后运行一次。
+>
 > 当前状态（2026-12-12）：**Run 0 Baseline 已完成**。四数据集 200 epoch 顺序训练完毕（12:21→21:01，约 8h40m）：LEVIR F1 0.9007 / WHU 0.9457 / SYSU 0.8247 / CDD 0.9567；模型 2.894M / 1.062G FLOPs @256。Run 0 暴露的主要问题是 SYSU 在 epoch 6 即达到 best、随后过拟合，作为 Run 1 的改进输入。
 
 ## 1. 研究任务与硬约束
