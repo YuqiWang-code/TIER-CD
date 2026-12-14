@@ -158,5 +158,47 @@ bash train_scripts/v0_baseline/Run1/test_final_all.sh C1 42
 - 启动器：[launch_parallel_gpu1.sh](train_scripts/v0_baseline/Run1/launch_parallel_gpu1.sh)；所有任务 `GPUS=1 NPROC=1`、独立端口 29601–29605、已存在目录跳过。
 - 实测（18:05）：GPU1 利用率 100%、显存约 17 GB；LEVIR 73 s/epoch、WHU 61 s、CDD 109 s、SYSU 130–145 s。6–7 进程聚合吞吐约为单进程的 1.8 倍，但 B1 自身由 40 s 放慢到 130–145 s，阶段一 ETA 约 01:00（B1）→ 07:00（B2）→ 13:00（B3）；R0 对照在 21:30–01:15 陆续完成。
 - B1 续训事件：18:05 为把驱动切换为“允许并行”的版本，旧驱动进程被终止时其子进程收到 SIGHUP；B1 的 `last.pth`（epoch 29，best F1=0.8180）完整，18:05 用 `resume_b1_gpu1.sh` 从 epoch 30 续训，CSV 追加无重复，`[resume]` 行与 config 校验通过。此事件只影响速度，不影响结果。
-- 阶段一 B1/B2/B3 仍串行：B2 的 aug/父组合与 B3 的 loss/父组合依赖前一项 Val 判决，不能预跑；并行只用于与决策无关的 R0 对照。
+- 阶段一 B1/B2/B3 仍串行（注：本节表中 5 个 `R0_*` 的配方标签有误，实为 C1 配方，见 §7.6）：B2 的 aug/父组合与 B3 的 loss/父组合依赖前一项 Val 判决，不能预跑；并行只用于与决策无关的 R0 对照。
 - 并行不改变任何训练数学、seed 或选择规则；只影响速度，因此不影响 strict val 结论。
+
+### 7.5 阶段一判决（2026-12-14 03:38 完成，只看 Val）
+
+B1→B2→B3 串行跑完，驱动自动写入 `Run1_phase1_decisions.json` 与 `Run1_C1_candidate.json`。父对照统一为 `Run1_T1_sysu_seed42_strict`（diff_mean + basic + hinge，best 0.8186@ep16、tail20 0.8082）：
+
+| 阶段 | 与父的差异 | best_ep | bestF1 | tail20 | Δbest | Δtail20 | 判决 |
+|---|---|---|---|---|---|---|---|
+| B1 | aug=strong | 29 | 0.8180 | 0.8044 | −0.063 pp | −0.382 pp | FAIL/noise（Recall −2.44 pp） |
+| B2 | aug=basic, loss=softmax | 12 | 0.8163 | 0.7974 | −0.234 pp | −1.086 pp | FAIL/noise（Recall −2.73 pp） |
+| B3 | B2 基础上 + 深监督 | 30 | 0.8182 | 0.7960 | −0.043 pp | −1.226 pp | FAIL/noise（Recall −3.23 pp） |
+
+- 三个候选臂的最好成绩都在噪声区间内，且后 20 轮均值一致下滑 0.38–1.23 pp，深监督没有带来收益反而拉低 Recall。
+- 结论：**C1 = T1 配方**（`--tfm-mode diff_mean --aug basic --loss-type hinge`，深监督关闭），来源 run `Run1_T1_sysu_seed42_strict`，checkpoint `SYSU-CD-256_best_F1=0.8186.pth`。
+- 同批历史对照（seed42、strict、同协议）：A1（concat+strong）0.8151、L1（concat+softmax）0.8138、R0（concat+basic+hinge）0.8096。即 T1 相对 R0 为 **+0.90 pp**（best）与 +0.62 pp（tail20），这是本次唯一超过 0.5 pp 门槛的比较。
+
+### 7.6 命名笔误修正与阶段二/三对照补齐（2026-12-14 15:00 起）
+
+**问题**：2026-12-13 的 `launch_parallel_gpu1.sh` 把 5 个 run 命名为 `Run1_R0_*`，却传了 `--tfm-mode diff_mean`。`train.py` 的 R0 配方应为默认值（concat + basic + hinge），因此这 5 个 run 实际是 **C1 配方**，不是 R0 对照。
+
+**修正**：
+
+- 新增 `tools/run1_relabel.py`（默认 dry-run，`--apply` 执行）：仅当 `tfm_mode=diff_mean` 且 `finished` 非空时，同时改名 outputs 与 checkpoint 目录，并改写 `config.json` 的 `run`、`summary.json` 的 `run`/`csv`/`best_checkpoint`，保证路径自洽。
+- 已改名（校验：`summarize_run1_val.py` 可正常读出新名字）：`Run1_R0_{sysu_seed43,sysu_seed44,levir_seed42,whu_seed42,cdd_seed42}_strict` → 对应 `Run1_C1_*`。原 §7.4 表中这 5 行的 R0 标签作废，按 C1 理解。
+- 真实 R0 对照（不传任何配方参数，即 concat+basic+hinge）此前完全缺失，已由 `train_scripts/v0_baseline/Run1/launch_phase23_r0.sh` 补齐，2026-12-14 15:08 启动，端口 29611–29615：
+
+| run | 数据集 | seed | GPU | 用途 |
+|---|---|---|---|---|
+| `Run1_R0_sysu_seed43_strict` | SYSU | 43 | 0 | 阶段二配对 |
+| `Run1_R0_sysu_seed44_strict` | SYSU | 44 | 1 | 阶段二配对 |
+| `Run1_R0_levir_seed42_strict` | LEVIR | 42 | 0 | 阶段三对照 |
+| `Run1_R0_whu_seed42_strict` | WHU | 42 | 0 | 阶段三对照 |
+| `Run1_R0_cdd_seed42_strict` | CDD | 42 | 1 | 阶段三对照 |
+
+**当前 strict Val 盘点（seed42 除非注明）**：
+
+| 配方臂 | SYSU | LEVIR | WHU | CDD |
+|---|---|---|---|---|
+| C1（diff_mean+basic+hinge） | 81.86（s42）/81.59（s43）/81.49（s44） | 90.89 | 94.34 | 96.55 |
+| R0（concat+basic+hinge） | 80.96 | 待补齐 | 待补齐 | 待补齐 |
+
+- 阶段二判定还缺 SYSU R0 seed43/44；阶段三判定还缺 LEVIR/WHU/CDD 的 R0。
+- 五个 run 已确认启动成功（GPU0 100%/GPU1 89%，显存 8.6 GB/5.7 GB）；按单进程基准（SYSU 130 s、LEVIR 73 s、WHU 61 s、CDD 109 s per epoch，200 epoch）与两卡分摊估计 **约 9–11 小时**跑完。全部为 strict val，不跑 test。
