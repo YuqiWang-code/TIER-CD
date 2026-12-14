@@ -235,3 +235,5 @@ B1→B2→B3 串行跑完，驱动自动写入 `Run1_phase1_decisions.json` 与 
 SYSU 三种子 C1 = 82.65 ± 0.47，R0 = 81.14 ± 0.24，配对 mean +1.51 pp。**WHU 在 Val 上 +0.47 pp、test 上 −0.44 pp，属同一噪声量级，结论写成「无显著差异」**。
 
 **指标入表**：`python tools/server_sync.py download outputs --source-abs /home/yqwang/outputs/TIER-CD`（131 文件）→ `python tools/collect_metrics.py --version v0_baseline` 写入 `docs/experiment_metrics.xlsx` 21 行（Run0 4 行 test-as-val；B1/B2/B3 为 strict-val「final test pending」；A1/L1/T1/R0/C1 共 14 行为 strict-test）。新增 `tools/attach_run1_final_test.py` 把 12 个 test JSON 的 F1 安全附注回冻结清单（只改 `test_pending`/`final_test`，不动 checkpoint 与选择数字）。
+
+**评估协议（2026-12-14 与用户确认）**：训练只用 train；每个 epoch 在 val 上算六指标并由 val F1 定 best；配方/种子/数据集比较一律只看 val；冻结后每个 checkpoint 在 test 上只测一次，不参与任何选择；Val 与 test 口径不混算。数据集名以服务器目录为准：`LEVIR-CD-256` 即 LEVIR-CD（637 对，445/64/128 对 = 7,120/1,024/2,048 tile）。详见 `Run1_定稿报告.md` §0。

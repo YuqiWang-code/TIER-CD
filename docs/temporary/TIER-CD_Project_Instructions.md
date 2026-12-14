@@ -63,7 +63,7 @@ TIER 分别强调 Triadic（三元证据）、Intervention（受控干预）、E
 
 ### 3.2 候选论文
 
-下表为上一轮调研记录，数值不是本地复现结果。使用时必须从原论文表格和官方仓库重新核对，特别注意 LEVIR-CD 与 LEVIR-CD+、WHU-CD 切分、CDD 命名及 FLOPs 口径。破折号表示该轮未获得可用数值，不表示论文一定未测试该数据集。
+下表为上一轮调研记录，数值不是本地复现结果。使用时必须从原论文表格和官方仓库重新核对，特别注意 LEVIR 的切分口径（本文档所述一律指 LEVIR-CD）、WHU-CD 切分、CDD 命名及 FLOPs 口径。破折号表示该轮未获得可用数值，不表示论文一定未测试该数据集。
 
 | 方法 | 来源 | LEVIR-CD F1 | SYSU-CD F1 | WHU-CD F1 | CDD-CD F1 | 用途 |
 |---|---|---:|---:|---:|---:|---|
@@ -76,7 +76,7 @@ TIER 分别强调 Triadic（三元证据）、Intervention（受控干预）、E
 | PUGNet | ISPRS JPRS 2026 | 待核验 | 待核验 | — | — | 逐级结构恢复 |
 | TALS-CD | TGRS 2026 | 待核验 | — | 待核验 | — | 轻量混合骨干与交互 |
 
-\* HAM-CD 的 LEVIR 指标对应具体数据划分仍需核验；不能直接将 LEVIR-CD+ 当作 LEVIR-CD。M2M-LINet 的 LEVIR-CD+ 85.01% 不纳入 LEVIR-CD 对比。
+\* HAM-CD 的 LEVIR 指标对应自定义 256 patch 划分（636/347），与本项目官方 LEVIR-CD 划分（445/64/128 对）不同，不能直接比较。M2M-LINet 的 LEVIR 85.01% 若口径不同则不纳入对比。
 
 ### 3.3 首选：HAM-CD
 

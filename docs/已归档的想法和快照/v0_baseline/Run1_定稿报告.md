@@ -5,6 +5,16 @@
 > 执行记录：[Run1_执行记录.md](Run1_执行记录.md)
 > 任务书：[docs/temporary/TIER-CD_Run1_Final_Baseline_Validation.md](../../temporary/TIER-CD_Run1_Final_Baseline_Validation.md)
 
+## 0. 评估协议（固定）
+
+2026-12-14 与用户确认后记档：
+
+1. **训练只用 train 划分**；每个 epoch 末在 **val** 上算 Recall/Precision/OA/F1/IoU/Kappa，`best` 由 val F1 决定，只保存 val 最优与续训用 last。
+2. **所有选择只用 val**：配方、随机种子、数据集之间的比较全部以 val 为准；test 不参与选模、不参与调参、不用于挑 epoch。
+3. **test 只测一次**：冻结清单（`Run1_C1_freeze.json`）写完后，每个 checkpoint 在 test 上跑一次；已存在且 checkpoint/协议匹配的 JSON 直接复用，不重复运行。结果单独记为 strict-test 行。
+4. **口径不混算**：Val 只作选模证据，正文性能以 strict-test 为准；历史 test-as-val 行不参与任何均值。
+5. **数据集命名以服务器目录为准**：`/share_datasets/CD/LEVIR-CD-256` 是 **LEVIR-CD**（637 对，每对切成 16 个 256×256 tile，划分 445/64/128 对 = 7,120/1,024/2,048 tile），文档与表格统一写作 LEVIR-CD。
+
 ## 1. 结论
 
 **C1 = T1 原配方冻结**：`diff_mean` 双时相变换 + `basic` 增强 + `hinge`(Softmax + Lovász) 损失，深监督关闭，2.894 M 参数、1.062 G FLOPs（2×256×256）。
@@ -16,7 +26,7 @@ strict-test 定稿数字：
 | 数据集 | Recall | Precision | OA | **F1** | IoU | Kappa |
 |---|---|---|---|---|---|---|
 | SYSU-CD（seed42） | 82.64 | 83.71 | 92.11 | **83.17** | 71.19 | 78.02 |
-| LEVIR-CD+（seed42） | 89.18 | 91.47 | 99.03 | **90.31** | 82.33 | 89.80 |
+| LEVIR-CD（seed42） | 89.18 | 91.47 | 99.03 | **90.31** | 82.33 | 89.80 |
 | WHU-CD（seed42） | 93.08 | 95.47 | 99.55 | **94.26** | 89.14 | 94.02 |
 | CDD（seed42） | 96.59 | 96.45 | 99.14 | **96.52** | 93.27 | 96.03 |
 
@@ -73,7 +83,7 @@ bash train_scripts/v0_baseline/Run1/train_one.sh C1 SYSU 42 \
 | 数据集 | C1 | R0 | Δ |
 |---|---|---|---|
 | SYSU-CD | 81.86 | 80.96 | +0.90 |
-| LEVIR-CD+ | 90.89 | 90.85 | +0.04 |
+| LEVIR-CD | 90.89 | 90.85 | +0.04 |
 | WHU-CD | 94.34 | 93.87 | +0.47 |
 | CDD | 96.55 | 96.13 | +0.42 |
 | **Macro** | 90.91 | 90.45 | **+0.46** |
@@ -89,7 +99,7 @@ bash train_scripts/v0_baseline/Run1/train_one.sh C1 SYSU 42 \
 | SYSU-CD | F1 | **83.17** | 80.97 | +2.20 |
 | | IoU / Kappa | 71.19 / 78.02 | 68.03 / 75.29 | +3.16 / +2.73 |
 | | Recall / Precision | 82.64 / 83.71 | 79.00 / 83.04 | +3.64 / +0.67 |
-| LEVIR-CD+ | F1 | **90.31** | 90.08 | +0.23 |
+| LEVIR-CD | F1 | **90.31** | 90.08 | +0.23 |
 | | IoU / Kappa | 82.33 / 89.80 | 81.94 / 89.55 | +0.39 / +0.25 |
 | | Recall / Precision | 89.18 / 91.47 | 89.31 / 90.85 | −0.13 / +0.62 |
 | WHU-CD | F1 | 94.26 | **94.70** | **−0.44** |

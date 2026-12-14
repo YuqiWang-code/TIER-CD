@@ -104,7 +104,7 @@ for _ in tqdm(range(elem_num)):
 
 | 数据集 | HAM-CD train | HAM-CD val | HAM-CD test | 说明 |
 |---|---:|---:|---:|---|
-| LEVIR | 636 | — | 347 | 与服务器 `/share_datasets/CD/LEVIR-CD-256`（7120/1024/2048）**不一致**；官方原始 LEVIR-CD+ 为 985/268/253 对原图，HAM-CD 用的是自定义 256 patch 子集 |
+| LEVIR | 636 | — | 347 | 与服务器 `/share_datasets/CD/LEVIR-CD-256`（7,120/1,024/2,048 tile，即官方 LEVIR-CD 637 对的 445/64/128 划分 ×16 tile）**不一致**；HAM-CD 用的是自定义 256 patch 子集 |
 | SYSU | 12000 | 4000 | 4000 | 与服务器 `SYSU-CD-256` 完全一致 |
 | SECOND | 2968 | — | 1694 | 本项目不使用 |
 
