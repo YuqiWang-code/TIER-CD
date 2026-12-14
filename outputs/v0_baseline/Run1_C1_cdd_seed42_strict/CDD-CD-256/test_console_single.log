@@ -1,0 +1,5 @@
+/home/yqwang/miniforge3/envs/tiercd/lib/python3.10/site-packages/torch/jit/_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+[verify] deploy vs train logits max|diff|=0.000e+00 (tolerance 1e-06) passed=True
+[test] CDD-CD-256 test epoch=193 F1=0.965174 Rec=0.965888 Pre=0.964461 OA=0.991396 IoU=0.932691 Kappa=0.960265 params=2.894M flops=1.062G images=3000
+[test] json -> /home/yqwang/outputs/TIER-CD/v0_baseline/Run1_C1_cdd_seed42_strict/CDD-CD-256/test_metrics.json

@@ -1,0 +1,39 @@
+{
+  "checkpoint": "/share_datasets/yqwang/checkpoints/TIER-CD/v0_baseline/Run1_C1_levir_seed42_strict/LEVIR-CD-256/LEVIR-CD-256_best_F1=0.9089.pth",
+  "checkpoint_kind": "best",
+  "dataset": "LEVIR-CD-256",
+  "split": "test",
+  "protocol": "strict",
+  "seed": 42,
+  "epoch": 166,
+  "best_f1_in_ckpt": 0.9088541033907525,
+  "num_images": 2048,
+  "total_pixels": 134217728,
+  "params_m": 2.894018,
+  "train_params_m": 2.894018,
+  "flops_g": 1.062109184,
+  "unsupported_ops": [],
+  "world_size": 1,
+  "deploy_verify": {
+    "max_abs_diff": 0.0,
+    "tolerance": 1e-06,
+    "passed": true,
+    "dtype": "float32",
+    "checkpoint": "/share_datasets/yqwang/checkpoints/TIER-CD/v0_baseline/Run1_C1_levir_seed42_strict/LEVIR-CD-256/LEVIR-CD-256_best_F1=0.9089.pth"
+  },
+  "threshold": 0.5,
+  "metrics": {
+    "recall": 0.8918384813885504,
+    "precision": 0.9146593348243013,
+    "oa": 0.9902509599924088,
+    "f1": 0.9031047641864419,
+    "iou": 0.8233281855012601,
+    "kappa": 0.8979728936551469,
+    "tp": 6097860,
+    "fp": 568950,
+    "tn": 126811374,
+    "fn": 739544,
+    "pred_fg_ratio": 0.04967160522937775,
+    "gt_fg_ratio": 0.05094262957572937
+  }
+}

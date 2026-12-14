@@ -1,0 +1,17 @@
+{
+  "dataset": "LEVIR-CD-256",
+  "run": "Run1_C1_levir_seed42_strict",
+  "protocol": "strict",
+  "eval_split": "val",
+  "best_f1": 0.9088541033907525,
+  "best_epoch": 166,
+  "best_checkpoint": "/share_datasets/yqwang/checkpoints/TIER-CD/v0_baseline/Run1_C1_levir_seed42_strict/LEVIR-CD-256/LEVIR-CD-256_best_F1=0.9089.pth",
+  "epochs_planned": 200,
+  "params_m": 2.894018,
+  "train_params_m": 2.894018,
+  "flops_g": 1.062109184,
+  "epochs": 200,
+  "csv": "/home/yqwang/outputs/TIER-CD/v0_baseline/Run1_C1_levir_seed42_strict/LEVIR-CD-256/train_log.csv",
+  "test_pending": true,
+  "finished": "2026-12-13 21:45:30"
+}

@@ -1,0 +1,12 @@
+[2026-12-13 17:35:15] START B1: --tfm-mode diff_mean --aug strong --loss-type hinge (port=29571, GPU=1, nproc=1)
+[2026-12-13 18:07:17] ATTACH Run1_B1_sysu_seed42_strict: 目录已存在但未完成，等待正在运行的训练结束（不重训、不覆盖）
+[2026-12-13 23:32:33] ATTACH Run1_B1_sysu_seed42_strict: 已完成
+[2026-12-13 23:32:33] B1: bestF1=0.818009 tail20=0.804402 vs parent Run1_T1_sysu_seed42_strict: dBest=-0.063pp dTail=-0.382pp -> FAIL/noise
+[2026-12-13 23:32:33] GPU1 已有计算进程 ['528314', '528322']，按并行口径继续（仅检查显存）
+[2026-12-13 23:32:33] START B2: --tfm-mode diff_mean --aug basic --loss-type softmax (port=29572, GPU=1, nproc=1)
+[2026-12-14 01:29:34] DONE  B2
+[2026-12-14 01:29:34] B2: bestF1=0.816295 tail20=0.797365 vs parent Run1_T1_sysu_seed42_strict: dBest=-0.234pp dTail=-1.086pp -> FAIL/noise
+[2026-12-14 01:29:34] START B3: --tfm-mode diff_mean --aug basic --loss-type hinge --deep-supervision (port=29573, GPU=1, nproc=1)
+[2026-12-14 03:38:17] DONE  B3
+[2026-12-14 03:38:17] B3: bestF1=0.818208 tail20=0.795968 vs parent Run1_T1_sysu_seed42_strict: dBest=-0.043pp dTail=-1.226pp -> FAIL/noise
+[2026-12-14 03:38:17] phase1 finished: C1 candidate source=Run1_T1_sysu_seed42_strict flags={'tfm_mode': 'diff_mean', 'aug': 'basic', 'loss_type': 'hinge', 'deep_supervision': False}

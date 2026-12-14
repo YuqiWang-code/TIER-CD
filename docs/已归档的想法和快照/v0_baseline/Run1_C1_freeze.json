@@ -1,0 +1,867 @@
+{
+ "baseline_id": "C1",
+ "status": "frozen",
+ "frozen_at": "2026-12-14 19:06:26",
+ "protocol": "strict",
+ "eval_split_for_selection": "val",
+ "input_size": 256,
+ "flags": {
+  "tfm_mode": "diff_mean",
+  "aug": "basic",
+  "loss_type": "hinge",
+  "deep_supervision": false,
+  "lovasz_weight": 2.0,
+  "cutmix_prob": 0.0,
+  "sync_bn": false
+ },
+ "flags_argv": [
+  "--tfm-mode",
+  "diff_mean",
+  "--aug",
+  "basic",
+  "--loss-type",
+  "hinge"
+ ],
+ "seeds": [
+  42,
+  43,
+  44
+ ],
+ "training_commit": "28024562dd028d1ed6c3d75d1ce59209433d24c0",
+ "world_size": 1,
+ "batch_size": 16,
+ "epochs": 200,
+ "environment": null,
+ "encoder_weights": {
+  "path": "/share_datasets/yqwang/pretrained_weight/torchvision/mobilenet_v2-b0353104.pth",
+  "sha256": "7f839c1151799973aaad3c7a3be090958254c3da7bc6312dbc6f736f43e42929"
+ },
+ "complexity": {
+  "params_m": 2.894018,
+  "train_params_m": 2.894018,
+  "flops_g": 1.062109184,
+  "note": "部署/训练参数量相同（无训练辅助头）；FLOPs 为 2×256×256 输入的推理量"
+ },
+ "selection": {
+  "rule": "阶段一 B1/B2/B3 与父 T1 比较，best≥+0.5pp 且 tail20≥−0.3pp 才通过；三者全部 FAIL/noise，故保留 T1 配方",
+  "parent": "Run1_T1_sysu_seed42_strict",
+  "stage1": {
+   "B1": {
+    "run": "Run1_B1_sysu_seed42_strict",
+    "delta_best": -0.000627,
+    "delta_tail20": -0.003824,
+    "passed": false
+   },
+   "B2": {
+    "run": "Run1_B2_sysu_seed42_strict",
+    "delta_best": -0.002341,
+    "delta_tail20": -0.010862,
+    "passed": false
+   },
+   "B3": {
+    "run": "Run1_B3_sysu_seed42_strict",
+    "delta_best": -0.000428,
+    "delta_tail20": -0.012258,
+    "passed": false
+   }
+  }
+ },
+ "phase2_sysu_seed_confirmation": {
+  "thresholds": {
+   "mean_delta_best": 0.005,
+   "tail20": -0.003,
+   "min_positive_seeds": 2
+  },
+  "pairs": [
+   {
+    "seed": 42,
+    "c1_run": "Run1_T1_sysu_seed42_strict",
+    "r0_run": "Run1_R0_sysu_seed42_strict",
+    "c1_best": 0.818636,
+    "r0_best": 0.809587,
+    "delta_best": 0.009049,
+    "c1_tail20": 0.808226,
+    "r0_tail20": 0.788566,
+    "delta_tail20": 0.01966
+   },
+   {
+    "seed": 43,
+    "c1_run": "Run1_C1_sysu_seed43_strict",
+    "r0_run": "Run1_R0_sysu_seed43_strict",
+    "c1_best": 0.815911,
+    "r0_best": 0.805391,
+    "delta_best": 0.01052,
+    "c1_tail20": 0.803323,
+    "r0_tail20": 0.792713,
+    "delta_tail20": 0.01061
+   },
+   {
+    "seed": 44,
+    "c1_run": "Run1_C1_sysu_seed44_strict",
+    "r0_run": "Run1_R0_sysu_seed44_strict",
+    "c1_best": 0.814932,
+    "r0_best": 0.807286,
+    "delta_best": 0.007646,
+    "c1_tail20": 0.797608,
+    "r0_tail20": 0.790473,
+    "delta_tail20": 0.007135
+   }
+  ],
+  "mean_delta_best": 0.009072,
+  "std_delta_best": 0.001437,
+  "mean_delta_tail20": 0.012468,
+  "passed": true,
+  "note": "三种子只是稳定性证据，不声称统计显著性；seed42 复用既有 T1"
+ },
+ "phase3_four_dataset": {
+  "thresholds": {
+   "macro_delta": 0.003,
+   "single_dataset_drop_limit": -0.005
+  },
+  "per_dataset": {
+   "LEVIR": {
+    "c1_run": "Run1_C1_levir_seed42_strict",
+    "r0_run": "Run1_R0_levir_seed42_strict",
+    "c1_best": 0.908854,
+    "r0_best": 0.908452,
+    "delta_best": 0.000402,
+    "c1_tail20": 0.907333,
+    "r0_tail20": 0.905433,
+    "delta_tail20": 0.0019
+   },
+   "WHU": {
+    "c1_run": "Run1_C1_whu_seed42_strict",
+    "r0_run": "Run1_R0_whu_seed42_strict",
+    "c1_best": 0.94339,
+    "r0_best": 0.938671,
+    "delta_best": 0.004719,
+    "c1_tail20": 0.939128,
+    "r0_tail20": 0.933781,
+    "delta_tail20": 0.005347
+   },
+   "SYSU": {
+    "c1_run": "Run1_T1_sysu_seed42_strict",
+    "r0_run": "Run1_R0_sysu_seed42_strict",
+    "c1_best": 0.818636,
+    "r0_best": 0.809587,
+    "delta_best": 0.009049,
+    "c1_tail20": 0.808226,
+    "r0_tail20": 0.788566,
+    "delta_tail20": 0.01966
+   },
+   "CDD": {
+    "c1_run": "Run1_C1_cdd_seed42_strict",
+    "r0_run": "Run1_R0_cdd_seed42_strict",
+    "c1_best": 0.96546,
+    "r0_best": 0.961269,
+    "delta_best": 0.004191,
+    "c1_tail20": 0.965333,
+    "r0_tail20": 0.961122,
+    "delta_tail20": 0.004211
+   }
+  },
+  "macro_c1": 0.909085,
+  "macro_r0": 0.904495,
+  "macro_delta": 0.00459,
+  "worst_dataset_delta": 0.000402,
+  "passed": true
+ },
+ "test_policy": {
+  "history": "Run0/P0 曾以 test-as-val 口径产生 90.07/94.57/82.47/95.67；与本清单 strict 结果不可混算均值",
+  "rule": "冻结后每个 checkpoint 只测一次 test；已存在且 hash/协议匹配的 test_metrics.json 复用"
+ },
+ "checkpoints": [
+  {
+   "role": "C1",
+   "run": "Run1_T1_sysu_seed42_strict",
+   "dataset": "SYSU-CD-256",
+   "dataset_key": "SYSU",
+   "seed": 42,
+   "best_epoch": 16,
+   "best_val_f1": 0.818636,
+   "last20_val_f1": 0.808226,
+   "checkpoint": "/share_datasets/yqwang/checkpoints/TIER-CD/v0_baseline/Run1_T1_sysu_seed42_strict/SYSU-CD-256/SYSU-CD-256_best_F1=0.8186.pth",
+   "checkpoint_sha256": "366781f6244148d80c2bf2ffe6dd385aadf089fad59eb63ec12de4349204e084",
+   "config": "/home/yqwang/outputs/TIER-CD/v0_baseline/Run1_T1_sysu_seed42_strict/SYSU-CD-256/config.json",
+   "summary": "/home/yqwang/outputs/TIER-CD/v0_baseline/Run1_T1_sysu_seed42_strict/SYSU-CD-256/summary.json",
+   "complexity": "/home/yqwang/outputs/TIER-CD/v0_baseline/Run1_T1_sysu_seed42_strict/SYSU-CD-256/complexity.json",
+   "train_log": "/home/yqwang/outputs/TIER-CD/v0_baseline/Run1_T1_sysu_seed42_strict/SYSU-CD-256/train_log.csv",
+   "git_commit": "28024562dd028d1ed6c3d75d1ce59209433d24c0",
+   "split_fingerprints": {
+    "train": {
+     "sha256": "3fd039fa22f1d002",
+     "lines": 12000
+    },
+    "val": {
+     "sha256": "7c7bea6af286cbad",
+     "lines": 4000
+    },
+    "test": {
+     "sha256": "b24e5b0750cbf3d5",
+     "lines": 4000
+    }
+   },
+   "params_m": 2.894018,
+   "train_params_m": 2.894018,
+   "flops_g": 1.062109184,
+   "world_size": 2,
+   "environment": null,
+   "test_pending": false,
+   "final_test": {
+    "path": "/home/yqwang/outputs/TIER-CD/v0_baseline/Run1_T1_sysu_seed42_strict/SYSU-CD-256/test_metrics.json",
+    "f1": 0.83173,
+    "iou": 0.711933,
+    "kappa": 0.780239,
+    "epoch": 16,
+    "num_images": 4000
+   }
+  },
+  {
+   "role": "C1",
+   "run": "Run1_C1_sysu_seed43_strict",
+   "dataset": "SYSU-CD-256",
+   "dataset_key": "SYSU",
+   "seed": 43,
+   "best_epoch": 67,
+   "best_val_f1": 0.815911,
+   "last20_val_f1": 0.803323,
+   "checkpoint": "/share_datasets/yqwang/checkpoints/TIER-CD/v0_baseline/Run1_C1_sysu_seed43_strict/SYSU-CD-256/SYSU-CD-256_best_F1=0.8159.pth",
+   "checkpoint_sha256": "a06fe5ea09c62ba3cc58545edad4d55d36965452f40a28717c938b8d02bd7c21",
+   "config": "/home/yqwang/outputs/TIER-CD/v0_baseline/Run1_C1_sysu_seed43_strict/SYSU-CD-256/config.json",
+   "summary": "/home/yqwang/outputs/TIER-CD/v0_baseline/Run1_C1_sysu_seed43_strict/SYSU-CD-256/summary.json",
+   "complexity": "/home/yqwang/outputs/TIER-CD/v0_baseline/Run1_C1_sysu_seed43_strict/SYSU-CD-256/complexity.json",
+   "train_log": "/home/yqwang/outputs/TIER-CD/v0_baseline/Run1_C1_sysu_seed43_strict/SYSU-CD-256/train_log.csv",
+   "git_commit": "0315d69f55e0efe0ca7fff2ee4f85399e3e5aec9",
+   "split_fingerprints": {
+    "train": {
+     "sha256": "3fd039fa22f1d0022551176f3da577521813b8c3b5dfaa1034de2d145ee63c7a",
+     "sha256_16": "3fd039fa22f1d002",
+     "lines": 12000
+    },
+    "val": {
+     "sha256": "7c7bea6af286cbad82ba2febc5945d09dbf9b6294266e047f7611ec65fbc9a4b",
+     "sha256_16": "7c7bea6af286cbad",
+     "lines": 4000
+    },
+    "test": {
+     "sha256": "b24e5b0750cbf3d5dea007f4e09cc7742e65c617fbbe0f377285c265b3950df6",
+     "sha256_16": "b24e5b0750cbf3d5",
+     "lines": 4000
+    }
+   },
+   "params_m": 2.894018,
+   "train_params_m": 2.894018,
+   "flops_g": 1.062109184,
+   "world_size": 1,
+   "environment": {
+    "hostname": "RSML-3",
+    "platform": "Linux-6.8.0-138-generic-x86_64-with-glibc2.35",
+    "python": "3.10.21",
+    "torch": "2.14.0+cu132",
+    "cuda": "13.2",
+    "cudnn": 92400,
+    "cudnn_deterministic": false,
+    "gpu_names": [
+     "NVIDIA GeForce RTX 5090"
+    ],
+    "gpu_count": 1
+   },
+   "test_pending": false,
+   "final_test": {
+    "path": "/home/yqwang/outputs/TIER-CD/v0_baseline/Run1_C1_sysu_seed43_strict/SYSU-CD-256/test_metrics.json",
+    "f1": 0.822694,
+    "iou": 0.698794,
+    "kappa": 0.770972,
+    "epoch": 67,
+    "num_images": 4000
+   }
+  },
+  {
+   "role": "C1",
+   "run": "Run1_C1_sysu_seed44_strict",
+   "dataset": "SYSU-CD-256",
+   "dataset_key": "SYSU",
+   "seed": 44,
+   "best_epoch": 16,
+   "best_val_f1": 0.814932,
+   "last20_val_f1": 0.797608,
+   "checkpoint": "/share_datasets/yqwang/checkpoints/TIER-CD/v0_baseline/Run1_C1_sysu_seed44_strict/SYSU-CD-256/SYSU-CD-256_best_F1=0.8149.pth",
+   "checkpoint_sha256": "4cc1adb590bb90efe1e98aff7749b8131f8baaca7aa1b27f83d3f2231edf56f4",
+   "config": "/home/yqwang/outputs/TIER-CD/v0_baseline/Run1_C1_sysu_seed44_strict/SYSU-CD-256/config.json",
+   "summary": "/home/yqwang/outputs/TIER-CD/v0_baseline/Run1_C1_sysu_seed44_strict/SYSU-CD-256/summary.json",
+   "complexity": "/home/yqwang/outputs/TIER-CD/v0_baseline/Run1_C1_sysu_seed44_strict/SYSU-CD-256/complexity.json",
+   "train_log": "/home/yqwang/outputs/TIER-CD/v0_baseline/Run1_C1_sysu_seed44_strict/SYSU-CD-256/train_log.csv",
+   "git_commit": "0315d69f55e0efe0ca7fff2ee4f85399e3e5aec9",
+   "split_fingerprints": {
+    "train": {
+     "sha256": "3fd039fa22f1d0022551176f3da577521813b8c3b5dfaa1034de2d145ee63c7a",
+     "sha256_16": "3fd039fa22f1d002",
+     "lines": 12000
+    },
+    "val": {
+     "sha256": "7c7bea6af286cbad82ba2febc5945d09dbf9b6294266e047f7611ec65fbc9a4b",
+     "sha256_16": "7c7bea6af286cbad",
+     "lines": 4000
+    },
+    "test": {
+     "sha256": "b24e5b0750cbf3d5dea007f4e09cc7742e65c617fbbe0f377285c265b3950df6",
+     "sha256_16": "b24e5b0750cbf3d5",
+     "lines": 4000
+    }
+   },
+   "params_m": 2.894018,
+   "train_params_m": 2.894018,
+   "flops_g": 1.062109184,
+   "world_size": 1,
+   "environment": {
+    "hostname": "RSML-3",
+    "platform": "Linux-6.8.0-138-generic-x86_64-with-glibc2.35",
+    "python": "3.10.21",
+    "torch": "2.14.0+cu132",
+    "cuda": "13.2",
+    "cudnn": 92400,
+    "cudnn_deterministic": false,
+    "gpu_names": [
+     "NVIDIA GeForce RTX 5090"
+    ],
+    "gpu_count": 1
+   },
+   "test_pending": false,
+   "final_test": {
+    "path": "/home/yqwang/outputs/TIER-CD/v0_baseline/Run1_C1_sysu_seed44_strict/SYSU-CD-256/test_metrics.json",
+    "f1": 0.825225,
+    "iou": 0.702454,
+    "kappa": 0.773401,
+    "epoch": 16,
+    "num_images": 4000
+   }
+  },
+  {
+   "role": "C1",
+   "run": "Run1_C1_levir_seed42_strict",
+   "dataset": "LEVIR-CD-256",
+   "dataset_key": "LEVIR",
+   "seed": 42,
+   "best_epoch": 166,
+   "best_val_f1": 0.908854,
+   "last20_val_f1": 0.907333,
+   "checkpoint": "/share_datasets/yqwang/checkpoints/TIER-CD/v0_baseline/Run1_C1_levir_seed42_strict/LEVIR-CD-256/LEVIR-CD-256_best_F1=0.9089.pth",
+   "checkpoint_sha256": "7fcfb12fa9f9a3defbf18a64c05976359bebc32b173bcfc27975b62c9b3d3768",
+   "config": "/home/yqwang/outputs/TIER-CD/v0_baseline/Run1_C1_levir_seed42_strict/LEVIR-CD-256/config.json",
+   "summary": "/home/yqwang/outputs/TIER-CD/v0_baseline/Run1_C1_levir_seed42_strict/LEVIR-CD-256/summary.json",
+   "complexity": "/home/yqwang/outputs/TIER-CD/v0_baseline/Run1_C1_levir_seed42_strict/LEVIR-CD-256/complexity.json",
+   "train_log": "/home/yqwang/outputs/TIER-CD/v0_baseline/Run1_C1_levir_seed42_strict/LEVIR-CD-256/train_log.csv",
+   "git_commit": "0315d69f55e0efe0ca7fff2ee4f85399e3e5aec9",
+   "split_fingerprints": {
+    "train": {
+     "sha256": "c4e881d0406e147266f4c9e598fcf1862f701962f0429cfa33bc7398358450e4",
+     "sha256_16": "c4e881d0406e1472",
+     "lines": 7120
+    },
+    "val": {
+     "sha256": "525bc611dc2004fc60255bfa7d1cee06485c5d276a3cdff2598734eb49dcb121",
+     "sha256_16": "525bc611dc2004fc",
+     "lines": 1024
+    },
+    "test": {
+     "sha256": "6f1b622522886f08d8e8fb334c6b88d701e92bda52a3a2020dfb990c7a14fe20",
+     "sha256_16": "6f1b622522886f08",
+     "lines": 2048
+    }
+   },
+   "params_m": 2.894018,
+   "train_params_m": 2.894018,
+   "flops_g": 1.062109184,
+   "world_size": 1,
+   "environment": {
+    "hostname": "RSML-3",
+    "platform": "Linux-6.8.0-138-generic-x86_64-with-glibc2.35",
+    "python": "3.10.21",
+    "torch": "2.14.0+cu132",
+    "cuda": "13.2",
+    "cudnn": 92400,
+    "cudnn_deterministic": false,
+    "gpu_names": [
+     "NVIDIA GeForce RTX 5090"
+    ],
+    "gpu_count": 1
+   },
+   "test_pending": false,
+   "final_test": {
+    "path": "/home/yqwang/outputs/TIER-CD/v0_baseline/Run1_C1_levir_seed42_strict/LEVIR-CD-256/test_metrics.json",
+    "f1": 0.903105,
+    "iou": 0.823328,
+    "kappa": 0.897973,
+    "epoch": 166,
+    "num_images": 2048
+   }
+  },
+  {
+   "role": "C1",
+   "run": "Run1_C1_whu_seed42_strict",
+   "dataset": "WHU-CD-256",
+   "dataset_key": "WHU",
+   "seed": 42,
+   "best_epoch": 100,
+   "best_val_f1": 0.94339,
+   "last20_val_f1": 0.939128,
+   "checkpoint": "/share_datasets/yqwang/checkpoints/TIER-CD/v0_baseline/Run1_C1_whu_seed42_strict/WHU-CD-256/WHU-CD-256_best_F1=0.9434.pth",
+   "checkpoint_sha256": "b8e21335e2cd2cc8e109d37f6ca9f8cb61a057966069fa6ca4b80c29df2cd5d5",
+   "config": "/home/yqwang/outputs/TIER-CD/v0_baseline/Run1_C1_whu_seed42_strict/WHU-CD-256/config.json",
+   "summary": "/home/yqwang/outputs/TIER-CD/v0_baseline/Run1_C1_whu_seed42_strict/WHU-CD-256/summary.json",
+   "complexity": "/home/yqwang/outputs/TIER-CD/v0_baseline/Run1_C1_whu_seed42_strict/WHU-CD-256/complexity.json",
+   "train_log": "/home/yqwang/outputs/TIER-CD/v0_baseline/Run1_C1_whu_seed42_strict/WHU-CD-256/train_log.csv",
+   "git_commit": "0315d69f55e0efe0ca7fff2ee4f85399e3e5aec9",
+   "split_fingerprints": {
+    "train": {
+     "sha256": "3c79956757c6b37b4cfa7af89b025a827f89ac102779ad6e35a99f15e8217c27",
+     "sha256_16": "3c79956757c6b37b",
+     "lines": 5947
+    },
+    "val": {
+     "sha256": "37a3bb3ee0af24924734e7b651943b86f206240e2fa09526e56a9b44a5178f66",
+     "sha256_16": "37a3bb3ee0af2492",
+     "lines": 743
+    },
+    "test": {
+     "sha256": "445624cff48477452f3b62bd843c49a494ce366aa3f3dd6cbe085480936d1e37",
+     "sha256_16": "445624cff4847745",
+     "lines": 744
+    }
+   },
+   "params_m": 2.894018,
+   "train_params_m": 2.894018,
+   "flops_g": 1.062109184,
+   "world_size": 1,
+   "environment": {
+    "hostname": "RSML-3",
+    "platform": "Linux-6.8.0-138-generic-x86_64-with-glibc2.35",
+    "python": "3.10.21",
+    "torch": "2.14.0+cu132",
+    "cuda": "13.2",
+    "cudnn": 92400,
+    "cudnn_deterministic": false,
+    "gpu_names": [
+     "NVIDIA GeForce RTX 5090"
+    ],
+    "gpu_count": 1
+   },
+   "test_pending": false,
+   "final_test": {
+    "path": "/home/yqwang/outputs/TIER-CD/v0_baseline/Run1_C1_whu_seed42_strict/WHU-CD-256/test_metrics.json",
+    "f1": 0.942586,
+    "iou": 0.891408,
+    "kappa": 0.940246,
+    "epoch": 100,
+    "num_images": 744
+   }
+  },
+  {
+   "role": "C1",
+   "run": "Run1_C1_cdd_seed42_strict",
+   "dataset": "CDD-CD-256",
+   "dataset_key": "CDD",
+   "seed": 42,
+   "best_epoch": 193,
+   "best_val_f1": 0.96546,
+   "last20_val_f1": 0.965333,
+   "checkpoint": "/share_datasets/yqwang/checkpoints/TIER-CD/v0_baseline/Run1_C1_cdd_seed42_strict/CDD-CD-256/CDD-CD-256_best_F1=0.9655.pth",
+   "checkpoint_sha256": "97a038c80702b8f8ee5bbc6d6ab7307b6baba9bc483fe133a1083d5d34146b77",
+   "config": "/home/yqwang/outputs/TIER-CD/v0_baseline/Run1_C1_cdd_seed42_strict/CDD-CD-256/config.json",
+   "summary": "/home/yqwang/outputs/TIER-CD/v0_baseline/Run1_C1_cdd_seed42_strict/CDD-CD-256/summary.json",
+   "complexity": "/home/yqwang/outputs/TIER-CD/v0_baseline/Run1_C1_cdd_seed42_strict/CDD-CD-256/complexity.json",
+   "train_log": "/home/yqwang/outputs/TIER-CD/v0_baseline/Run1_C1_cdd_seed42_strict/CDD-CD-256/train_log.csv",
+   "git_commit": "0315d69f55e0efe0ca7fff2ee4f85399e3e5aec9",
+   "split_fingerprints": {
+    "train": {
+     "sha256": "22c921183f119af2c0e3fc37044ffad79d5e5d78839037e7598ae39066665094",
+     "sha256_16": "22c921183f119af2",
+     "lines": 10000
+    },
+    "val": {
+     "sha256": "be1d67d764f48c9c55b86ec3332aeec39aab69456a6d192e82fe7a76ba725fe2",
+     "sha256_16": "be1d67d764f48c9c",
+     "lines": 2998
+    },
+    "test": {
+     "sha256": "5361f8617d2b5f35a593f5ea1c5443352d164d29247c45317f968b7e06e3d213",
+     "sha256_16": "5361f8617d2b5f35",
+     "lines": 3000
+    }
+   },
+   "params_m": 2.894018,
+   "train_params_m": 2.894018,
+   "flops_g": 1.062109184,
+   "world_size": 1,
+   "environment": {
+    "hostname": "RSML-3",
+    "platform": "Linux-6.8.0-138-generic-x86_64-with-glibc2.35",
+    "python": "3.10.21",
+    "torch": "2.14.0+cu132",
+    "cuda": "13.2",
+    "cudnn": 92400,
+    "cudnn_deterministic": false,
+    "gpu_names": [
+     "NVIDIA GeForce RTX 5090"
+    ],
+    "gpu_count": 1
+   },
+   "test_pending": false,
+   "final_test": {
+    "path": "/home/yqwang/outputs/TIER-CD/v0_baseline/Run1_C1_cdd_seed42_strict/CDD-CD-256/test_metrics.json",
+    "f1": 0.965174,
+    "iou": 0.932691,
+    "kappa": 0.960265,
+    "epoch": 193,
+    "num_images": 3000
+   }
+  },
+  {
+   "role": "R0",
+   "run": "Run1_R0_sysu_seed42_strict",
+   "dataset": "SYSU-CD-256",
+   "dataset_key": "SYSU",
+   "seed": 42,
+   "best_epoch": 17,
+   "best_val_f1": 0.809587,
+   "last20_val_f1": 0.788566,
+   "checkpoint": "/share_datasets/yqwang/checkpoints/TIER-CD/v0_baseline/Run1_R0_sysu_seed42_strict/SYSU-CD-256/SYSU-CD-256_best_F1=0.8096.pth",
+   "checkpoint_sha256": "4054723f7306fb1689ea1d241844866ec478978ba4a5fe8e610bf5558df11a32",
+   "config": "/home/yqwang/outputs/TIER-CD/v0_baseline/Run1_R0_sysu_seed42_strict/SYSU-CD-256/config.json",
+   "summary": "/home/yqwang/outputs/TIER-CD/v0_baseline/Run1_R0_sysu_seed42_strict/SYSU-CD-256/summary.json",
+   "complexity": "/home/yqwang/outputs/TIER-CD/v0_baseline/Run1_R0_sysu_seed42_strict/SYSU-CD-256/complexity.json",
+   "train_log": "/home/yqwang/outputs/TIER-CD/v0_baseline/Run1_R0_sysu_seed42_strict/SYSU-CD-256/train_log.csv",
+   "git_commit": "28024562dd028d1ed6c3d75d1ce59209433d24c0",
+   "split_fingerprints": {
+    "train": {
+     "sha256": "3fd039fa22f1d002",
+     "lines": 12000
+    },
+    "val": {
+     "sha256": "7c7bea6af286cbad",
+     "lines": 4000
+    },
+    "test": {
+     "sha256": "b24e5b0750cbf3d5",
+     "lines": 4000
+    }
+   },
+   "params_m": 2.894018,
+   "train_params_m": 2.894018,
+   "flops_g": 1.062109184,
+   "world_size": 2,
+   "environment": null,
+   "test_pending": false,
+   "final_test": {
+    "path": "/home/yqwang/outputs/TIER-CD/v0_baseline/Run1_R0_sysu_seed42_strict/SYSU-CD-256/test_metrics.json",
+    "f1": 0.809702,
+    "iou": 0.680251,
+    "kappa": 0.752878,
+    "epoch": 17,
+    "num_images": 4000
+   }
+  },
+  {
+   "role": "R0",
+   "run": "Run1_R0_sysu_seed43_strict",
+   "dataset": "SYSU-CD-256",
+   "dataset_key": "SYSU",
+   "seed": 43,
+   "best_epoch": 25,
+   "best_val_f1": 0.805391,
+   "last20_val_f1": 0.792713,
+   "checkpoint": "/share_datasets/yqwang/checkpoints/TIER-CD/v0_baseline/Run1_R0_sysu_seed43_strict/SYSU-CD-256/SYSU-CD-256_best_F1=0.8054.pth",
+   "checkpoint_sha256": "b75a4a7868aa5b3e4d7370b7b96a82b239b61af1484920d6fb36c4c9a45d00de",
+   "config": "/home/yqwang/outputs/TIER-CD/v0_baseline/Run1_R0_sysu_seed43_strict/SYSU-CD-256/config.json",
+   "summary": "/home/yqwang/outputs/TIER-CD/v0_baseline/Run1_R0_sysu_seed43_strict/SYSU-CD-256/summary.json",
+   "complexity": "/home/yqwang/outputs/TIER-CD/v0_baseline/Run1_R0_sysu_seed43_strict/SYSU-CD-256/complexity.json",
+   "train_log": "/home/yqwang/outputs/TIER-CD/v0_baseline/Run1_R0_sysu_seed43_strict/SYSU-CD-256/train_log.csv",
+   "git_commit": "0807acede7a27962ada5d219adc63b8841401823",
+   "split_fingerprints": {
+    "train": {
+     "sha256": "3fd039fa22f1d0022551176f3da577521813b8c3b5dfaa1034de2d145ee63c7a",
+     "sha256_16": "3fd039fa22f1d002",
+     "lines": 12000
+    },
+    "val": {
+     "sha256": "7c7bea6af286cbad82ba2febc5945d09dbf9b6294266e047f7611ec65fbc9a4b",
+     "sha256_16": "7c7bea6af286cbad",
+     "lines": 4000
+    },
+    "test": {
+     "sha256": "b24e5b0750cbf3d5dea007f4e09cc7742e65c617fbbe0f377285c265b3950df6",
+     "sha256_16": "b24e5b0750cbf3d5",
+     "lines": 4000
+    }
+   },
+   "params_m": 2.894018,
+   "train_params_m": 2.894018,
+   "flops_g": 1.062109184,
+   "world_size": 1,
+   "environment": {
+    "hostname": "RSML-3",
+    "platform": "Linux-6.8.0-138-generic-x86_64-with-glibc2.35",
+    "python": "3.10.21",
+    "torch": "2.14.0+cu132",
+    "cuda": "13.2",
+    "cudnn": 92400,
+    "cudnn_deterministic": false,
+    "gpu_names": [
+     "NVIDIA GeForce RTX 5090"
+    ],
+    "gpu_count": 1
+   },
+   "test_pending": false,
+   "final_test": {
+    "path": "/home/yqwang/outputs/TIER-CD/v0_baseline/Run1_R0_sysu_seed43_strict/SYSU-CD-256/test_metrics.json",
+    "f1": 0.810423,
+    "iou": 0.68127,
+    "kappa": 0.755809,
+    "epoch": 25,
+    "num_images": 4000
+   }
+  },
+  {
+   "role": "R0",
+   "run": "Run1_R0_sysu_seed44_strict",
+   "dataset": "SYSU-CD-256",
+   "dataset_key": "SYSU",
+   "seed": 44,
+   "best_epoch": 21,
+   "best_val_f1": 0.807286,
+   "last20_val_f1": 0.790473,
+   "checkpoint": "/share_datasets/yqwang/checkpoints/TIER-CD/v0_baseline/Run1_R0_sysu_seed44_strict/SYSU-CD-256/SYSU-CD-256_best_F1=0.8073.pth",
+   "checkpoint_sha256": "3e6196456b9cac018a595eb0ac457d1cb758487cf25260d7abac2284d01bbe37",
+   "config": "/home/yqwang/outputs/TIER-CD/v0_baseline/Run1_R0_sysu_seed44_strict/SYSU-CD-256/config.json",
+   "summary": "/home/yqwang/outputs/TIER-CD/v0_baseline/Run1_R0_sysu_seed44_strict/SYSU-CD-256/summary.json",
+   "complexity": "/home/yqwang/outputs/TIER-CD/v0_baseline/Run1_R0_sysu_seed44_strict/SYSU-CD-256/complexity.json",
+   "train_log": "/home/yqwang/outputs/TIER-CD/v0_baseline/Run1_R0_sysu_seed44_strict/SYSU-CD-256/train_log.csv",
+   "git_commit": "0807acede7a27962ada5d219adc63b8841401823",
+   "split_fingerprints": {
+    "train": {
+     "sha256": "3fd039fa22f1d0022551176f3da577521813b8c3b5dfaa1034de2d145ee63c7a",
+     "sha256_16": "3fd039fa22f1d002",
+     "lines": 12000
+    },
+    "val": {
+     "sha256": "7c7bea6af286cbad82ba2febc5945d09dbf9b6294266e047f7611ec65fbc9a4b",
+     "sha256_16": "7c7bea6af286cbad",
+     "lines": 4000
+    },
+    "test": {
+     "sha256": "b24e5b0750cbf3d5dea007f4e09cc7742e65c617fbbe0f377285c265b3950df6",
+     "sha256_16": "b24e5b0750cbf3d5",
+     "lines": 4000
+    }
+   },
+   "params_m": 2.894018,
+   "train_params_m": 2.894018,
+   "flops_g": 1.062109184,
+   "world_size": 1,
+   "environment": {
+    "hostname": "RSML-3",
+    "platform": "Linux-6.8.0-138-generic-x86_64-with-glibc2.35",
+    "python": "3.10.21",
+    "torch": "2.14.0+cu132",
+    "cuda": "13.2",
+    "cudnn": 92400,
+    "cudnn_deterministic": false,
+    "gpu_names": [
+     "NVIDIA GeForce RTX 5090"
+    ],
+    "gpu_count": 1
+   },
+   "test_pending": false,
+   "final_test": {
+    "path": "/home/yqwang/outputs/TIER-CD/v0_baseline/Run1_R0_sysu_seed44_strict/SYSU-CD-256/test_metrics.json",
+    "f1": 0.814102,
+    "iou": 0.686486,
+    "kappa": 0.760534,
+    "epoch": 21,
+    "num_images": 4000
+   }
+  },
+  {
+   "role": "R0",
+   "run": "Run1_R0_levir_seed42_strict",
+   "dataset": "LEVIR-CD-256",
+   "dataset_key": "LEVIR",
+   "seed": 42,
+   "best_epoch": 104,
+   "best_val_f1": 0.908452,
+   "last20_val_f1": 0.905433,
+   "checkpoint": "/share_datasets/yqwang/checkpoints/TIER-CD/v0_baseline/Run1_R0_levir_seed42_strict/LEVIR-CD-256/LEVIR-CD-256_best_F1=0.9085.pth",
+   "checkpoint_sha256": "894dbbbee4506f2016449b134bc2542be88abec68a7124f671c18142bf590719",
+   "config": "/home/yqwang/outputs/TIER-CD/v0_baseline/Run1_R0_levir_seed42_strict/LEVIR-CD-256/config.json",
+   "summary": "/home/yqwang/outputs/TIER-CD/v0_baseline/Run1_R0_levir_seed42_strict/LEVIR-CD-256/summary.json",
+   "complexity": "/home/yqwang/outputs/TIER-CD/v0_baseline/Run1_R0_levir_seed42_strict/LEVIR-CD-256/complexity.json",
+   "train_log": "/home/yqwang/outputs/TIER-CD/v0_baseline/Run1_R0_levir_seed42_strict/LEVIR-CD-256/train_log.csv",
+   "git_commit": "0807acede7a27962ada5d219adc63b8841401823",
+   "split_fingerprints": {
+    "train": {
+     "sha256": "c4e881d0406e147266f4c9e598fcf1862f701962f0429cfa33bc7398358450e4",
+     "sha256_16": "c4e881d0406e1472",
+     "lines": 7120
+    },
+    "val": {
+     "sha256": "525bc611dc2004fc60255bfa7d1cee06485c5d276a3cdff2598734eb49dcb121",
+     "sha256_16": "525bc611dc2004fc",
+     "lines": 1024
+    },
+    "test": {
+     "sha256": "6f1b622522886f08d8e8fb334c6b88d701e92bda52a3a2020dfb990c7a14fe20",
+     "sha256_16": "6f1b622522886f08",
+     "lines": 2048
+    }
+   },
+   "params_m": 2.894018,
+   "train_params_m": 2.894018,
+   "flops_g": 1.062109184,
+   "world_size": 1,
+   "environment": {
+    "hostname": "RSML-3",
+    "platform": "Linux-6.8.0-138-generic-x86_64-with-glibc2.35",
+    "python": "3.10.21",
+    "torch": "2.14.0+cu132",
+    "cuda": "13.2",
+    "cudnn": 92400,
+    "cudnn_deterministic": false,
+    "gpu_names": [
+     "NVIDIA GeForce RTX 5090"
+    ],
+    "gpu_count": 1
+   },
+   "test_pending": false,
+   "final_test": {
+    "path": "/home/yqwang/outputs/TIER-CD/v0_baseline/Run1_R0_levir_seed42_strict/LEVIR-CD-256/test_metrics.json",
+    "f1": 0.900762,
+    "iou": 0.819442,
+    "kappa": 0.895483,
+    "epoch": 104,
+    "num_images": 2048
+   }
+  },
+  {
+   "role": "R0",
+   "run": "Run1_R0_whu_seed42_strict",
+   "dataset": "WHU-CD-256",
+   "dataset_key": "WHU",
+   "seed": 42,
+   "best_epoch": 115,
+   "best_val_f1": 0.938671,
+   "last20_val_f1": 0.933781,
+   "checkpoint": "/share_datasets/yqwang/checkpoints/TIER-CD/v0_baseline/Run1_R0_whu_seed42_strict/WHU-CD-256/WHU-CD-256_best_F1=0.9387.pth",
+   "checkpoint_sha256": "4172f407fba43f54d3d7523fc70c107e580d198c16649883702e3f3dc5b792dd",
+   "config": "/home/yqwang/outputs/TIER-CD/v0_baseline/Run1_R0_whu_seed42_strict/WHU-CD-256/config.json",
+   "summary": "/home/yqwang/outputs/TIER-CD/v0_baseline/Run1_R0_whu_seed42_strict/WHU-CD-256/summary.json",
+   "complexity": "/home/yqwang/outputs/TIER-CD/v0_baseline/Run1_R0_whu_seed42_strict/WHU-CD-256/complexity.json",
+   "train_log": "/home/yqwang/outputs/TIER-CD/v0_baseline/Run1_R0_whu_seed42_strict/WHU-CD-256/train_log.csv",
+   "git_commit": "0807acede7a27962ada5d219adc63b8841401823",
+   "split_fingerprints": {
+    "train": {
+     "sha256": "3c79956757c6b37b4cfa7af89b025a827f89ac102779ad6e35a99f15e8217c27",
+     "sha256_16": "3c79956757c6b37b",
+     "lines": 5947
+    },
+    "val": {
+     "sha256": "37a3bb3ee0af24924734e7b651943b86f206240e2fa09526e56a9b44a5178f66",
+     "sha256_16": "37a3bb3ee0af2492",
+     "lines": 743
+    },
+    "test": {
+     "sha256": "445624cff48477452f3b62bd843c49a494ce366aa3f3dd6cbe085480936d1e37",
+     "sha256_16": "445624cff4847745",
+     "lines": 744
+    }
+   },
+   "params_m": 2.894018,
+   "train_params_m": 2.894018,
+   "flops_g": 1.062109184,
+   "world_size": 1,
+   "environment": {
+    "hostname": "RSML-3",
+    "platform": "Linux-6.8.0-138-generic-x86_64-with-glibc2.35",
+    "python": "3.10.21",
+    "torch": "2.14.0+cu132",
+    "cuda": "13.2",
+    "cudnn": 92400,
+    "cudnn_deterministic": false,
+    "gpu_names": [
+     "NVIDIA GeForce RTX 5090"
+    ],
+    "gpu_count": 1
+   },
+   "test_pending": false,
+   "final_test": {
+    "path": "/home/yqwang/outputs/TIER-CD/v0_baseline/Run1_R0_whu_seed42_strict/WHU-CD-256/test_metrics.json",
+    "f1": 0.947028,
+    "iou": 0.899385,
+    "kappa": 0.94486,
+    "epoch": 115,
+    "num_images": 744
+   }
+  },
+  {
+   "role": "R0",
+   "run": "Run1_R0_cdd_seed42_strict",
+   "dataset": "CDD-CD-256",
+   "dataset_key": "CDD",
+   "seed": 42,
+   "best_epoch": 196,
+   "best_val_f1": 0.961269,
+   "last20_val_f1": 0.961122,
+   "checkpoint": "/share_datasets/yqwang/checkpoints/TIER-CD/v0_baseline/Run1_R0_cdd_seed42_strict/CDD-CD-256/CDD-CD-256_best_F1=0.9613.pth",
+   "checkpoint_sha256": "4c5dc8bb3b6d8b427811cca4dde7e94d0510c6d8af6aa0bd41c79a24cd940f69",
+   "config": "/home/yqwang/outputs/TIER-CD/v0_baseline/Run1_R0_cdd_seed42_strict/CDD-CD-256/config.json",
+   "summary": "/home/yqwang/outputs/TIER-CD/v0_baseline/Run1_R0_cdd_seed42_strict/CDD-CD-256/summary.json",
+   "complexity": "/home/yqwang/outputs/TIER-CD/v0_baseline/Run1_R0_cdd_seed42_strict/CDD-CD-256/complexity.json",
+   "train_log": "/home/yqwang/outputs/TIER-CD/v0_baseline/Run1_R0_cdd_seed42_strict/CDD-CD-256/train_log.csv",
+   "git_commit": "0807acede7a27962ada5d219adc63b8841401823",
+   "split_fingerprints": {
+    "train": {
+     "sha256": "22c921183f119af2c0e3fc37044ffad79d5e5d78839037e7598ae39066665094",
+     "sha256_16": "22c921183f119af2",
+     "lines": 10000
+    },
+    "val": {
+     "sha256": "be1d67d764f48c9c55b86ec3332aeec39aab69456a6d192e82fe7a76ba725fe2",
+     "sha256_16": "be1d67d764f48c9c",
+     "lines": 2998
+    },
+    "test": {
+     "sha256": "5361f8617d2b5f35a593f5ea1c5443352d164d29247c45317f968b7e06e3d213",
+     "sha256_16": "5361f8617d2b5f35",
+     "lines": 3000
+    }
+   },
+   "params_m": 2.894018,
+   "train_params_m": 2.894018,
+   "flops_g": 1.062109184,
+   "world_size": 1,
+   "environment": {
+    "hostname": "RSML-3",
+    "platform": "Linux-6.8.0-138-generic-x86_64-with-glibc2.35",
+    "python": "3.10.21",
+    "torch": "2.14.0+cu132",
+    "cuda": "13.2",
+    "cudnn": 92400,
+    "cudnn_deterministic": false,
+    "gpu_names": [
+     "NVIDIA GeForce RTX 5090"
+    ],
+    "gpu_count": 1
+   },
+   "test_pending": false,
+   "final_test": {
+    "path": "/home/yqwang/outputs/TIER-CD/v0_baseline/Run1_R0_cdd_seed42_strict/CDD-CD-256/test_metrics.json",
+    "f1": 0.960444,
+    "iou": 0.923899,
+    "kappa": 0.954855,
+    "epoch": 196,
+    "num_images": 3000
+   }
+  }
+ ],
+ "final_test_attached_at": "2026-12-14 19:11:16",
+ "final_test_note": "冻结后按 test_final_all.sh 每 checkpoint 只测一次；已存在且同协议/同 checkpoint 的 test JSON 复用"
+}

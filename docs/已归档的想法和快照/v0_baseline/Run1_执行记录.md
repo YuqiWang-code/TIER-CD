@@ -200,5 +200,38 @@ B1→B2→B3 串行跑完，驱动自动写入 `Run1_phase1_decisions.json` 与 
 | C1（diff_mean+basic+hinge） | 81.86（s42）/81.59（s43）/81.49（s44） | 90.89 | 94.34 | 96.55 |
 | R0（concat+basic+hinge） | 80.96 | 待补齐 | 待补齐 | 待补齐 |
 
-- 阶段二判定还缺 SYSU R0 seed43/44；阶段三判定还缺 LEVIR/WHU/CDD 的 R0。
+- 阶段二判定还缺 SYSU R0 seed43/44；阶段三判定还缺 LEVIR/WHU/CDD 的 R0。（已在 §7.7 补齐）
 - 五个 run 已确认启动成功（GPU0 100%/GPU1 89%，显存 8.6 GB/5.7 GB）；按单进程基准（SYSU 130 s、LEVIR 73 s、WHU 61 s、CDD 109 s per epoch，200 epoch）与两卡分摊估计 **约 9–11 小时**跑完。全部为 strict val，不跑 test。
+
+### 7.7 阶段二/三判定、冻结与正式 test（2026-12-14 19:04 起）
+
+五个 R0 对照于 19:04 前全部跑满 200 epoch（GPU 空闲，总耗时约 4 小时，比 9–11 小时估计短：单卡并行下 SYSU 实际 130–145 s/epoch、LEVIR 73 s、WHU 61 s、CDD 109 s，两卡各 2–3 个进程）。
+
+**阶段二（SYSU 三随机种子，Val，配对 C1−R0）**
+
+| seed | C1 best | R0 best | Δ | C1 tail20 | R0 tail20 | Δtail20 |
+|---|---|---|---|---|---|---|
+| 42 | 81.86 | 80.96 | +0.90 | 80.82 | 78.86 | +1.97 |
+| 43 | 81.59 | 80.54 | +1.05 | 80.33 | 79.27 | +1.06 |
+| 44 | 81.49 | 80.73 | +0.76 | 79.76 | 79.05 | +0.71 |
+| mean | 81.65 | 80.74 | **+0.90** | 80.30 | 79.06 | **+1.24** |
+
+判定：mean Δ +0.90 pp ≥ 0.5 pp，3/3 为正，最差种子 +0.76 pp，tail20 均值 +1.24 pp → **PASS**。配对差 SD = 0.15 pp。
+
+**阶段三（四数据集 seed42，Val）**：LEVIR 90.89 vs 90.85（+0.04）、WHU 94.34 vs 93.87（+0.47）、SYSU 81.86 vs 80.96（+0.90）、CDD 96.55 vs 96.13（+0.42）→ Macro 90.91 vs 90.45，**Δ = +0.46 pp**，最差单数据集 +0.04 pp → **PASS**。
+
+**冻结**：新增 `tools/build_run1_freeze.py`（校验配方 flag、`eval_split=val`、`finished`，计算 checkpoint SHA256，从 `train_log.csv` 的 `f1` 列算 tail20，重算阶段二/三门槛，未过门槛直接拒绝写入）。`--apply` 产出 `docs/已归档的想法和快照/v0_baseline/Run1_C1_freeze.json`（12 个 checkpoint 条目含 R0 对照、split 指纹、`git_commit=0315d69…`、预训练权重哈希、测试策略）。`test_final_all.sh` 只认 manifest 的 `protocol=strict`、`input_size=256` 与 `checkpoints[].{run,dataset,checkpoint,role}`。
+
+**正式 test（strict，冻结后每 checkpoint 一次）**：19:06–19:07 执行，T1 s42 与 R0 s42（SYSU）复用已存在的同协议 `test_metrics.json`，其余 10 个 checkpoint 新测；`--verify-deploy` 全部 `max|diff|=0`。原始日志 `outputs/v0_baseline/test_final_C1R0.log`。
+
+| 数据集 | C1 F1 | R0 F1 | Δ |
+|---|---|---|---|
+| SYSU s42 / s43 / s44 | 83.17 / 82.27 / 82.52 | 80.97 / 81.04 / 81.41 | +2.20 / +1.23 / +1.11 |
+| LEVIR seed42 | 90.31 | 90.08 | +0.23 |
+| WHU seed42 | 94.26 | 94.70 | **−0.44** |
+| CDD seed42 | 96.52 | 96.04 | +0.47 |
+| Macro4（seed42） | 88.18 | 87.37 | +0.80 |
+
+SYSU 三种子 C1 = 82.65 ± 0.47，R0 = 81.14 ± 0.24，配对 mean +1.51 pp。**WHU 在 Val 上 +0.47 pp、test 上 −0.44 pp，属同一噪声量级，结论写成「无显著差异」**。
+
+**指标入表**：`python tools/server_sync.py download outputs --source-abs /home/yqwang/outputs/TIER-CD`（131 文件）→ `python tools/collect_metrics.py --version v0_baseline` 写入 `docs/experiment_metrics.xlsx` 21 行（Run0 4 行 test-as-val；B1/B2/B3 为 strict-val「final test pending」；A1/L1/T1/R0/C1 共 14 行为 strict-test）。新增 `tools/attach_run1_final_test.py` 把 12 个 test JSON 的 F1 安全附注回冻结清单（只改 `test_pending`/`final_test`，不动 checkpoint 与选择数字）。

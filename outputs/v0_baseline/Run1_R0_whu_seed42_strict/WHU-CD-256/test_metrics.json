@@ -1,0 +1,39 @@
+{
+  "checkpoint": "/share_datasets/yqwang/checkpoints/TIER-CD/v0_baseline/Run1_R0_whu_seed42_strict/WHU-CD-256/WHU-CD-256_best_F1=0.9387.pth",
+  "checkpoint_kind": "best",
+  "dataset": "WHU-CD-256",
+  "split": "test",
+  "protocol": "strict",
+  "seed": 42,
+  "epoch": 115,
+  "best_f1_in_ckpt": 0.9386707420281875,
+  "num_images": 744,
+  "total_pixels": 48758784,
+  "params_m": 2.894018,
+  "train_params_m": 2.894018,
+  "flops_g": 1.062109184,
+  "unsupported_ops": [],
+  "world_size": 1,
+  "deploy_verify": {
+    "max_abs_diff": 0.0,
+    "tolerance": 1e-06,
+    "passed": true,
+    "dtype": "float32",
+    "checkpoint": "/share_datasets/yqwang/checkpoints/TIER-CD/v0_baseline/Run1_R0_whu_seed42_strict/WHU-CD-256/WHU-CD-256_best_F1=0.9387.pth"
+  },
+  "threshold": 0.5,
+  "metrics": {
+    "recall": 0.9384765609855825,
+    "precision": 0.9557358512020451,
+    "oa": 0.9958345351680633,
+    "f1": 0.9470275762900089,
+    "iou": 0.899384974351226,
+    "kappa": 0.9448597924523646,
+    "tp": 1815512,
+    "fp": 84084,
+    "tn": 46740169,
+    "fn": 119019,
+    "pred_fg_ratio": 0.038959051973076274,
+    "gt_fg_ratio": 0.03967553825788601
+  }
+}

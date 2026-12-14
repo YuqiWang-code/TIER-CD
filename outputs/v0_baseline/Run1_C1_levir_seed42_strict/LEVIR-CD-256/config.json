@@ -1,0 +1,74 @@
+{
+  "dataset": "LEVIR-CD-256",
+  "data_root": "/share_datasets/CD",
+  "output_root": "/home/yqwang/outputs/TIER-CD",
+  "ckpt_root": "/share_datasets/yqwang/checkpoints/TIER-CD",
+  "version": "v0_baseline",
+  "run": "Run1_C1_levir_seed42_strict",
+  "protocol": "strict",
+  "seed": 42,
+  "encoder_weights": "/share_datasets/yqwang/pretrained_weight/torchvision/mobilenet_v2-b0353104.pth",
+  "epochs": 200,
+  "batch_size": 16,
+  "crop_size": 256,
+  "workers": 8,
+  "eval_workers": 4,
+  "lr_backbone": 0.0001,
+  "lr_head": 0.0003,
+  "weight_decay": 0.0005,
+  "warmup_epochs": 5.0,
+  "min_lr": 1e-06,
+  "clip_grad": 1.0,
+  "no_amp": false,
+  "eval_every": 1,
+  "eval_batch_size": 8,
+  "resume": "none",
+  "limit_train": 0,
+  "limit_test": 0,
+  "print_freq": 50,
+  "master_port": 29501,
+  "loss_type": "hinge",
+  "lovasz_weight": 2.0,
+  "aug": "basic",
+  "cutmix_prob": 0.0,
+  "tfm_mode": "diff_mean",
+  "deep_supervision": false,
+  "sync_bn": false,
+  "joint_encode": false,
+  "warmup_steps": 2225,
+  "eval_split": "val",
+  "world_size": 1,
+  "steps_per_epoch": 445,
+  "git_commit": "0315d69f55e0efe0ca7fff2ee4f85399e3e5aec9",
+  "environment": {
+    "hostname": "RSML-3",
+    "platform": "Linux-6.8.0-138-generic-x86_64-with-glibc2.35",
+    "python": "3.10.21",
+    "torch": "2.14.0+cu132",
+    "cuda": "13.2",
+    "cudnn": 92400,
+    "cudnn_deterministic": false,
+    "gpu_names": [
+      "NVIDIA GeForce RTX 5090"
+    ],
+    "gpu_count": 1
+  },
+  "split_fingerprints": {
+    "train": {
+      "sha256": "c4e881d0406e147266f4c9e598fcf1862f701962f0429cfa33bc7398358450e4",
+      "sha256_16": "c4e881d0406e1472",
+      "lines": 7120
+    },
+    "val": {
+      "sha256": "525bc611dc2004fc60255bfa7d1cee06485c5d276a3cdff2598734eb49dcb121",
+      "sha256_16": "525bc611dc2004fc",
+      "lines": 1024
+    },
+    "test": {
+      "sha256": "6f1b622522886f08d8e8fb334c6b88d701e92bda52a3a2020dfb990c7a14fe20",
+      "sha256_16": "6f1b622522886f08",
+      "lines": 2048
+    }
+  },
+  "hash_note": "split_fingerprints.sha256 is full SHA256; sha256_16 is the legacy truncated form"
+}

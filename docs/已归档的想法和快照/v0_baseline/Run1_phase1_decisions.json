@@ -1,0 +1,116 @@
+{
+ "created": "2026-12-14 03:38:17",
+ "dataset": "SYSU-CD-256",
+ "seed": 42,
+ "thresholds": {
+  "best_delta": 0.005,
+  "tail20_delta": -0.003
+ },
+ "stages": [
+  {
+   "stage": "B1",
+   "run": "Run1_B1_sysu_seed42_strict",
+   "flags": {
+    "tfm_mode": "diff_mean",
+    "aug": "strong",
+    "loss_type": "hinge",
+    "deep_supervision": false
+   },
+   "parent": "Run1_T1_sysu_seed42_strict",
+   "best_epoch": 29,
+   "best_f1": 0.818009,
+   "last20_f1": 0.8044023,
+   "best_recall": 0.805365,
+   "best_precision": 0.831058,
+   "parent_best_f1": 0.818636,
+   "parent_last20_f1": 0.8082264,
+   "delta_best": -0.0006270000000000442,
+   "delta_tail20": -0.003824099999999997,
+   "delta_best_recall": -0.024436000000000013,
+   "passed": false,
+   "label": "noise",
+   "recall_warning": true,
+   "checkpoint": "/share_datasets/yqwang/checkpoints/TIER-CD/v0_baseline/Run1_B1_sysu_seed42_strict/SYSU-CD-256/SYSU-CD-256_best_F1=0.8180.pth"
+  },
+  {
+   "stage": "B2",
+   "run": "Run1_B2_sysu_seed42_strict",
+   "flags": {
+    "tfm_mode": "diff_mean",
+    "aug": "basic",
+    "loss_type": "softmax",
+    "deep_supervision": false
+   },
+   "parent": "Run1_T1_sysu_seed42_strict",
+   "best_epoch": 12,
+   "best_f1": 0.816295,
+   "last20_f1": 0.7973646,
+   "best_recall": 0.802554,
+   "best_precision": 0.830515,
+   "parent_best_f1": 0.818636,
+   "parent_last20_f1": 0.8082264,
+   "delta_best": -0.0023410000000000375,
+   "delta_tail20": -0.010861800000000033,
+   "delta_best_recall": -0.02724700000000002,
+   "passed": false,
+   "label": "noise",
+   "recall_warning": true,
+   "checkpoint": "/share_datasets/yqwang/checkpoints/TIER-CD/v0_baseline/Run1_B2_sysu_seed42_strict/SYSU-CD-256/SYSU-CD-256_best_F1=0.8163.pth"
+  },
+  {
+   "stage": "B3",
+   "run": "Run1_B3_sysu_seed42_strict",
+   "flags": {
+    "tfm_mode": "diff_mean",
+    "aug": "basic",
+    "loss_type": "hinge",
+    "deep_supervision": true
+   },
+   "parent": "Run1_T1_sysu_seed42_strict",
+   "best_epoch": 30,
+   "best_f1": 0.818208,
+   "last20_f1": 0.7959684,
+   "best_recall": 0.797482,
+   "best_precision": 0.84004,
+   "parent_best_f1": 0.818636,
+   "parent_last20_f1": 0.8082264,
+   "delta_best": -0.00042799999999998395,
+   "delta_tail20": -0.012257999999999991,
+   "delta_best_recall": -0.03231899999999999,
+   "passed": false,
+   "label": "noise",
+   "recall_warning": true,
+   "checkpoint": "/share_datasets/yqwang/checkpoints/TIER-CD/v0_baseline/Run1_B3_sysu_seed42_strict/SYSU-CD-256/SYSU-CD-256_best_F1=0.8182.pth"
+  }
+ ],
+ "c1_candidate": {
+  "baseline_id": "C1_candidate",
+  "status": "candidate_pending_seed_confirmation",
+  "created": "2026-12-14 03:38:17",
+  "dataset": "SYSU-CD-256",
+  "seed": 42,
+  "flags": {
+   "tfm_mode": "diff_mean",
+   "aug": "basic",
+   "loss_type": "hinge",
+   "deep_supervision": false
+  },
+  "flags_argv": [
+   "--tfm-mode",
+   "diff_mean",
+   "--aug",
+   "basic",
+   "--loss-type",
+   "hinge"
+  ],
+  "source_run": "Run1_T1_sysu_seed42_strict",
+  "source_best_epoch": 16,
+  "source_best_val_f1": 0.818636,
+  "checkpoint": "/share_datasets/yqwang/checkpoints/TIER-CD/v0_baseline/Run1_T1_sysu_seed42_strict/SYSU-CD-256/SYSU-CD-256_best_F1=0.8186.pth",
+  "thresholds": {
+   "best_delta": 0.005,
+   "tail20_delta": -0.003
+  },
+  "note": "阶段一候选；需按任务书阶段二补 seed43/44 配对确认后才能冻结。"
+ }
+}

@@ -1,0 +1,5 @@
+/home/yqwang/miniforge3/envs/tiercd/lib/python3.10/site-packages/torch/jit/_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+[verify] deploy vs train logits max|diff|=0.000e+00 (tolerance 1e-06) passed=True
+[test] WHU-CD-256 test epoch=100 F1=0.942586 Rec=0.930762 Pre=0.954715 OA=0.995501 IoU=0.891408 Kappa=0.940246 params=2.894M flops=1.062G images=744
+[test] json -> /home/yqwang/outputs/TIER-CD/v0_baseline/Run1_C1_whu_seed42_strict/WHU-CD-256/test_metrics.json

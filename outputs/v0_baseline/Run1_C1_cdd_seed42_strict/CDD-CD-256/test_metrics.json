@@ -1,0 +1,39 @@
+{
+  "checkpoint": "/share_datasets/yqwang/checkpoints/TIER-CD/v0_baseline/Run1_C1_cdd_seed42_strict/CDD-CD-256/CDD-CD-256_best_F1=0.9655.pth",
+  "checkpoint_kind": "best",
+  "dataset": "CDD-CD-256",
+  "split": "test",
+  "protocol": "strict",
+  "seed": 42,
+  "epoch": 193,
+  "best_f1_in_ckpt": 0.9654595820890927,
+  "num_images": 3000,
+  "total_pixels": 196608000,
+  "params_m": 2.894018,
+  "train_params_m": 2.894018,
+  "flops_g": 1.062109184,
+  "unsupported_ops": [],
+  "world_size": 1,
+  "deploy_verify": {
+    "max_abs_diff": 0.0,
+    "tolerance": 1e-06,
+    "passed": true,
+    "dtype": "float32",
+    "checkpoint": "/share_datasets/yqwang/checkpoints/TIER-CD/v0_baseline/Run1_C1_cdd_seed42_strict/CDD-CD-256/CDD-CD-256_best_F1=0.9655.pth"
+  },
+  "threshold": 0.5,
+  "metrics": {
+    "recall": 0.9658875968192084,
+    "precision": 0.9644607942470522,
+    "oa": 0.9913960673014323,
+    "f1": 0.9651736682274067,
+    "iou": 0.9326914464720766,
+    "kappa": 0.9602654052050914,
+    "tp": 23440449,
+    "fp": 863752,
+    "tn": 171475949,
+    "fn": 827850,
+    "pred_fg_ratio": 0.12361755879720052,
+    "gt_fg_ratio": 0.12343495178222656
+  }
+}

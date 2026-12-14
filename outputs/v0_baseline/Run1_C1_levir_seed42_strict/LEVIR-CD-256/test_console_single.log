@@ -1,0 +1,5 @@
+/home/yqwang/miniforge3/envs/tiercd/lib/python3.10/site-packages/torch/jit/_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+[verify] deploy vs train logits max|diff|=0.000e+00 (tolerance 1e-06) passed=True
+[test] LEVIR-CD-256 test epoch=166 F1=0.903105 Rec=0.891838 Pre=0.914659 OA=0.990251 IoU=0.823328 Kappa=0.897973 params=2.894M flops=1.062G images=2048
+[test] json -> /home/yqwang/outputs/TIER-CD/v0_baseline/Run1_C1_levir_seed42_strict/LEVIR-CD-256/test_metrics.json
