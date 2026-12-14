@@ -1,0 +1,1966 @@
+TIER-CD v0.1 代码 + 指标快照
+============================================================
+
+版本号      : v0.1
+指标版本    : v0_baseline
+生成日期    : 20261214
+Git commit  : f369d41 (f369d41ee205e69722673f00933c7813a4289306)
+变更说明    : Run1 定稿：C1（diff_mean + basic + hinge）冻结，四数据集 strict-test 完成
+生成命令    : python tools/build_snapshot.py --version v0.1 --metrics-version v0_baseline
+
+说明：本文件由 tools/build_snapshot.py 从 docs/experiment_metrics.xlsx 与 models/ 直接生成，
+      生成后不再修改；新迭代另起新快照。权重、日志、事件文件不在此快照内。
+
+
+============================================================
+第 2 部分  指标（v0_baseline，共 21 行）
+============================================================
+
+口径说明：test-as-val = 在 test 上选 best（Run0 历史口径，不参与均值）；strict-val = 只用 val 选模、尚无正式 test；strict-test = 冻结后在 test 上测一次。
+
+【主表：六项指标】
+Run                         | Dataset      | Protocol    | Seed | Best Epoch | Recall | Precision | OA    | F1    | IoU   | Kappa
+----------------------------+--------------+-------------+------+------------+--------+-----------+-------+-------+-------+------
+Run0_cdd_seed42             | CDD-CD-256   | test-as-val |   42 |        183 |  95.92 |     95.43 | 98.93 | 95.67 | 91.70 | 95.06
+Run0_levir_seed42           | LEVIR-CD-256 | test-as-val |   42 |        124 |  89.35 |     90.79 | 99.00 | 90.07 | 81.93 | 89.54
+Run0_sysu_seed42            | SYSU-CD-256  | test-as-val |   42 |          6 |  83.33 |     81.63 | 91.65 | 82.47 | 70.18 | 76.99
+Run0_whu_seed42             | WHU-CD-256   | test-as-val |   42 |        165 |  93.25 |     95.94 | 99.58 | 94.57 | 89.70 | 94.35
+Run1_A1_sysu_seed42_strict  | SYSU-CD-256  | strict-test |   42 |         33 |  80.87 |     83.38 | 91.69 | 82.11 | 69.64 | 76.69
+Run1_B1_sysu_seed42_strict  | SYSU-CD-256  | strict-val  |   42 |         29 |  80.54 |     83.11 | 92.28 | 81.80 | 69.21 | 76.91
+Run1_B2_sysu_seed42_strict  | SYSU-CD-256  | strict-val  |   42 |         12 |  80.26 |     83.05 | 92.22 | 81.63 | 68.96 | 76.70
+Run1_B3_sysu_seed42_strict  | SYSU-CD-256  | strict-val  |   42 |         30 |  79.75 |     84.00 | 92.37 | 81.82 | 69.23 | 77.00
+Run1_C1_cdd_seed42_strict   | CDD-CD-256   | strict-test |   42 |        193 |  96.59 |     96.45 | 99.14 | 96.52 | 93.27 | 96.03
+Run1_C1_levir_seed42_strict | LEVIR-CD-256 | strict-test |   42 |        166 |  89.18 |     91.47 | 99.03 | 90.31 | 82.33 | 89.80
+Run1_C1_sysu_seed43_strict  | SYSU-CD-256  | strict-test |   43 |         67 |  78.92 |     85.91 | 91.98 | 82.27 | 69.88 | 77.10
+Run1_C1_sysu_seed44_strict  | SYSU-CD-256  | strict-test |   44 |         16 |  80.10 |     85.09 | 92.00 | 82.52 | 70.25 | 77.34
+Run1_C1_whu_seed42_strict   | WHU-CD-256   | strict-test |   42 |        100 |  93.08 |     95.47 | 99.55 | 94.26 | 89.14 | 94.02
+Run1_L1_sysu_seed42_strict  | SYSU-CD-256  | strict-test |   42 |         23 |  79.81 |     83.76 | 91.59 | 81.74 | 69.11 | 76.28
+Run1_R0_cdd_seed42_strict   | CDD-CD-256   | strict-test |   42 |        196 |  96.33 |     95.76 | 99.02 | 96.04 | 92.39 | 95.49
+Run1_R0_levir_seed42_strict | LEVIR-CD-256 | strict-test |   42 |        104 |  89.31 |     90.85 | 99.00 | 90.08 | 81.94 | 89.55
+Run1_R0_sysu_seed42_strict  | SYSU-CD-256  | strict-test |   42 |         17 |  79.00 |     83.04 | 91.24 | 80.97 | 68.03 | 75.29
+Run1_R0_sysu_seed43_strict  | SYSU-CD-256  | strict-test |   43 |         25 |  77.06 |     85.45 | 91.50 | 81.04 | 68.13 | 75.58
+Run1_R0_sysu_seed44_strict  | SYSU-CD-256  | strict-test |   44 |         21 |  77.43 |     85.83 | 91.66 | 81.41 | 68.65 | 76.05
+Run1_R0_whu_seed42_strict   | WHU-CD-256   | strict-test |   42 |        115 |  93.85 |     95.57 | 99.58 | 94.70 | 89.94 | 94.49
+Run1_T1_sysu_seed42_strict  | SYSU-CD-256  | strict-test |   42 |         16 |  82.64 |     83.71 | 92.11 | 83.17 | 71.19 | 78.02
+
+【附表：复杂度与出处】
+Params 部署(M) | Params 训练(M) | FLOPs(G) | 输入尺寸 | Checkpoint 路径                 | 备注                                                           
+---------------+----------------+----------+----------+---------------------------------+----------------------------------------------------------------
+         2.894 |          2.894 |    1.062 |      256 | CDD-CD-256_best_F1=0.9567.pth   | epochs=200/200; test-as-val (optimistic)                       
+         2.894 |          2.894 |    1.062 |      256 | LEVIR-CD-256_best_F1=0.9007.pth | epochs=200/200; test-as-val (optimistic)                       
+         2.894 |          2.894 |    1.062 |      256 | SYSU-CD-256_best_F1=0.8247.pth  | epochs=200/200; test-as-val (optimistic)                       
+         2.894 |          2.894 |    1.062 |      256 | WHU-CD-256_best_F1=0.9457.pth   | epochs=200/200; test-as-val (optimistic)                       
+         2.894 |          2.894 |    1.062 |      256 | SYSU-CD-256_best_F1=0.8151.pth  | epochs=200/200; final test on frozen best; val select split=val
+         2.894 |          2.894 |    1.062 |      256 | SYSU-CD-256_best_F1=0.8180.pth  | epochs=200/200; final test pending                             
+         2.894 |          2.894 |    1.062 |      256 | SYSU-CD-256_best_F1=0.8163.pth  | epochs=200/200; final test pending                             
+         2.894 |         2.8945 |    1.062 |      256 | SYSU-CD-256_best_F1=0.8182.pth  | epochs=200/200; final test pending                             
+         2.894 |          2.894 |    1.062 |      256 | CDD-CD-256_best_F1=0.9655.pth   | epochs=200/200; final test on frozen best; val select split=val
+         2.894 |          2.894 |    1.062 |      256 | LEVIR-CD-256_best_F1=0.9089.pth | epochs=200/200; final test on frozen best; val select split=val
+         2.894 |          2.894 |    1.062 |      256 | SYSU-CD-256_best_F1=0.8159.pth  | epochs=200/200; final test on frozen best; val select split=val
+         2.894 |          2.894 |    1.062 |      256 | SYSU-CD-256_best_F1=0.8149.pth  | epochs=200/200; final test on frozen best; val select split=val
+         2.894 |          2.894 |    1.062 |      256 | WHU-CD-256_best_F1=0.9434.pth   | epochs=200/200; final test on frozen best; val select split=val
+         2.894 |          2.894 |    1.062 |      256 | SYSU-CD-256_best_F1=0.8138.pth  | epochs=200/200; final test on frozen best; val select split=val
+         2.894 |          2.894 |    1.062 |      256 | CDD-CD-256_best_F1=0.9613.pth   | epochs=200/200; final test on frozen best; val select split=val
+         2.894 |          2.894 |    1.062 |      256 | LEVIR-CD-256_best_F1=0.9085.pth | epochs=200/200; final test on frozen best; val select split=val
+         2.894 |          2.894 |    1.062 |      256 | SYSU-CD-256_best_F1=0.8096.pth  | epochs=200/200; final test on frozen best; val select split=val
+         2.894 |          2.894 |    1.062 |      256 | SYSU-CD-256_best_F1=0.8054.pth  | epochs=200/200; final test on frozen best; val select split=val
+         2.894 |          2.894 |    1.062 |      256 | SYSU-CD-256_best_F1=0.8073.pth  | epochs=200/200; final test on frozen best; val select split=val
+         2.894 |          2.894 |    1.062 |      256 | WHU-CD-256_best_F1=0.9387.pth   | epochs=200/200; final test on frozen best; val select split=val
+         2.894 |          2.894 |    1.062 |      256 | SYSU-CD-256_best_F1=0.8186.pth  | epochs=200/200; final test on frozen best; val select split=val
+
+
+============================================================
+第 3 部分  models/ 源码
+============================================================
+
+======================================================================
+===== models/README.md =====
+======================================================================
+# models/ —— TIER-CD 代码
+
+所有模型、数据、训练、测试代码都放在本目录，每次迭代直接在这里修改（历史版本通过 `docs/已归档的想法和快照/` 的代码快照与 Git 提交回溯）。
+
+## 当前结构（v0 Baseline, 2026-12-12）
+
+```text
+models/
+├─ __init__.py
+├─ model.py                  # TIERBaseline + TFM(Concat+1×1) + FusionBlock + TwoInputWrapper
+├─ backbones/
+│  ├─ __init__.py
+│  └─ mobilenetv2.py         # torchvision MobileNetV2 features，4 尺度，共享权重
+├─ losses/
+│  ├─ __init__.py
+│  └─ lovasz.py              # binary Lovász hinge（logit margin）
+├─ data/
+│  ├─ __init__.py
+│  └─ dataset.py             # A/B/label + list 与 T1/T2/GT 两种布局
+├─ metrics.py                # 全局混淆矩阵 → Recall/Precision/OA/F1/IoU/Kappa
+├─ complexity.py             # fvcore Params / FLOPs
+├─ engine.py                 # DDP、BF16、warmup+cosine、train/eval、checkpoint
+├─ train.py                  # torchrun 训练入口，每 epoch test 评估 + 写 CSV
+└─ test.py                   # 加载 best/last，输出 test_metrics.json
+```
+
+## 入口命令
+
+```bash
+# 训练（2 卡；注意 -- 用于分隔 torchrun 与脚本参数）
+torchrun --nproc_per_node=2 --master_port=29521 -- models/train.py \
+  --dataset LEVIR --version v0_baseline --run Run0_levir_seed42 --seed 42 \
+  --epochs 200 --batch-size 16 --workers 8 --eval-workers 4 --eval-batch-size 8 \
+  --output-root /home/yqwang/outputs/TIER-CD \
+  --ckpt-root /share_datasets/yqwang/checkpoints/TIER-CD --resume auto
+
+# 测试
+torchrun --nproc_per_node=2 --master_port=29531 -- models/test.py \
+  --dataset LEVIR --version v0_baseline --run Run0_levir_seed42
+```
+
+命令行数据集别名：`LEVIR | WHU | SYSU | CDD`，自动映射到 `/share_datasets/CD/*-256` 目录；`canonical_dataset()` 统一写日志/权重路径。
+
+## 约定
+
+- 骨干必须输出 4 个尺度（stride 4/8/16/32），并显式记录预训练权重路径与缺失键；当前 MobileNetV2 加载 312/312、missing=0。
+- 部署路径只包含最终推理必需的模块；训练期辅助模块（ICTPD/ECSR）不得进入部署模型的 state_dict 统计。
+- 任何复杂度数字由 `model_complexity()` 实测生成，写进 `docs/experiment_metrics.xlsx` 与实验记录；fvcore 口径为 1 MAC = 2 FLOPs，输入 256。
+- 数据增强只作用于 train；test-as-val 与 strict 协议共用同一套定量指标；label 二值化：LEVIR/WHU/SYSU `>0`、CDD `>=128`。
+- checkpoint：best 文件名带 `F1=xxxx`，`last.pth` 保存 optimizer/epoch/best_f1 用于续训；旧 best 自动删除。
+- 不在 `models/` 放数据、日志、权重；这些走 `/share_datasets/`、`/home/yqwang/outputs/TIER-CD/`、`/share_datasets/yqwang/checkpoints/TIER-CD/`。
+- 当前已知偏差：Lovász 为 logit 版，HAM-CD 为 softmax 概率版，见 `docs/temporary/HAM-CD_源码核验.md` §2.1；做损失消融时单列。
+
+======================================================================
+===== models/__init__.py =====
+======================================================================
+"""TIER-CD model package."""
+
+from .model import TIERBaseline
+
+__all__ = ["TIERBaseline"]
+
+======================================================================
+===== models/backbones/__init__.py =====
+======================================================================
+from .mobilenetv2 import MobileNetV2Encoder
+
+__all__ = ["MobileNetV2Encoder"]
+
+======================================================================
+===== models/backbones/mobilenetv2.py =====
+======================================================================
+"""Shared frozen-architecture MobileNetV2 encoder (pretrained, fully fine-tuned).
+
+Feature taps (torchvision ``mobilenet_v2().features``):
+    features[:4]   -> stride 4,  24 channels
+    features[4:7]  -> stride 8,  32 channels
+    features[7:14] -> stride 16, 96 channels
+    features[14:19]-> stride 32, 1280 channels
+
+Both temporal inputs use the same module instance (weights shared); the two
+forward passes are both counted in FLOPs.
+"""
+
+import os
+
+import torch
+import torch.nn as nn
+import torchvision
+
+DEFAULT_WEIGHTS = "/share_datasets/yqwang/pretrained_weight/torchvision/mobilenet_v2-b0353104.pth"
+FEATURE_CHANNELS = (24, 32, 96, 1280)
+TAPS = ((0, 4), (4, 7), (7, 14), (14, 19))
+
+
+def _extract_state_dict(obj):
+    if isinstance(obj, dict) and "state_dict" in obj and isinstance(obj["state_dict"], dict):
+        obj = obj["state_dict"]
+    if not isinstance(obj, dict):
+        raise RuntimeError("unsupported checkpoint format for MobileNetV2 weights")
+    return obj
+
+
+class MobileNetV2Encoder(nn.Module):
+    def __init__(self, weights_path=DEFAULT_WEIGHTS, pretrained=True):
+        super().__init__()
+        backbone = torchvision.models.mobilenet_v2(weights=None)
+        self.features = backbone.features
+        self.out_channels = FEATURE_CHANNELS
+        self.load_report = {"path": str(weights_path), "loaded": 0, "total": 0, "missing": [], "unexpected": []}
+        if pretrained:
+            if not weights_path or not os.path.isfile(weights_path):
+                raise FileNotFoundError(f"MobileNetV2 weights not found: {weights_path}")
+            state = _extract_state_dict(torch.load(weights_path, map_location="cpu"))
+            # Accept both features-only keys ("0.0.weight") and full-model keys ("features.0.0.weight").
+            if any(k.startswith("features.") for k in state):
+                state = {k[len("features."):]: v for k, v in state.items() if k.startswith("features.")}
+            target = self.features.state_dict()
+            missing = [k for k in target if k not in state]
+            unexpected = [k for k in state if k not in target]
+            merged = dict(target)
+            merged.update({k: v for k, v in state.items() if k in target})
+            self.features.load_state_dict(merged)
+            self.load_report.update(
+                loaded=len(target) - len(missing), total=len(target), missing=missing, unexpected=unexpected
+            )
+            if len(missing) > 0:
+                raise RuntimeError(f"MobileNetV2 weights incomplete, missing keys: {missing[:5]}")
+
+    def forward(self, x):
+        feats = []
+        for start, end in TAPS:
+            x = self.features[start:end](x)
+            feats.append(x)
+        return feats
+
+======================================================================
+===== models/build.py =====
+======================================================================
+"""Shared model construction/loading so train.py and test.py interpret a checkpoint identically."""
+
+import torch
+
+from .backbones.mobilenetv2 import DEFAULT_WEIGHTS
+from .model import TIERBaseline, deploy_state_dict
+
+
+def model_config(args_dict):
+    """Extract architecture switches; old Run0 checkpoints lack them and get Run0 defaults."""
+    return {
+        "tfm_mode": args_dict.get("tfm_mode", "concat"),
+        "deep_supervision": bool(args_dict.get("deep_supervision", False)),
+        "joint_encode": bool(args_dict.get("joint_encode", False)),
+    }
+
+
+def build_model(args_dict, encoder_weights=DEFAULT_WEIGHTS, pretrained=True):
+    return TIERBaseline(encoder_weights=encoder_weights, pretrained=pretrained, **model_config(args_dict))
+
+
+def build_deploy_model(args_dict):
+    cfg = model_config(args_dict)
+    cfg["deep_supervision"] = False
+    return TIERBaseline(encoder_weights=None, pretrained=False, **cfg)
+
+
+def load_model(path, device="cuda"):
+    """Rebuild the exact architecture recorded in the checkpoint and strict-load weights."""
+    ckpt = torch.load(path, map_location="cpu")
+    state = ckpt["model"]
+    model = build_model(ckpt.get("args", {}), encoder_weights=None, pretrained=False)
+    model.load_state_dict(state, strict=True)
+    model.to(device)
+    return model, ckpt
+
+
+def load_deploy_model(path, device="cuda"):
+    """Deployment model: same architecture minus aux heads, weights filtered and strict-loaded."""
+    ckpt = torch.load(path, map_location="cpu")
+    state = deploy_state_dict(ckpt["model"])
+    model = build_deploy_model(ckpt.get("args", {}))
+    model.load_state_dict(state, strict=True)
+    model.to(device)
+    return model, ckpt
+
+======================================================================
+===== models/complexity.py =====
+======================================================================
+"""Parameter / FLOPs reporting. FLOPs counted with fvcore for two 256x256 inputs."""
+
+import torch
+
+from .model import TwoInputWrapper, count_parameters
+
+
+@torch.no_grad()
+def model_complexity(model, input_size=256, device="cuda", verbose=False, deploy_model=None):
+    """Report deploy/train parameter counts and deploy-model FLOPs.
+
+    Deep-supervision auxiliary heads are training-only; ``deploy_model`` (if given)
+    defines deployment parameters and FLOPs, while ``model`` gives train parameters.
+    """
+    was_training = model.training
+    model = model.to(device).eval()
+    train_params = count_parameters(model)
+    deploy = (deploy_model or model).to(device).eval()
+    deploy_params = count_parameters(deploy)
+    result = {
+        "params": int(deploy_params),
+        "params_m": deploy_params / 1e6,
+        "deploy_params": int(deploy_params),
+        "deploy_params_m": deploy_params / 1e6,
+        "train_params": int(train_params),
+        "train_params_m": train_params / 1e6,
+        "input_size": int(input_size),
+        "flops": None,
+        "flops_g": None,
+        "unsupported_ops": [],
+    }
+    try:
+        from fvcore.nn import FlopCountAnalysis
+
+        wrapper = TwoInputWrapper(deploy).eval()
+        x1 = torch.randn(1, 3, input_size, input_size, device=device)
+        x2 = torch.randn(1, 3, input_size, input_size, device=device)
+        fca = FlopCountAnalysis(wrapper, (x1, x2))
+        fca.unsupported_ops_warnings(verbose)
+        fca.uncalled_modules_warnings(verbose)
+        total = fca.total()
+        result["flops"] = int(total)
+        result["flops_g"] = total / 1e9
+        try:
+            result["unsupported_ops"] = sorted(fca.unsupported_operations())
+        except Exception:
+            pass
+    except Exception as exc:  # fvcore missing or unsupported op
+        result["flops_error"] = repr(exc)
+    model.train(was_training)
+    if deploy is not model:
+        deploy.eval()
+    return result
+
+======================================================================
+===== models/data/__init__.py =====
+======================================================================
+from .dataset import ChangeDetectionDataset, canonical_dataset, mask_to_binary
+
+__all__ = ["ChangeDetectionDataset", "canonical_dataset", "mask_to_binary"]
+
+======================================================================
+===== models/data/dataset.py =====
+======================================================================
+"""Binary change-detection dataset for the four benchmark datasets.
+
+The shared server (`/share_datasets/CD`) stores pre-cropped 256x256 patches:
+
+    <root>/<dataset>-256/A/<name>        # time 1
+    <root>/<dataset>-256/B/<name>        # time 2
+    <root>/<dataset>-256/label/<name>    # 0/255 mask
+    <root>/<dataset>-256/list/{train,val,test}.txt
+
+The loader also accepts the classic per-split layout
+
+    <root>/<dataset>/<split>/{T1,T2,GT}/<name>
+
+so the same code works if the raw official releases are used later.
+
+Masks may be 0/1 or 0/255 (CDD ships JPEG masks); binarisation keeps ``>0``
+for 0/1 masks and ``>=128`` otherwise.
+"""
+
+import os
+import random
+
+import numpy as np
+import torch
+from PIL import Image, ImageEnhance
+from torch.utils.data import Dataset
+
+MEAN = np.array([0.485, 0.456, 0.406], dtype=np.float32).reshape(1, 1, 3)
+STD = np.array([0.229, 0.224, 0.225], dtype=np.float32).reshape(1, 1, 3)
+IMG_EXTS = (".png", ".jpg", ".jpeg", ".tif", ".tiff", ".bmp")
+AUG_MODES = ("basic", "strong")
+
+#: Aliases accepted on the command line -> directory name under the data root.
+DATASET_ALIASES = {
+    "levir": "LEVIR-CD-256",
+    "levir-cd": "LEVIR-CD-256",
+    "levir-cd+": "LEVIR-CD-256",
+    "levir-cd-256": "LEVIR-CD-256",
+    "sysu": "SYSU-CD-256",
+    "sysu-cd": "SYSU-CD-256",
+    "sysu-cd-256": "SYSU-CD-256",
+    "whu": "WHU-CD-256",
+    "whu-cd": "WHU-CD-256",
+    "whu-cd-256": "WHU-CD-256",
+    "cdd": "CDD-CD-256",
+    "cdd-cd": "CDD-CD-256",
+    "cdd-cd-256": "CDD-CD-256",
+}
+
+
+def canonical_dataset(name):
+    """Return the on-disk dataset directory name for a CLI alias."""
+    key = name.strip().lower()
+    return DATASET_ALIASES.get(key, name.strip())
+
+
+def _read_rgb(path):
+    with Image.open(path) as im:
+        return np.asarray(im.convert("RGB"), dtype=np.uint8)
+
+
+def mask_to_binary(arr):
+    """Binarise a mask array with the same rule everywhere: 0/1 -> >0, else >=128."""
+    if arr.ndim == 3:
+        arr = arr[..., 0]
+    if arr.max(initial=0) <= 1:
+        return (arr > 0).astype(np.uint8)
+    return (arr >= 128).astype(np.uint8)
+
+
+def _read_mask(path):
+    with Image.open(path) as im:
+        arr = np.asarray(im)
+    return mask_to_binary(arr)
+
+
+def _read_list(path):
+    with open(path, "r", encoding="utf-8") as fh:
+        return [line.strip() for line in fh if line.strip()]
+
+
+def _normalize(img):
+    x = img.astype(np.float32) / 255.0
+    x = (x - MEAN) / STD
+    return np.transpose(x, (2, 0, 1))
+
+
+def _random_crop_pair(t1, t2, mask, size):
+    h, w = mask.shape
+    H, W = max(size, h), max(size, w)
+    if (H, W) != (h, w):
+        pt1 = np.zeros((H, W, 3), np.uint8)
+        pt2 = np.zeros((H, W, 3), np.uint8)
+        pm = np.zeros((H, W), np.uint8)
+        top = random.randint(0, H - h)
+        left = random.randint(0, W - w)
+        pt1[top:top + h, left:left + w] = t1
+        pt2[top:top + h, left:left + w] = t2
+        pm[top:top + h, left:left + w] = mask
+        t1, t2, mask = pt1, pt2, pm
+        h, w = H, W
+    top = random.randint(0, h - size)
+    left = random.randint(0, w - size)
+    t1 = t1[top:top + size, left:left + size]
+    t2 = t2[top:top + size, left:left + size]
+    mask = mask[top:top + size, left:left + size]
+    return t1, t2, mask
+
+
+def _augment(t1, t2, mask, size):
+    t1, t2, mask = _random_crop_pair(t1, t2, mask, size)
+    if random.random() < 0.5:
+        t1, t2, mask = np.fliplr(t1), np.fliplr(t2), np.fliplr(mask)
+    if random.random() < 0.5:
+        t1, t2, mask = np.flipud(t1), np.flipud(t2), np.flipud(mask)
+    k = random.randrange(4)
+    if k:
+        t1, t2, mask = np.rot90(t1, k).copy(), np.rot90(t2, k).copy(), np.rot90(mask, k).copy()
+    if random.random() < 0.5:
+        t1, t2 = t2, t1
+    return t1, t2, mask
+
+
+def _resize_rgb(img, size):
+    return np.asarray(Image.fromarray(img).resize((size, size), Image.BILINEAR), dtype=np.uint8)
+
+
+def _resize_mask(mask, size):
+    return np.asarray(Image.fromarray(mask).resize((size, size), Image.NEAREST), dtype=np.uint8)
+
+
+def _jitter(img, brightness, contrast, saturation):
+    """Fixed order: brightness -> contrast -> saturation."""
+    im = Image.fromarray(img)
+    im = ImageEnhance.Brightness(im).enhance(brightness)
+    im = ImageEnhance.Contrast(im).enhance(contrast)
+    im = ImageEnhance.Color(im).enhance(saturation)
+    return np.asarray(im, dtype=np.uint8)
+
+
+def _strong_augment(t1, t2, mask, size):
+    """Run1 A1: synchronised scale + photometric jitter + weak independent jitter.
+
+    Geometry is identical for T1/T2/GT; photometric operations touch RGB only.
+    Padded GT is 255 (ignore), never a fake background.
+    """
+    if random.random() < 0.5:
+        scale = random.uniform(0.75, 1.25)
+        new_size = max(1, int(round(size * scale)))
+        if abs(new_size - size) > 0:
+            t1 = _resize_rgb(t1, new_size)
+            t2 = _resize_rgb(t2, new_size)
+            mask = _resize_mask(mask, new_size)
+            if new_size >= size:
+                top = random.randint(0, new_size - size)
+                left = random.randint(0, new_size - size)
+                t1 = t1[top:top + size, left:left + size]
+                t2 = t2[top:top + size, left:left + size]
+                mask = mask[top:top + size, left:left + size]
+            else:
+                pad = size - new_size
+                top, left = random.randint(0, pad), random.randint(0, pad)
+                pads = ((top, pad - top), (left, pad - left))
+                t1 = np.pad(t1, pads + ((0, 0),), mode="reflect")
+                t2 = np.pad(t2, pads + ((0, 0),), mode="reflect")
+                mask = np.pad(mask, pads, mode="constant", constant_values=255)
+
+    if random.random() < 0.5:
+        b = random.uniform(0.85, 1.15)
+        c = random.uniform(0.85, 1.15)
+        s = random.uniform(0.90, 1.10)
+        t1 = _jitter(t1, b, c, s)
+        t2 = _jitter(t2, b, c, s)
+
+    if random.random() < 0.3:
+        t1 = _jitter(t1, random.uniform(0.90, 1.10), random.uniform(0.90, 1.10), 1.0)
+        t2 = _jitter(t2, random.uniform(0.90, 1.10), random.uniform(0.90, 1.10), 1.0)
+
+    return np.ascontiguousarray(t1), np.ascontiguousarray(t2), np.ascontiguousarray(mask)
+
+
+class ChangeDetectionDataset(Dataset):
+    """Samples are ``(t1, t2, mask, name)`` with images as float CHW tensors."""
+
+    def __init__(self, root, dataset, split="train", crop_size=256, train=False, limit=None, aug="basic"):
+        if aug not in AUG_MODES:
+            raise ValueError(f"unknown augmentation mode: {aug}")
+        self.dataset_dir = canonical_dataset(dataset)
+        self.root_dir = os.path.join(root, self.dataset_dir)
+        if not os.path.isdir(self.root_dir):
+            raise FileNotFoundError(f"dataset directory not found: {self.root_dir}")
+
+        list_dir = os.path.join(self.root_dir, "list")
+        if os.path.isdir(list_dir) and os.path.isdir(os.path.join(self.root_dir, "A")):
+            self.layout = "patches"
+            self.split_dir = self.root_dir
+            self.records = self._patch_records(list_dir, split)
+        else:
+            self.layout = "splits"
+            self.split_dir = os.path.join(self.root_dir, split)
+            self.records = self._split_records(self.split_dir)
+
+        if limit is not None and limit > 0:
+            self.records = self.records[:limit]
+        if not self.records:
+            raise RuntimeError(f"no samples found for {self.dataset_dir}/{split}")
+
+        self.split = split
+        self.crop_size = crop_size
+        self.train = train
+        self.aug = aug
+
+    def _patch_records(self, list_dir, split):
+        list_path = os.path.join(list_dir, f"{split}.txt")
+        if not os.path.isfile(list_path):
+            raise FileNotFoundError(f"split list not found: {list_path}")
+        records = []
+        for name in _read_list(list_path):
+            a = os.path.join(self.root_dir, "A", name)
+            b = os.path.join(self.root_dir, "B", name)
+            m = os.path.join(self.root_dir, "label", name)
+            if not (os.path.isfile(a) and os.path.isfile(b) and os.path.isfile(m)):
+                raise FileNotFoundError(f"missing patch for {name}: {a} / {b} / {m}")
+            records.append((a, b, m, name))
+        return records
+
+    def _split_records(self, split_dir):
+        gt_dir = os.path.join(split_dir, "GT")
+        if not os.path.isdir(gt_dir):
+            raise FileNotFoundError(f"split directory not found: {split_dir}")
+        records = []
+        for name in sorted(os.listdir(gt_dir)):
+            if name.lower().endswith(IMG_EXTS):
+                records.append((
+                    os.path.join(split_dir, "T1", name),
+                    os.path.join(split_dir, "T2", name),
+                    os.path.join(gt_dir, name),
+                    name,
+                ))
+        return records
+
+    @property
+    def names(self):
+        return [r[3] for r in self.records]
+
+    def __len__(self):
+        return len(self.records)
+
+    def __getitem__(self, index):
+        a, b, m, name = self.records[index]
+        t1 = _read_rgb(a)
+        t2 = _read_rgb(b)
+        mask = _read_mask(m)
+        if self.train:
+            t1, t2, mask = _augment(t1, t2, mask, self.crop_size)
+            if self.aug == "strong":
+                t1, t2, mask = _strong_augment(t1, t2, mask, self.crop_size)
+        return (
+            torch.from_numpy(np.ascontiguousarray(_normalize(t1))),
+            torch.from_numpy(np.ascontiguousarray(_normalize(t2))),
+            torch.from_numpy(np.ascontiguousarray(mask.astype(np.int64))),
+            name,
+        )
+
+======================================================================
+===== models/engine.py =====
+======================================================================
+"""Training / evaluation utilities (DDP, BF16, CE + Lovasz, cosine schedule)."""
+
+import glob
+import math
+import os
+import random
+
+import numpy as np
+import torch
+import torch.distributed as dist
+import torch.nn.functional as F
+from torch.utils.data import DataLoader, DistributedSampler, Subset
+
+from .data import ChangeDetectionDataset
+from .losses import binary_lovasz_loss, binary_lovasz_softmax_loss, native_aux_ce
+from .metrics import ConfusionMatrix
+from .model import unwrap_inference
+
+
+def seed_everything(seed):
+    random.seed(seed)
+    np.random.seed(seed)
+    torch.manual_seed(seed)
+    torch.cuda.manual_seed_all(seed)
+
+
+def worker_init_fn(worker_id):
+    seed = torch.initial_seed() % 2 ** 32
+    np.random.seed(seed)
+    random.seed(seed)
+
+
+def is_distributed():
+    return dist.is_available() and dist.is_initialized()
+
+
+def get_rank():
+    return dist.get_rank() if is_distributed() else 0
+
+
+def get_world_size():
+    return dist.get_world_size() if is_distributed() else 1
+
+
+def is_main_process():
+    return get_rank() == 0
+
+
+def unwrap(model):
+    return model.module if hasattr(model, "module") else model
+
+
+def build_optimizer(model, lr_backbone, lr_head, weight_decay):
+    backbone_params, head_params = [], []
+    for name, param in model.named_parameters():
+        if not param.requires_grad:
+            continue
+        if name.startswith("encoder."):
+            backbone_params.append(param)
+        else:
+            head_params.append(param)
+    groups = [
+        {"params": backbone_params, "lr": lr_backbone, "base_lr": lr_backbone, "name": "backbone"},
+        {"params": head_params, "lr": lr_head, "base_lr": lr_head, "name": "head"},
+    ]
+    return torch.optim.AdamW(groups, weight_decay=weight_decay)
+
+
+def lr_at(step, total_steps, warmup_steps, base_lr, min_lr):
+    if warmup_steps > 0 and step < warmup_steps:
+        return min_lr + (base_lr - min_lr) * step / warmup_steps
+    progress = (step - warmup_steps) / max(1, total_steps - warmup_steps)
+    progress = min(max(progress, 0.0), 1.0)
+    return min_lr + (base_lr - min_lr) * 0.5 * (1.0 + math.cos(math.pi * progress))
+
+
+def set_lrs(optimizer, step, total_steps, warmup_steps, min_lr):
+    lrs = {}
+    for group in optimizer.param_groups:
+        lr = lr_at(step, total_steps, warmup_steps, group["base_lr"], min_lr)
+        group["lr"] = lr
+        lrs[group.get("name", "group")] = lr
+    return lrs
+
+
+def build_loaders(args, world_size):
+    train_set = ChangeDetectionDataset(
+        args.data_root,
+        args.dataset,
+        "train",
+        crop_size=args.crop_size,
+        train=True,
+        limit=args.limit_train,
+        aug=args.aug,
+    )
+    eval_split = "val" if args.protocol == "strict" else "test"
+    eval_set = ChangeDetectionDataset(
+        args.data_root,
+        args.dataset,
+        eval_split,
+        crop_size=args.crop_size,
+        train=False,
+        limit=args.limit_test,
+    )
+    if world_size > 1:
+        train_sampler = DistributedSampler(train_set, num_replicas=world_size, shuffle=True, drop_last=True)
+    else:
+        train_sampler = None
+    per_gpu = max(1, args.batch_size // world_size)
+    train_loader = DataLoader(
+        train_set,
+        batch_size=per_gpu,
+        sampler=train_sampler,
+        shuffle=train_sampler is None,
+        num_workers=args.workers,
+        pin_memory=True,
+        drop_last=True,
+        worker_init_fn=worker_init_fn,
+        persistent_workers=args.workers > 0,
+    )
+    return train_set, eval_set, train_loader, train_sampler, eval_split
+
+
+@torch.no_grad()
+def evaluate(model, dataset, device, batch_size=1, num_workers=4, amp=True, thresholds=None):
+    """Exact evaluation over every sample exactly once, independent of batch padding.
+
+    ``thresholds=None`` uses argmax (the official 0.50 operating point). A list of
+    thresholds accumulates one global confusion matrix per threshold in a single pass.
+    """
+    raw = unwrap(model)
+    was_training = raw.training
+    raw.eval()
+    world, rank = get_world_size(), get_rank()
+
+    if world > 1:
+        for buf in raw.buffers():
+            dist.broadcast(buf.data, src=0)
+
+    indices = list(range(rank, len(dataset), world))
+    loader = DataLoader(
+        Subset(dataset, indices),
+        batch_size=batch_size,
+        shuffle=False,
+        num_workers=num_workers,
+        pin_memory=True,
+        drop_last=False,
+    )
+    keys = [0.5] if thresholds is None else list(thresholds)
+    cms = {k: ConfusionMatrix(num_classes=2, device=device) for k in keys}
+    total = 0
+    for t1, t2, mask, _ in loader:
+        t1 = t1.to(device, non_blocking=True)
+        t2 = t2.to(device, non_blocking=True)
+        mask = mask.to(device, non_blocking=True)
+        with torch.autocast(device_type="cuda", dtype=torch.bfloat16, enabled=amp):
+            logits = unwrap_inference(raw(t1, t2))
+        logits = logits.float()
+        if thresholds is None:
+            cms[0.5].update(logits.argmax(dim=1), mask)
+        else:
+            prob = logits.softmax(dim=1)[:, 1]
+            for th in keys:
+                cms[th].update((prob > th).long(), mask)
+        total += mask.shape[0]
+
+    total_t = torch.tensor([total], dtype=torch.int64, device=device)
+    if world > 1:
+        dist.all_reduce(total_t, op=dist.ReduceOp.SUM)
+    for cm in cms.values():
+        cm.all_reduce()
+    if int(total_t.item()) != len(dataset):
+        raise RuntimeError(f"evaluation covered {int(total_t.item())} samples, expected {len(dataset)}")
+
+    def pack(cm):
+        m = cm.compute()
+        pixels = int(cm.mat.sum().item())
+        m["num_images"] = int(total_t.item())
+        m["total_pixels"] = pixels
+        m["pred_fg_ratio"] = (m["tp"] + m["fp"]) / max(pixels, 1)
+        m["gt_fg_ratio"] = (m["tp"] + m["fn"]) / max(pixels, 1)
+        return m
+
+    raw.train(was_training)
+    if thresholds is None:
+        return pack(cms[0.5])
+    return {float(k): pack(cm) for k, cm in cms.items()}
+
+
+def cutmix_batch(t1, t2, mask, prob):
+    """Paired CutMix: the same donor image/region is pasted into T1, T2 and GT."""
+    if prob <= 0 or random.random() >= prob:
+        return t1, t2, mask
+    b, _, h, w = t1.shape
+    if b < 2:
+        return t1, t2, mask
+    perm = torch.randperm(b, device=t1.device)
+    lam = float(np.random.beta(1.0, 1.0))
+    ratio = math.sqrt(max(0.0, 1.0 - lam))
+    cut_w, cut_h = int(w * ratio), int(h * ratio)
+    if cut_w < 1 or cut_h < 1:
+        return t1, t2, mask
+    cx, cy = random.randint(0, w - 1), random.randint(0, h - 1)
+    x0, y0 = max(cx - cut_w // 2, 0), max(cy - cut_h // 2, 0)
+    x1, y1 = min(x0 + cut_w, w), min(y0 + cut_h, h)
+    src1, src2, srcm = t1[perm].clone(), t2[perm].clone(), mask[perm].clone()
+    t1[:, :, y0:y1, x0:x1] = src1[:, :, y0:y1, x0:x1]
+    t2[:, :, y0:y1, x0:x1] = src2[:, :, y0:y1, x0:x1]
+    mask[:, y0:y1, x0:x1] = srcm[:, y0:y1, x0:x1]
+    return t1, t2, mask
+
+
+def train_one_epoch(model, loader, optimizer, device, epoch, steps_per_epoch, total_steps, args, print_fn=None):
+    model.train()
+    amp = not args.no_amp
+    sums = {"loss": 0.0, "ce": 0.0, "lovasz": 0.0, "main": 0.0, "aux2": 0.0, "aux3": 0.0}
+    n = 0
+    for step, (t1, t2, mask, _) in enumerate(loader):
+        global_step = epoch * steps_per_epoch + step
+        lrs = set_lrs(optimizer, global_step, total_steps, args.warmup_steps, args.min_lr)
+        t1 = t1.to(device, non_blocking=True)
+        t2 = t2.to(device, non_blocking=True)
+        mask = mask.to(device, non_blocking=True)
+        if getattr(args, "cutmix_prob", 0.0) > 0:
+            t1, t2, mask = cutmix_batch(t1, t2, mask, args.cutmix_prob)
+
+        optimizer.zero_grad(set_to_none=True)
+        with torch.autocast(device_type="cuda", dtype=torch.bfloat16, enabled=amp):
+            out = model(t1, t2)
+        if isinstance(out, (tuple, list)):
+            logits, aux = out[0], out[1]
+        else:
+            logits, aux = out, None
+        logits = logits.float()
+        ce = F.cross_entropy(logits, mask, ignore_index=255)
+        if args.loss_type == "softmax":
+            lov = binary_lovasz_softmax_loss(logits, mask, ignore=255)
+        else:
+            lov = binary_lovasz_loss(logits, mask, ignore=255)
+        main_loss = ce + args.lovasz_weight * lov
+        loss = main_loss
+        aux2 = aux3 = logits.sum() * 0.0
+        if aux is not None:
+            aux2 = native_aux_ce(aux[0], mask)
+            aux3 = native_aux_ce(aux[1], mask)
+            loss = main_loss + 0.4 * aux2 + 0.2 * aux3
+
+        loss.backward()
+        if args.clip_grad > 0:
+            torch.nn.utils.clip_grad_norm_(model.parameters(), args.clip_grad)
+        optimizer.step()
+
+        sums["loss"] += loss.item()
+        sums["ce"] += ce.item()
+        sums["lovasz"] += lov.item()
+        sums["main"] += main_loss.item()
+        sums["aux2"] += float(aux2.detach())
+        sums["aux3"] += float(aux3.detach())
+        n += 1
+        if print_fn and is_main_process() and (step + 1) % args.print_freq == 0:
+            print_fn(
+                f"[epoch {epoch}][step {step + 1}/{steps_per_epoch}] "
+                f"loss={loss.item():.4f} ce={ce.item():.4f} lovasz={lov.item():.4f} "
+                + (f"aux2={float(aux2):.4f} aux3={float(aux3):.4f} " if aux is not None else "")
+                + f"lr_bb={lrs.get('backbone', 0):.2e} lr_head={lrs.get('head', 0):.2e}",
+                flush=True,
+            )
+    return {k: v / max(n, 1) for k, v in sums.items()}
+
+
+def save_checkpoint(path, model, optimizer, epoch, best_f1, args, metrics=None):
+    state = {
+        "model": unwrap(model).state_dict(),
+        "optimizer": optimizer.state_dict(),
+        "epoch": epoch,
+        "best_f1": best_f1,
+        "args": vars(args),
+        "metrics": metrics or {},
+    }
+    torch.save(state, path)
+
+
+def load_checkpoint(path, model, optimizer=None, device="cuda", strict=True):
+    ckpt = torch.load(path, map_location=device)
+    unwrap(model).load_state_dict(ckpt["model"], strict=strict)
+    if optimizer is not None and "optimizer" in ckpt:
+        optimizer.load_state_dict(ckpt["optimizer"])
+    return ckpt
+
+
+def remove_old_best(ckpt_dir, keep_path):
+    for path in glob.glob(os.path.join(ckpt_dir, "*_best_F1=*.pth")):
+        if os.path.abspath(path) != os.path.abspath(keep_path):
+            os.remove(path)
+
+======================================================================
+===== models/losses/__init__.py =====
+======================================================================
+from .aux_ce import native_aux_ce
+from .lovasz import (
+    binary_lovasz_loss,
+    binary_lovasz_softmax_loss,
+    lovasz_hinge,
+    lovasz_softmax_flat,
+)
+
+__all__ = [
+    "binary_lovasz_loss",
+    "binary_lovasz_softmax_loss",
+    "lovasz_hinge",
+    "lovasz_softmax_flat",
+    "native_aux_ce",
+]
+
+======================================================================
+===== models/losses/aux_ce.py =====
+======================================================================
+"""Native-scale auxiliary supervision for deep-supervision training (D1)."""
+
+import torch
+import torch.nn.functional as F
+
+
+def native_aux_ce(logits, mask):
+    """Soft CE at a low-resolution head.
+
+    logits: (B, 2, h, w); mask: (B, H, W) with 0/1/255. GT foreground and valid
+    fractions are area-averaged to the head resolution, so small objects are not
+    erased by nearest-neighbour downsampling.
+    """
+    size = logits.shape[-2:]
+    valid = (mask != 255).float().unsqueeze(1)
+    fg = (mask == 1).float().unsqueeze(1)
+    w = F.adaptive_avg_pool2d(valid, size)
+    q = F.adaptive_avg_pool2d(fg, size) / w.clamp_min(1e-6)
+    logp = F.log_softmax(logits.float(), dim=1)
+    ce = -(q[:, 0] * logp[:, 1] + (1 - q[:, 0]) * logp[:, 0])
+    return (ce * w[:, 0]).sum() / w.sum().clamp_min(1e-6)
+
+======================================================================
+===== models/losses/lovasz.py =====
+======================================================================
+"""Binary Lovasz hinge loss (Berman 2018, MIT), equivalent to 2-class lovasz_softmax.
+
+HAM-CD trains with ``CE + 2 * lovasz_softmax(softmax(logits), labels)``; for the
+binary case the hinge form on ``logit_fg - logit_bg`` is used here for numerical
+stability. Both are the Lovasz extension of IoU.
+"""
+
+import torch
+import torch.nn.functional as F
+
+
+def lovasz_grad(gt_sorted):
+    p = len(gt_sorted)
+    gts = gt_sorted.sum()
+    intersection = gts - gt_sorted.float().cumsum(0)
+    union = gts + (1 - gt_sorted).float().cumsum(0)
+    jaccard = 1.0 - intersection / union
+    if p > 1:
+        jaccard[1:p] = jaccard[1:p] - jaccard[0:-1]
+    return jaccard
+
+
+def lovasz_hinge_flat(logits, labels):
+    if len(labels) == 0:
+        return logits.sum() * 0.0
+    signs = 2.0 * labels.float() - 1.0
+    errors = 1.0 - logits * signs
+    errors_sorted, perm = torch.sort(errors, dim=0, descending=True)
+    gt_sorted = labels[perm]
+    grad = lovasz_grad(gt_sorted)
+    return torch.dot(F.relu(errors_sorted), grad)
+
+
+def lovasz_hinge(logits, labels, per_image=True, ignore=255):
+    """logits/labels: (B, H, W) and (B, H, W)."""
+    if per_image:
+        losses = []
+        for logit, label in zip(logits, labels):
+            if ignore is not None:
+                mask = label != ignore
+                logit, label = logit[mask], label[mask]
+            losses.append(lovasz_hinge_flat(logit, label))
+        if not losses:
+            return logits.sum() * 0.0
+        return torch.stack(losses).mean()
+    if ignore is not None:
+        mask = labels != ignore
+        logits, labels = logits[mask], labels[mask]
+    return lovasz_hinge_flat(logits, labels)
+
+
+def binary_lovasz_loss(logits, labels, ignore=255):
+    """logits: (B, 2, H, W), labels: (B, H, W) with 0/1/ignore."""
+    margin = logits[:, 1] - logits[:, 0]
+    return lovasz_hinge(margin, labels, per_image=True, ignore=ignore)
+
+
+def lovasz_softmax_flat(probas, labels, classes="present"):
+    """Lovász-Softmax over flattened probabilities (Berman 2018), matching HAM-CD.
+
+    probas: (N, C) after softmax; labels: (N,) integers.
+    """
+    if probas.numel() == 0:
+        return probas.sum() * 0.0
+    c = probas.size(1)
+    losses = []
+    class_to_sum = list(range(c)) if classes in ["all", "present"] else classes
+    for cls in class_to_sum:
+        fg = (labels == cls).float()
+        if classes == "present" and not fg.any():
+            continue
+        errors = (fg - probas[:, cls]).abs()
+        errors_sorted, perm = torch.sort(errors, dim=0, descending=True)
+        losses.append(torch.dot(errors_sorted, lovasz_grad(fg[perm])))
+    if not losses:
+        return probas.sum() * 0.0
+    return torch.stack(losses).mean()
+
+
+def binary_lovasz_softmax_loss(logits, labels, ignore=255):
+    """HAM-CD style ``lovasz_softmax(softmax(logits), labels, ignore=255)`` for 2 classes.
+
+    logits: (B, 2, H, W); labels: (B, H, W) with 0/1/ignore. Aggregation is per
+    local mini-batch (``per_image=False``), as in HAM-CD.
+    """
+    prob = logits.float().softmax(dim=1).permute(0, 2, 3, 1).reshape(-1, 2)
+    y = labels.reshape(-1)
+    valid = y != ignore
+    prob, y = prob[valid], y[valid]
+    if y.numel() == 0:
+        return logits.sum() * 0.0
+    return lovasz_softmax_flat(prob, y, classes="present")
+
+======================================================================
+===== models/metrics.py =====
+======================================================================
+"""Dataset-level binary metrics from a global confusion matrix (TP/FP/TN/FN)."""
+
+import torch
+import torch.distributed as dist
+
+
+class ConfusionMatrix:
+    def __init__(self, num_classes=2, device="cpu"):
+        self.num_classes = num_classes
+        self.device = device
+        self.mat = torch.zeros(num_classes, num_classes, dtype=torch.int64, device=device)
+
+    def reset(self):
+        self.mat.zero_()
+
+    @torch.no_grad()
+    def update(self, pred, target):
+        valid = (target >= 0) & (target < self.num_classes)
+        idx = self.num_classes * target[valid].long() + pred[valid].long()
+        counts = torch.bincount(idx, minlength=self.num_classes ** 2)
+        self.mat += counts.reshape(self.num_classes, self.num_classes)
+
+    def all_reduce(self):
+        if dist.is_available() and dist.is_initialized():
+            dist.all_reduce(self.mat, op=dist.ReduceOp.SUM)
+
+    @torch.no_grad()
+    def compute(self):
+        mat = self.mat.to("cpu")
+        tp = mat[1, 1].item()
+        fp = mat[0, 1].item()
+        fn = mat[1, 0].item()
+        tn = mat[0, 0].item()
+        total = tp + fp + fn + tn
+        eps = 1e-12
+        precision = tp / (tp + fp + eps)
+        recall = tp / (tp + fn + eps)
+        f1 = 2 * precision * recall / (precision + recall + eps)
+        oa = (tp + tn) / (total + eps)
+        iou = tp / (tp + fp + fn + eps)
+        row = mat.sum(dim=1).double()
+        col = mat.sum(dim=0).double()
+        expected = (row * col).sum().item() / (total * total + eps)
+        kappa = (oa - expected) / (1.0 - expected + eps)
+        return {
+            "recall": recall,
+            "precision": precision,
+            "oa": oa,
+            "f1": f1,
+            "iou": iou,
+            "kappa": kappa,
+            "tp": tp,
+            "fp": fp,
+            "fn": fn,
+            "tn": tn,
+        }
+
+======================================================================
+===== models/model.py =====
+======================================================================
+"""TIER-CD baseline: shared MobileNetV2 encoder + four-level TFM decoder.
+
+Architecture (256x256 input):
+    T1, T2 -> shared MobileNetV2 -> 64/32/16/8 feature maps
+    TFM_i: concat or [|F1-F2|, (F1+F2)/2] -> 1x1 Conv-BN-ReLU
+    Decoder: top-down bilinear upsample + concat + DW 3x3 + PW 1x1
+    Head: 1x1 Conv (2 classes) -> bilinear upsample to input size
+
+Run1 switches (defaults reproduce Run0 exactly):
+    tfm_mode='concat' | 'diff_mean'
+    joint_encode=False | True   (T1/T2 stacked in one encoder pass)
+    deep_supervision=False | True (d2/d3 auxiliary heads, training only)
+"""
+
+import torch
+import torch.nn as nn
+import torch.nn.functional as F
+
+from .backbones import MobileNetV2Encoder
+from .backbones.mobilenetv2 import DEFAULT_WEIGHTS
+
+DEFAULT_CHANNELS = (64, 96, 160, 256)
+TFM_MODES = ("concat", "diff_mean")
+AUX_PREFIXES = ("aux2.", "aux3.")
+
+
+class TFM(nn.Module):
+    """Temporal Feature Modulation: 1x1 conv over temporal features."""
+
+    def __init__(self, channels, mode="concat"):
+        super().__init__()
+        if mode not in TFM_MODES:
+            raise ValueError(f"unknown tfm mode: {mode}")
+        self.mode = mode
+        self.conv = nn.Conv2d(2 * channels, channels, 1, bias=False)
+        self.bn = nn.BatchNorm2d(channels)
+        self.act = nn.ReLU(inplace=True)
+
+    def forward(self, f1, f2):
+        if self.mode == "diff_mean":
+            x = torch.cat([(f1 - f2).abs(), (f1 + f2) * 0.5], dim=1)
+        else:
+            x = torch.cat([f1, f2], dim=1)
+        return self.act(self.bn(self.conv(x)))
+
+
+class FusionBlock(nn.Module):
+    """Upsample high-level feature, concat low-level feature, DW3x3 + PW1x1."""
+
+    def __init__(self, channels_high, channels_low):
+        super().__init__()
+        merged = channels_high + channels_low
+        self.dw = nn.Conv2d(merged, merged, 3, padding=1, groups=merged, bias=False)
+        self.bn_dw = nn.BatchNorm2d(merged)
+        self.pw = nn.Conv2d(merged, channels_low, 1, bias=False)
+        self.bn_pw = nn.BatchNorm2d(channels_low)
+        self.act = nn.ReLU(inplace=True)
+
+    def forward(self, high, low):
+        high = F.interpolate(high, size=low.shape[-2:], mode="bilinear", align_corners=False)
+        x = torch.cat([high, low], dim=1)
+        x = self.act(self.bn_dw(self.dw(x)))
+        x = self.act(self.bn_pw(self.pw(x)))
+        return x
+
+
+class TIERBaseline(nn.Module):
+    def __init__(
+        self,
+        encoder_weights=DEFAULT_WEIGHTS,
+        channels=DEFAULT_CHANNELS,
+        num_classes=2,
+        pretrained=True,
+        tfm_mode="concat",
+        deep_supervision=False,
+        joint_encode=False,
+    ):
+        super().__init__()
+        self.encoder = MobileNetV2Encoder(weights_path=encoder_weights, pretrained=pretrained)
+        in_channels = self.encoder.out_channels
+        assert len(in_channels) == len(channels) == 4
+
+        self.tfm_mode = tfm_mode
+        self.deep_supervision = deep_supervision
+        self.joint_encode = joint_encode
+        self.num_classes = num_classes
+
+        self.proj = nn.ModuleList(
+            [
+                nn.Sequential(
+                    nn.Conv2d(cin, cout, 1, bias=False),
+                    nn.BatchNorm2d(cout),
+                    nn.ReLU(inplace=True),
+                )
+                for cin, cout in zip(in_channels, channels)
+            ]
+        )
+        self.tfm = nn.ModuleList([TFM(c, mode=tfm_mode) for c in channels])
+        self.dec3 = FusionBlock(channels[3], channels[2])
+        self.dec2 = FusionBlock(channels[2], channels[1])
+        self.dec1 = FusionBlock(channels[1], channels[0])
+        self.head = nn.Conv2d(channels[0], num_classes, 1)
+        if deep_supervision:
+            # Native-scale auxiliary heads: d2 32x32 (96ch), d3 16x16 (160ch).
+            self.aux2 = nn.Conv2d(channels[1], num_classes, 1)
+            self.aux3 = nn.Conv2d(channels[2], num_classes, 1)
+
+    def encode(self, t1, t2):
+        if self.joint_encode:
+            b = t1.shape[0]
+            feats = self.encoder(torch.cat([t1, t2], dim=0))
+            return [f[:b] for f in feats], [f[b:] for f in feats]
+        return self.encoder(t1), self.encoder(t2)
+
+    def forward(self, t1, t2):
+        f1, f2 = self.encode(t1, t2)
+        p1 = [proj(f) for proj, f in zip(self.proj, f1)]
+        p2 = [proj(f) for proj, f in zip(self.proj, f2)]
+        feats = [tfm(a, b) for tfm, a, b in zip(self.tfm, p1, p2)]
+
+        d4 = feats[3]
+        d3 = self.dec3(d4, feats[2])
+        d2 = self.dec2(d3, feats[1])
+        d1 = self.dec1(d2, feats[0])
+        logits = self.head(d1)
+        main = F.interpolate(logits, size=t1.shape[-2:], mode="bilinear", align_corners=False)
+        if self.training and self.deep_supervision:
+            return main, (self.aux2(d2), self.aux3(d3))
+        return main
+
+
+def unwrap_inference(output):
+    """Model may return (main, aux) in training; inference always uses main."""
+    if isinstance(output, (tuple, list)):
+        return output[0]
+    return output
+
+
+def deploy_state_dict(state_dict):
+    """Remove training-only auxiliary heads for deployment/FLOPs counting."""
+    return {k: v for k, v in state_dict.items() if not k.startswith(AUX_PREFIXES)}
+
+
+def count_parameters(model):
+    return sum(p.numel() for p in model.parameters())
+
+
+class TwoInputWrapper(nn.Module):
+    """Wrapper for fvcore FLOPs counting of the two-input model."""
+
+    def __init__(self, model):
+        super().__init__()
+        self.model = model
+
+    def forward(self, t1, t2):
+        return unwrap_inference(self.model(t1, t2))
+
+======================================================================
+===== models/test.py =====
+======================================================================
+"""Evaluate a checkpoint and report the six metrics, confusion counts and complexity.
+
+Examples:
+    # final test once a strict run is frozen
+    torchrun --nproc_per_node=2 --master_port=29561 models/test.py \
+        --dataset SYSU --run Run1_R0_sysu_seed42_strict --split test
+
+    # threshold diagnostic on validation (best/last Run0 checkpoint)
+    python models/test.py --dataset SYSU --checkpoint /path/best.pth \
+        --split val --threshold-sweep --output /path/diag/best_val.json
+"""
+
+import argparse
+import glob
+import json
+import os
+import sys
+
+import torch
+import torch.distributed as dist
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+from models.build import load_deploy_model, load_model  # noqa: E402
+from models.complexity import model_complexity  # noqa: E402
+from models.data import ChangeDetectionDataset, canonical_dataset  # noqa: E402
+from models.engine import evaluate, get_rank, get_world_size, is_main_process  # noqa: E402
+
+METRIC_KEYS = ("recall", "precision", "oa", "f1", "iou", "kappa", "tp", "fp", "tn", "fn",
+               "pred_fg_ratio", "gt_fg_ratio")
+
+
+def parse_args():
+    p = argparse.ArgumentParser("TIER-CD test")
+    p.add_argument("--dataset", required=True)
+    p.add_argument("--data-root", default="/share_datasets/CD")
+    p.add_argument("--checkpoint", default=None, help="path to .pth, or a run/checkpoint directory")
+    p.add_argument("--ckpt-root", default="/share_datasets/yqwang/checkpoints/TIER-CD")
+    p.add_argument("--version", default="v0_baseline")
+    p.add_argument("--run", default=None)
+    p.add_argument("--output", default=None, help="json output path or directory")
+    p.add_argument("--split", choices=("train", "val", "test"), default="test")
+    p.add_argument("--workers", type=int, default=4)
+    p.add_argument("--limit", type=int, default=0)
+    p.add_argument("--eval-batch-size", type=int, default=8)
+    p.add_argument("--no-amp", action="store_true")
+    p.add_argument("--crop-size", type=int, default=256)
+    p.add_argument("--threshold-sweep", action="store_true")
+    p.add_argument("--verify-deploy", action="store_true")
+    p.add_argument(
+        "--allow-last",
+        action="store_true",
+        help="debug only: allow falling back to last.pth when a directory has no best; "
+        "formal tests must name the frozen best checkpoint explicitly",
+    )
+    return p.parse_args()
+
+
+def resolve_checkpoint(args):
+    path = args.checkpoint
+    if path is None:
+        if not args.run:
+            raise SystemExit("--checkpoint or --run is required")
+        path = os.path.join(args.ckpt_root, args.version, args.run, args.dataset)
+    if os.path.isdir(path):
+        summary_path = os.path.join(path, "summary.json")
+        if os.path.isfile(summary_path):
+            with open(summary_path, encoding="utf-8") as f:
+                frozen = json.load(f).get("best_checkpoint")
+            if frozen:
+                if not os.path.isfile(frozen):
+                    raise FileNotFoundError(
+                        f"summary.json points to a missing best checkpoint: {frozen}"
+                    )
+                return frozen
+        best = sorted(glob.glob(os.path.join(path, "*_best_F1=*.pth")))
+        if best:
+            return best[-1]
+        last = os.path.join(path, "last.pth")
+        if os.path.exists(last) and args.allow_last:
+            return last
+        raise FileNotFoundError(
+            f"no best checkpoint under {path}; formal test must use the frozen best "
+            f"(pass an explicit --checkpoint or fix summary.json). "
+            f"--allow-last is debug-only."
+        )
+    if not os.path.isfile(path):
+        raise FileNotFoundError(path)
+    return path
+
+
+def main():
+    args = parse_args()
+    args.dataset = canonical_dataset(args.dataset)
+    if args.threshold_sweep and args.split != "val":
+        raise SystemExit("--threshold-sweep is only allowed with --split val")
+
+    distributed = "RANK" in os.environ and int(os.environ.get("WORLD_SIZE", "1")) > 1
+    if distributed:
+        dist.init_process_group(backend="nccl")
+        local_rank = int(os.environ["LOCAL_RANK"])
+        torch.cuda.set_device(local_rank)
+        world = dist.get_world_size()
+    else:
+        local_rank, world = 0, 1
+    device = torch.device("cuda", local_rank)
+
+    ckpt_path = resolve_checkpoint(args)
+    model, ckpt = load_model(ckpt_path, device=device)
+    deploy, _ = load_deploy_model(ckpt_path, device=device)
+    complexity = model_complexity(model, input_size=args.crop_size, device=device, deploy_model=deploy)
+
+    deploy_verify = None
+    if args.verify_deploy and is_main_process():
+        tolerance = 1e-6
+        was = model.training
+        model.eval()
+        deploy.eval()
+        with torch.no_grad():
+            x1 = torch.randn(1, 3, args.crop_size, args.crop_size, device=device)
+            x2 = torch.randn(1, 3, args.crop_size, args.crop_size, device=device)
+            a = model(x1, x2)
+            b = deploy(x1, x2)
+            max_abs_diff = float((a.float() - b.float()).abs().max())
+        model.train(was)
+        passed = max_abs_diff <= tolerance
+        deploy_verify = {
+            "max_abs_diff": max_abs_diff,
+            "tolerance": tolerance,
+            "passed": passed,
+            "dtype": "float32",
+            "checkpoint": os.path.abspath(ckpt_path),
+        }
+        print(
+            f"[verify] deploy vs train logits max|diff|={max_abs_diff:.3e} "
+            f"(tolerance {tolerance:g}) passed={passed}",
+            flush=True,
+        )
+        if not passed:
+            raise SystemExit(
+                f"deploy verification failed: max|diff|={max_abs_diff:.3e} > {tolerance:g}"
+            )
+
+    dataset = ChangeDetectionDataset(
+        args.data_root, args.dataset, args.split, crop_size=args.crop_size, train=False, limit=args.limit
+    )
+
+    if args.threshold_sweep:
+        thresholds = [round(0.20 + 0.05 * i, 2) for i in range(13)]
+        if 0.5 not in thresholds:
+            thresholds.append(0.5)
+        thresholds = sorted(set(thresholds))
+        per_threshold = evaluate(
+            model, dataset, device, batch_size=args.eval_batch_size, num_workers=args.workers,
+            amp=not args.no_amp, thresholds=thresholds,
+        )
+        metrics = None
+    else:
+        per_threshold = None
+        metrics = evaluate(
+            model, dataset, device, batch_size=args.eval_batch_size, num_workers=args.workers,
+            amp=not args.no_amp,
+        )
+
+    if not is_main_process():
+        if distributed:
+            dist.destroy_process_group()
+        return
+
+    ckpt_args = ckpt.get("args", {})
+    base = os.path.basename(ckpt_path)
+    checkpoint_kind = "best" if "_best_F1=" in base else ("last" if base == "last.pth" else "explicit")
+    meta = {
+        "checkpoint": os.path.abspath(ckpt_path),
+        "checkpoint_kind": checkpoint_kind,
+        "dataset": args.dataset,
+        "split": args.split,
+        "protocol": ckpt_args.get("protocol", "test-as-val"),
+        "seed": ckpt_args.get("seed"),
+        "epoch": ckpt.get("epoch"),
+        "best_f1_in_ckpt": ckpt.get("best_f1"),
+        "num_images": int(metrics["num_images"]) if metrics else int(next(iter(per_threshold.values()))["num_images"]),
+        "total_pixels": int(metrics["total_pixels"]) if metrics else int(next(iter(per_threshold.values()))["total_pixels"]),
+        "params_m": complexity["deploy_params_m"],
+        "train_params_m": complexity["train_params_m"],
+        "flops_g": complexity.get("flops_g"),
+        "unsupported_ops": complexity.get("unsupported_ops", []),
+        "world_size": world,
+    }
+    if deploy_verify is not None:
+        meta["deploy_verify"] = deploy_verify
+    elif args.verify_deploy:
+        meta["deploy_verify"] = {"requested": True, "passed": None, "note": "non-main rank skipped"}
+
+    if args.threshold_sweep:
+        payload = {**meta, "thresholds": {
+            f"{th:.2f}": {k: per_threshold[th][k] for k in METRIC_KEYS} for th in per_threshold
+        }}
+        default_name = "threshold_sweep.json"
+    else:
+        payload = {**meta, "threshold": 0.5, "metrics": {k: metrics[k] for k in METRIC_KEYS}}
+        default_name = "test_metrics.json" if args.split == "test" else f"{args.split}_metrics.json"
+
+    out = args.output
+    if out is None:
+        out = os.path.join(os.path.dirname(os.path.abspath(ckpt_path)), default_name)
+    elif os.path.isdir(out) or out.endswith(os.sep):
+        out = os.path.join(out, default_name)
+    else:
+        if os.path.splitext(out)[1] == "":
+            os.makedirs(out, exist_ok=True)
+            out = os.path.join(out, default_name)
+    os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
+    with open(out, "w") as f:
+        json.dump(payload, f, indent=2)
+
+    if args.threshold_sweep:
+        print(f"[sweep] {args.dataset} {args.split} epoch={ckpt.get('epoch')} images={meta['num_images']}")
+        print("th    F1      Rec     Pre     IoU     Kappa   pred_fg  gt_fg")
+        for th in per_threshold:
+            m = per_threshold[th]
+            print(f"{th:.2f}  {m['f1']:.4f}  {m['recall']:.4f}  {m['precision']:.4f}  {m['iou']:.4f}  {m['kappa']:.4f}  {m['pred_fg_ratio']:.4f}  {m['gt_fg_ratio']:.4f}")
+    else:
+        print(
+            f"[test] {args.dataset} {args.split} epoch={ckpt.get('epoch')} "
+            f"F1={metrics['f1']:.6f} Rec={metrics['recall']:.6f} Pre={metrics['precision']:.6f} "
+            f"OA={metrics['oa']:.6f} IoU={metrics['iou']:.6f} Kappa={metrics['kappa']:.6f} "
+            f"params={complexity['deploy_params_m']:.3f}M flops={complexity.get('flops_g', 0):.3f}G "
+            f"images={metrics['num_images']}"
+        )
+    print(f"[test] json -> {out}")
+    if distributed:
+        dist.destroy_process_group()
+
+
+if __name__ == "__main__":
+    main()
+
+======================================================================
+===== models/train.py =====
+======================================================================
+"""TIER-CD training entry point (Run0 defaults preserved; Run1 switches opt-in).
+
+Launch (server, 2 GPUs):
+    torchrun --nproc_per_node=2 --master_port=29501 models/train.py \\
+        --dataset SYSU --version v0_baseline --run Run1_R0_sysu_seed42_strict \\
+        --protocol strict --seed 42
+
+protocol=test-as-val evaluates the test split every epoch and saves the best test
+F1 (Run0 behaviour, optimistic). protocol=strict evaluates val every epoch, saves
+the best val F1, and never touches test during training; run models/test.py once
+on the frozen checkpoint for the final test metrics.
+"""
+
+import argparse
+import csv
+import hashlib
+import json
+import os
+import subprocess
+import sys
+import time
+
+import torch
+import torch.distributed as dist
+import torch.nn as nn
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+from models import TIERBaseline  # noqa: E402
+from models.complexity import model_complexity  # noqa: E402
+from models.data import canonical_dataset  # noqa: E402
+from models.engine import (  # noqa: E402
+    build_loaders,
+    build_optimizer,
+    evaluate,
+    get_world_size,
+    is_main_process,
+    load_checkpoint,
+    remove_old_best,
+    save_checkpoint,
+    seed_everything,
+    train_one_epoch,
+)
+
+DEFAULT_WEIGHTS = "/share_datasets/yqwang/pretrained_weight/torchvision/mobilenet_v2-b0353104.pth"
+
+
+def parse_args():
+    p = argparse.ArgumentParser("TIER-CD training")
+    p.add_argument("--dataset", required=True, help="LEVIR | WHU | SYSU | CDD (mapped to *-256 dirs)")
+    p.add_argument("--data-root", default="/share_datasets/CD")
+    p.add_argument("--output-root", default="/home/yqwang/outputs/TIER-CD")
+    p.add_argument("--ckpt-root", default="/share_datasets/yqwang/checkpoints/TIER-CD")
+    p.add_argument("--version", default="v0_baseline")
+    p.add_argument("--run", default=None)
+    p.add_argument("--protocol", choices=("test-as-val", "strict"), default="test-as-val")
+    p.add_argument("--seed", type=int, default=42)
+    p.add_argument("--encoder-weights", default=DEFAULT_WEIGHTS)
+    p.add_argument("--epochs", type=int, default=200)
+    p.add_argument("--batch-size", type=int, default=16, help="global batch size across GPUs")
+    p.add_argument("--crop-size", type=int, default=256)
+    p.add_argument("--workers", type=int, default=8)
+    p.add_argument("--eval-workers", type=int, default=4)
+    p.add_argument("--lr-backbone", type=float, default=1e-4)
+    p.add_argument("--lr-head", type=float, default=3e-4)
+    p.add_argument("--weight-decay", type=float, default=5e-4)
+    p.add_argument("--warmup-epochs", type=float, default=5.0)
+    p.add_argument("--min-lr", type=float, default=1e-6)
+    p.add_argument("--clip-grad", type=float, default=1.0)
+    p.add_argument("--no-amp", action="store_true")
+    p.add_argument("--eval-every", type=int, default=1)
+    p.add_argument("--eval-batch-size", type=int, default=8)
+    p.add_argument("--resume", default="auto", help="auto | path | none")
+    p.add_argument("--limit-train", type=int, default=0)
+    p.add_argument("--limit-test", type=int, default=0)
+    p.add_argument("--print-freq", type=int, default=50)
+    p.add_argument("--master-port", type=int, default=29501)
+    # Run1 candidates (defaults = Run0)
+    p.add_argument("--loss-type", choices=("hinge", "softmax"), default="hinge")
+    p.add_argument("--lovasz-weight", type=float, default=2.0)
+    p.add_argument("--aug", choices=("basic", "strong"), default="basic")
+    p.add_argument("--cutmix-prob", type=float, default=0.0)
+    p.add_argument("--tfm-mode", choices=("concat", "diff_mean"), default="concat")
+    p.add_argument("--deep-supervision", action="store_true")
+    p.add_argument("--sync-bn", action="store_true")
+    p.add_argument("--joint-encode", action="store_true")
+    return p.parse_args()
+
+
+def _sha256(path):
+    h = hashlib.sha256()
+    with open(path, "rb") as fh:
+        for chunk in iter(lambda: fh.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def split_fingerprints(data_root, dataset):
+    list_dir = os.path.join(data_root, dataset, "list")
+    out = {}
+    for split in ("train", "val", "test"):
+        path = os.path.join(list_dir, f"{split}.txt")
+        if os.path.isfile(path):
+            digest = _sha256(path)
+            out[split] = {
+                "sha256": digest,
+                "sha256_16": digest[:16],
+                "lines": sum(1 for line in open(path) if line.strip()),
+            }
+    return out
+
+
+def environment_info():
+    """Record the actual runtime so random-seed files are not mistaken for determinism."""
+    import platform
+    import socket
+
+    info = {
+        "hostname": socket.gethostname(),
+        "platform": platform.platform(),
+        "python": platform.python_version(),
+        "torch": torch.__version__,
+        "cuda": torch.version.cuda,
+        "cudnn": torch.backends.cudnn.version(),
+        "cudnn_deterministic": bool(torch.backends.cudnn.deterministic),
+        "gpu_names": [],
+        "gpu_count": torch.cuda.device_count(),
+    }
+    try:
+        info["gpu_names"] = [torch.cuda.get_device_name(i) for i in range(torch.cuda.device_count())]
+    except Exception:
+        pass
+    return info
+
+
+def git_commit():
+    env = os.environ.get("TIERCD_GIT_COMMIT")
+    if env:
+        return env.strip()
+    marker = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), ".commit")
+    if os.path.isfile(marker):
+        with open(marker, "r", encoding="utf-8") as fh:
+            value = fh.read().strip()
+        if value:
+            return value
+    try:
+        return subprocess.check_output(["git", "-C", os.path.dirname(os.path.dirname(__file__)), "rev-parse", "HEAD"], text=True).strip()
+    except Exception:
+        return None
+
+
+def core_config(args):
+    return {
+        "dataset": args.dataset,
+        "version": args.version,
+        "run": args.run,
+        "protocol": args.protocol,
+        "seed": args.seed,
+        "loss_type": args.loss_type,
+        "aug": args.aug,
+        "tfm_mode": args.tfm_mode,
+        "deep_supervision": args.deep_supervision,
+        "joint_encode": args.joint_encode,
+    }
+
+
+def main():
+    args = parse_args()
+    args.dataset = canonical_dataset(args.dataset)
+    if args.run is None:
+        args.run = f"Run0_{args.dataset.lower()}_seed{args.seed}"
+
+    distributed = "RANK" in os.environ and int(os.environ.get("WORLD_SIZE", "1")) > 1
+    if distributed:
+        dist.init_process_group(backend="nccl")
+        rank = dist.get_rank()
+        local_rank = int(os.environ["LOCAL_RANK"])
+        world = dist.get_world_size()
+        torch.cuda.set_device(local_rank)
+    else:
+        rank, local_rank, world = 0, 0, 1
+    device = torch.device("cuda", local_rank)
+
+    seed_everything(args.seed)
+    train_set, eval_set, train_loader, train_sampler, eval_split = build_loaders(args, world)
+    steps_per_epoch = len(train_loader)
+    total_steps = steps_per_epoch * args.epochs
+    args.warmup_steps = int(args.warmup_epochs * steps_per_epoch)
+    args.eval_split = eval_split
+
+    run_dir = os.path.join(args.output_root, args.version, args.run, args.dataset)
+    ckpt_dir = os.path.join(args.ckpt_root, args.version, args.run, args.dataset)
+    if is_main_process():
+        os.makedirs(run_dir, exist_ok=True)
+        os.makedirs(ckpt_dir, exist_ok=True)
+    if distributed:
+        dist.barrier()
+
+    model = TIERBaseline(
+        encoder_weights=args.encoder_weights,
+        tfm_mode=args.tfm_mode,
+        deep_supervision=args.deep_supervision,
+        joint_encode=args.joint_encode,
+    ).to(device)
+    if args.sync_bn and distributed:
+        model = nn.SyncBatchNorm.convert_sync_batchnorm(model)
+
+    complexity = {}
+    if is_main_process():
+        deploy = TIERBaseline(
+            encoder_weights=None,
+            pretrained=False,
+            tfm_mode=args.tfm_mode,
+            deep_supervision=False,
+            joint_encode=args.joint_encode,
+        ).to(device)
+        complexity = model_complexity(model, input_size=args.crop_size, device=device, deploy_model=deploy)
+        with open(os.path.join(run_dir, "complexity.json"), "w") as f:
+            json.dump(complexity, f, indent=2)
+        config = {
+            **vars(args),
+            "world_size": world,
+            "steps_per_epoch": steps_per_epoch,
+            "git_commit": git_commit(),
+            "environment": environment_info(),
+            "split_fingerprints": split_fingerprints(args.data_root, args.dataset),
+            "hash_note": "split_fingerprints.sha256 is full SHA256; sha256_16 is the legacy truncated form",
+        }
+        with open(os.path.join(run_dir, "config.json"), "w") as f:
+            json.dump(config, f, indent=2)
+        print(
+            f"[model] deploy={complexity['deploy_params_m']:.3f}M train={complexity['train_params_m']:.3f}M "
+            f"flops={complexity['flops_g']:.3f}G @ {args.crop_size}",
+            flush=True,
+        )
+
+    if distributed:
+        ddp_model = nn.parallel.DistributedDataParallel(
+            model, device_ids=[local_rank], output_device=local_rank, find_unused_parameters=False
+        )
+    else:
+        ddp_model = model
+
+    optimizer = build_optimizer(model, args.lr_backbone, args.lr_head, args.weight_decay)
+
+    start_epoch = 0
+    best_f1 = 0.0
+    if args.resume != "none":
+        resume_path = args.resume
+        if resume_path == "auto":
+            candidate = os.path.join(ckpt_dir, "last.pth")
+            resume_path = candidate if os.path.exists(candidate) else ""
+        if resume_path:
+            ckpt = load_checkpoint(resume_path, ddp_model, optimizer, device=device)
+            old = ckpt.get("args", {})
+            for key, value in core_config(args).items():
+                if key in old and old[key] != value:
+                    raise RuntimeError(f"resume config mismatch {key}: ckpt={old[key]!r} args={value!r}")
+            start_epoch = int(ckpt.get("epoch", -1)) + 1
+            best_f1 = float(ckpt.get("best_f1", 0.0))
+            csv_path = os.path.join(run_dir, "train_log.csv")
+            if os.path.exists(csv_path):
+                with open(csv_path, newline="") as fh:
+                    rows = list(csv.DictReader(fh))
+                if rows and int(rows[-1]["epoch"]) != start_epoch - 1:
+                    raise RuntimeError("resume: last csv epoch does not match checkpoint epoch")
+            if is_main_process():
+                print(f"[resume] {resume_path} -> epoch {start_epoch}, best_f1={best_f1:.4f}", flush=True)
+
+    csv_path = os.path.join(run_dir, "train_log.csv")
+    csv_fields = [
+        "epoch", "global_step", "loss", "ce", "lovasz", "lr_backbone", "lr_head",
+        "recall", "precision", "oa", "f1", "iou", "kappa",
+        "params_m", "flops_g", "seconds", "best_f1",
+        "eval_split", "protocol", "tp", "fp", "tn", "fn", "pred_fg_ratio", "gt_fg_ratio",
+        "main_loss", "aux2_loss", "aux3_loss", "train_params_m",
+    ]
+    header = csv_fields
+    if is_main_process():
+        if not os.path.exists(csv_path):
+            with open(csv_path, "w", newline="") as f:
+                csv.writer(f).writerow(header)
+        else:
+            with open(csv_path, newline="") as fh:
+                header = next(csv.reader(fh))
+
+    for epoch in range(start_epoch, args.epochs):
+        t0 = time.time()
+        if train_sampler is not None:
+            train_sampler.set_epoch(epoch)
+        losses = train_one_epoch(
+            ddp_model, train_loader, optimizer, device, epoch, steps_per_epoch, total_steps, args, print_fn=print
+        )
+        metrics = None
+        if args.eval_every > 0 and ((epoch + 1) % args.eval_every == 0 or epoch == args.epochs - 1):
+            metrics = evaluate(
+                ddp_model, eval_set, device, batch_size=args.eval_batch_size,
+                num_workers=args.eval_workers, amp=not args.no_amp
+            )
+        elapsed = time.time() - t0
+
+        if is_main_process():
+            f1 = metrics["f1"] if metrics else float("nan")
+            improved = metrics is not None and f1 > best_f1
+            if improved:
+                best_f1 = f1
+            last_path = os.path.join(ckpt_dir, "last.pth")
+            save_checkpoint(last_path, ddp_model, optimizer, epoch, best_f1, args, metrics)
+            if improved:
+                best_path = os.path.join(ckpt_dir, f"{args.dataset}_best_F1={best_f1:.4f}.pth")
+                save_checkpoint(best_path, ddp_model, optimizer, epoch, best_f1, args, metrics)
+                remove_old_best(ckpt_dir, best_path)
+                with open(os.path.join(run_dir, "summary.json"), "w") as f:
+                    json.dump({
+                        "dataset": args.dataset, "run": args.run, "protocol": args.protocol,
+                        "eval_split": eval_split, "best_f1": best_f1, "best_epoch": epoch,
+                        "best_checkpoint": best_path, "epochs_planned": args.epochs,
+                        "params_m": complexity.get("deploy_params_m"),
+                        "train_params_m": complexity.get("train_params_m"),
+                        "flops_g": complexity.get("flops_g"),
+                    }, f, indent=2)
+
+            row = {
+                "epoch": epoch,
+                "global_step": epoch * steps_per_epoch + steps_per_epoch,
+                "loss": f"{losses['loss']:.6f}",
+                "ce": f"{losses['ce']:.6f}",
+                "lovasz": f"{losses['lovasz']:.6f}",
+                "lr_backbone": f"{optimizer.param_groups[0]['lr']:.3e}",
+                "lr_head": f"{optimizer.param_groups[1]['lr']:.3e}",
+                "recall": f"{metrics['recall']:.6f}" if metrics else "",
+                "precision": f"{metrics['precision']:.6f}" if metrics else "",
+                "oa": f"{metrics['oa']:.6f}" if metrics else "",
+                "f1": f"{metrics['f1']:.6f}" if metrics else "",
+                "iou": f"{metrics['iou']:.6f}" if metrics else "",
+                "kappa": f"{metrics['kappa']:.6f}" if metrics else "",
+                "params_m": f"{complexity.get('deploy_params_m', 0):.4f}",
+                "flops_g": f"{complexity.get('flops_g', 0):.4f}",
+                "seconds": f"{elapsed:.1f}",
+                "best_f1": f"{best_f1:.6f}",
+                "eval_split": eval_split,
+                "protocol": args.protocol,
+                "tp": metrics["tp"] if metrics else "",
+                "fp": metrics["fp"] if metrics else "",
+                "tn": metrics["tn"] if metrics else "",
+                "fn": metrics["fn"] if metrics else "",
+                "pred_fg_ratio": f"{metrics['pred_fg_ratio']:.6f}" if metrics else "",
+                "gt_fg_ratio": f"{metrics['gt_fg_ratio']:.6f}" if metrics else "",
+                "main_loss": f"{losses['main']:.6f}",
+                "aux2_loss": f"{losses['aux2']:.6f}" if args.deep_supervision else "",
+                "aux3_loss": f"{losses['aux3']:.6f}" if args.deep_supervision else "",
+                "train_params_m": f"{complexity.get('train_params_m', 0):.4f}",
+            }
+            with open(csv_path, "a", newline="") as f:
+                writer = csv.DictWriter(f, fieldnames=header)
+                writer.writerow({k: row.get(k, "") for k in header})
+            if metrics:
+                print(
+                    f"[epoch {epoch}] loss={losses['loss']:.4f} F1={metrics['f1']:.4f} "
+                    f"Rec={metrics['recall']:.4f} Pre={metrics['precision']:.4f} OA={metrics['oa']:.4f} "
+                    f"IoU={metrics['iou']:.4f} Kappa={metrics['kappa']:.4f} "
+                    f"params={complexity.get('deploy_params_m', 0):.3f}M flops={complexity.get('flops_g', 0):.3f}G "
+                    f"time={elapsed:.0f}s best={best_f1:.4f}",
+                    flush=True,
+                )
+        if distributed:
+            dist.barrier()
+
+    if is_main_process():
+        summary_path = os.path.join(run_dir, "summary.json")
+        summary = json.loads(open(summary_path).read()) if os.path.exists(summary_path) else {}
+        summary.update({
+            "dataset": args.dataset,
+            "run": args.run,
+            "protocol": args.protocol,
+            "eval_split": eval_split,
+            "best_f1": best_f1,
+            "epochs": args.epochs,
+            "params_m": complexity.get("deploy_params_m"),
+            "train_params_m": complexity.get("train_params_m"),
+            "flops_g": complexity.get("flops_g"),
+            "csv": csv_path,
+            "test_pending": args.protocol == "strict",
+            "finished": time.strftime("%Y-%m-%d %H:%M:%S"),
+        })
+        with open(summary_path, "w") as f:
+            json.dump(summary, f, indent=2)
+        print(f"[done] best_f1={best_f1:.4f} -> {run_dir}", flush=True)
+    if distributed:
+        dist.destroy_process_group()
+
+
+if __name__ == "__main__":
+    main()
+
+
+============================================================
+第 4 部分  关键配置与训练脚本要点
+============================================================
+
+C1 冻结清单：docs/已归档的想法和快照/v0_baseline/Run1_C1_freeze.json
+训练 commit：0315d69f55e0efe0ca7fff2ee4f85399e3e5aec9
+输入尺寸    ：256  protocol=strict  world_size=1
+配方 flag   ：--tfm-mode diff_mean --aug basic --loss-type hinge
+复杂度      ：params 2.894018 M，training params 2.894018 M，1.062109184 GFLOPs
+预训练权重  ：/share_datasets/yqwang/pretrained_weight/torchvision/mobilenet_v2-b0353104.pth
+              sha256=7f839c1151799973aaad3c7a3be090958254c3da7bc6312dbc6f736f43e42929
+
+阶段判定：
+  SYSU 三种子 Val 配对 mean Δ=0.009072 (±0.001437)，tail20 Δ=0.012468，passed=True
+  四数据集 Val macro Δ=0.00459（C1 0.909085 vs R0 0.904495），passed=True
+
+各 run 的 config/log 出处：
+  Run1_T1_sysu_seed42_strict       SYSU-CD-256   best_ep= 16 valF1=0.8186 /home/yqwang/outputs/TIER-CD/v0_baseline/Run1_T1_sysu_seed42_strict/SYSU-CD-256/config.json
+  Run1_C1_sysu_seed43_strict       SYSU-CD-256   best_ep= 67 valF1=0.8159 /home/yqwang/outputs/TIER-CD/v0_baseline/Run1_C1_sysu_seed43_strict/SYSU-CD-256/config.json
+  Run1_C1_sysu_seed44_strict       SYSU-CD-256   best_ep= 16 valF1=0.8149 /home/yqwang/outputs/TIER-CD/v0_baseline/Run1_C1_sysu_seed44_strict/SYSU-CD-256/config.json
+  Run1_C1_levir_seed42_strict      LEVIR-CD-256  best_ep=166 valF1=0.9089 /home/yqwang/outputs/TIER-CD/v0_baseline/Run1_C1_levir_seed42_strict/LEVIR-CD-256/config.json
+  Run1_C1_whu_seed42_strict        WHU-CD-256    best_ep=100 valF1=0.9434 /home/yqwang/outputs/TIER-CD/v0_baseline/Run1_C1_whu_seed42_strict/WHU-CD-256/config.json
+  Run1_C1_cdd_seed42_strict        CDD-CD-256    best_ep=193 valF1=0.9655 /home/yqwang/outputs/TIER-CD/v0_baseline/Run1_C1_cdd_seed42_strict/CDD-CD-256/config.json
+  Run1_R0_sysu_seed42_strict       SYSU-CD-256   best_ep= 17 valF1=0.8096 /home/yqwang/outputs/TIER-CD/v0_baseline/Run1_R0_sysu_seed42_strict/SYSU-CD-256/config.json
+  Run1_R0_sysu_seed43_strict       SYSU-CD-256   best_ep= 25 valF1=0.8054 /home/yqwang/outputs/TIER-CD/v0_baseline/Run1_R0_sysu_seed43_strict/SYSU-CD-256/config.json
+  Run1_R0_sysu_seed44_strict       SYSU-CD-256   best_ep= 21 valF1=0.8073 /home/yqwang/outputs/TIER-CD/v0_baseline/Run1_R0_sysu_seed44_strict/SYSU-CD-256/config.json
+  Run1_R0_levir_seed42_strict      LEVIR-CD-256  best_ep=104 valF1=0.9085 /home/yqwang/outputs/TIER-CD/v0_baseline/Run1_R0_levir_seed42_strict/LEVIR-CD-256/config.json
+  Run1_R0_whu_seed42_strict        WHU-CD-256    best_ep=115 valF1=0.9387 /home/yqwang/outputs/TIER-CD/v0_baseline/Run1_R0_whu_seed42_strict/WHU-CD-256/config.json
+  Run1_R0_cdd_seed42_strict        CDD-CD-256    best_ep=196 valF1=0.9613 /home/yqwang/outputs/TIER-CD/v0_baseline/Run1_R0_cdd_seed42_strict/CDD-CD-256/config.json
+
+训练入口：train_scripts/v0_baseline/Run1/train_one.sh（全文）
+----------------------------------------------------------------------
+#!/usr/bin/env bash
+# 单个 Run1 实验：bash train_one.sh <EXP> <DATASET> [SEED] [额外 train.py 参数...]
+# 输出：outputs/v0_baseline/Run1_<exp>_<dataset>_seed<seed>_strict/<DATASET>/
+# 权重：checkpoints/v0_baseline/Run1_<exp>_<dataset>_seed<seed>_strict/<DATASET>/
+set -euo pipefail
+source ~/miniforge3/etc/profile.d/conda.sh
+conda activate tiercd
+
+EXP=${1:?EXP, e.g. L1}
+DATASET=${2:?DATASET: LEVIR | WHU | SYSU | CDD}
+SEED=${3:-42}
+PORT=${PORT:-29521}
+# 单卡/多卡可配：NPROC 进程数，GPUS 可见卡号（如 1 = 只用 GPU1，单卡 batch16）。
+# 默认保持任务书双卡协议；显式单卡时 world_size=1，BN 统计与 2x8 略有差异。
+NPROC=${NPROC:-2}
+if [ -n "${GPUS:-}" ]; then
+  export CUDA_VISIBLE_DEVICES="$GPUS"
+fi
+
+ROOT=/home/yqwang/projects/TIER-CD
+LOWER=$(printf '%s' "$DATASET" | tr '[:upper:]' '[:lower:]')
+RUN="Run1_${EXP}_${LOWER}_seed${SEED}_strict"
+
+cd "$ROOT"
+exec torchrun --nproc_per_node="$NPROC" --master_port="$PORT" -- models/train.py \
+  --dataset "$DATASET" \
+  --version v0_baseline \
+  --run "$RUN" \
+  --protocol strict \
+  --seed "$SEED" \
+  --workers 8 \
+  --eval-workers 4 \
+  --eval-batch-size 8 \
+  "${@:4}"
+----------------------------------------------------------------------
+
+复现要点：
+  1) conda activate tiercd；GPUS=0 NPROC=1 走单卡 batch16，GPUS 不设走双卡 2×8；
+  2) 正式 test 读冻结清单，每 checkpoint 只测一次：bash train_scripts/v0_baseline/Run1/test_final_all.sh（C1）/ ROLE=R0 同脚本；
+  3) 指标入表：python tools/collect_metrics.py --version v0_baseline；
+  4) 评估协议：val 选模，冻结后 test 一次，Val 与 test 口径不混算。
+
