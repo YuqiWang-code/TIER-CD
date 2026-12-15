@@ -5,7 +5,7 @@
 - 计划：`docs/experiments/v1_tier/Run3_plan.json`（仅 `screen` 已批准，controls/seeds/joint/cross/freeze 未批准）
 - 审计输入：`docs/experiments/v1_tier/Run2_审计报告.md`（audit2，2026-12-16）
 - 硬件约束：**只用物理 GPU1**（`CUDA_VISIBLE_DEVICES=1`，进程内 cuda:0）；GPU0 始终不占用；脚本拒绝 `GPUS != 1`。
-- 状态（2026-12-16 02:00）：本地实现与 CPU 测试完成；服务器同步/GPU1 队列等待中（GPU1 被同组 lsrep 进程占用约 27 GB）。本文件随执行进展更新。
+- 状态（2026-12-16 07:07）：本地实现、CPU 测试与服务器同步完成；首轮 GPU1 队列因两处服务器环境问题失败（已修复记入提交 `86beebc`）；第二轮 GPU1 队列已于 07:04 重启，`run3_smoke` 通过、`run2_diag` 与 `run3_peak` 运行中，5 个 screen 臂随后自动启动。本文件随执行进展更新。
 
 ## 1. 问题与假设
 
@@ -54,7 +54,11 @@ Run2（ICTPD v2 原型预测 + ECSR v2 证据监督）在 SYSU seed42 上未过�
 - 提交与同步：`c6717c4` 已推 GitHub `origin/main`；`python tools/server_sync.py upload models tools tests train_scripts docs README.md` 上传 155/155 文件，远端 `.commit = c6717c44b5b0`；服务器 `chmod +x train_scripts/v1_tier/Run3/*.sh`（13 个条目）。
 - **GPU1 队列已启动（2026-12-16 02:14，server PID 1679535）**：`APPROVED=1 GPUS=1 setsid nohup bash train_scripts/v1_tier/Run3/queue_gpu1.sh`，队列目录 `/home/yqwang/outputs/TIER-CD/_queue/Run3/`（`state.json`/`jobs.tsv`/`controller.log`/`controller_stdout.log`/`logs/`），控制器持有共享 GPU1 锁 `~/.cache/tiercd-locks/gpu1.lock`。调度顺序：`run2_diag`(p10，补齐 Run2 screen 诊断并出 `Run2_screen_report.json`) → `run3_smoke`(p20) → `run3_peak`(p30，峰值显存试测) → arms `B,I3_ARCH,E3_WEIGHT,I3,E3` SYSU seed42(p40–p44) → `run3_screen_report`(p100)。当前全部 `pending`。
 - 写本文件时 GPU 快照（02:14）：GPU0 30,894/32,607 MiB（bqwang 任务，**未触碰**）；GPU1 27,032/32,607 MiB（lsrep 三进程：PID 441280=8,828 MiB、573726=9,058 MiB、787442=9,112 MiB，利用率 86–100%），GPU1 剩余 5,575 MiB。队列显存门当前要求：reserve=max(4096, 10%×32,607)=4,096 MiB + 新任务需求 ceil(1.25×4,096)=5,120 MiB = **9,216 MiB 空闲**；因此控制器按设计等待 GPU1 释放显存后自动依次启动 smoke/peak/screen，不抢占其他任务、不 OOM、**不落到 GPU0**。峰值试测完成后 `peak_estimates.json` 会按实测 `peak_reserved_mb` 自动更新各臂预计，后续调度据此安排并发（`MAX_JOBS=2`，实际由显存决定）。
-- 服务器 GPU1 冒烟/峰值/screen 实跑结果（待填，由队列自动产出）：`outputs/_smoke/v1_tier/Run3_*/smoke_report.json`、`peak_probe.json`、`docs/experiments/v1_tier/Run3_screen_report.json`。
+- **首轮队列（attempt1，2026-12-16 05:34–05:39）失败记录**：`run2_diag` 因 `diagnose_v2.py:959 torch.load` 在 PyTorch 2.14 默认 `weights_only=True` 无法加载含 numpy 状态的 checkpoint（`UnpackingError: numpy._core.multiarray._reconstruct`），失败产物已隔离至各 run 的 `Run2_artifacts/quarantine/`；`run3_smoke` 因 `models/engine.py:485` 在测试传入 CPU device 时仍调用 `torch.cuda.max_memory_allocated(device)` 报 `ValueError: Expected a cuda device`（GPU pytest 3 失败/86 通过），且 `tools/smoke_run3.py` 的 `check_rng_streams` 在 `device="cuda"` 时 `torch.rand(...)` 未传 `device` 报错（18 通过/1 失败）；随后 `run3_peak` 与 5 个臂被跳过，`run3_screen_report` 输出 incomplete。旧队列目录归档为 `_queue/Run3_attempt1_20261216_0534`。
+- **修复（提交 `86beebc`，已推送并上传）**：`models/engine.py` 峰值显存读取增加 `torch.device(device).type == "cuda"` 守卫；`tools/diagnose_v2.py` 改用 `weights_only=False`；`tools/smoke_run3.py` 的 RNG 检查显式传 `device=device`。修复后本地 `tests/test_innovations_v3.py + tests/test_tools_v3.py` 46 passed。
+- **服务器手动 GPU1 冒烟（07:03，`GPUS=1 bash train_scripts/v1_tier/Run3/smoke.sh`）**：GPU pytest `tests/test_innovations_v3_ecsr.py tests/test_innovations_v3.py tests/test_tools_v3.py` **89 passed in 12.21s**；`smoke_run3` **19/19 PASSED，0 failed，0 skipped**（含 `bf16_small_batch` 1.3s、`deploy_complexity` B/E3_WEIGHT flops=1.062109184G、I3_ARCH flops=1.066586112G delta=4,476,928、`rng_stream_determinism` 覆盖 cpu+cuda、`deploy_consistency` logits_diff=0）；报告 `/home/yqwang/outputs/TIER-CD/_smoke/v1_tier/Run3_20261215T230323Z/smoke_report.json`。
+- **第二轮队列（attempt2，2026-12-16 07:04:11 启动，server PID 699227）**：`APPROVED=1 GPUS=1 setsid nohup bash train_scripts/v1_tier/Run3/queue_gpu1.sh`，持有共享 GPU1 锁。07:04:56 同时启动 `run2_diag`(pid 706628) 与 `run3_smoke`(pid 706629)；07:05:56 `run3_smoke` done（19/19）；07:06:41 `run3_peak`(pid 760008) 启动（此时 GPU1 1,122/32,607 MiB used）。`run2_diag` 日志显示 `Run2_I2_sysu_seed42_strict` 的 `diagnostics_val_last`（epoch199，images=4000，errors=0）valid。后续按计划由控制器自动执行 5 个臂与 screen report。
+- 服务器 GPU1 冒烟/峰值/screen 实跑结果：`outputs/_smoke/v1_tier/Run3_*/smoke_report.json`、`peak_probe.json`、`docs/experiments/v1_tier/Run3_screen_report.json`。
 - Run3 训练/诊断/冻结/测试结果（待填）：见 `Run3_screen_report.json`、`Run3_freeze.json` 与各 run 的 `summary.json`/`diagnostics_val_*.json`。
 
 ## 6. 运行索引（待填）
@@ -75,6 +79,8 @@ Run2（ICTPD v2 原型预测 + ECSR v2 证据监督）在 SYSU seed42 上未过�
 4. `diagnose_v3.py` 只允许 `--split val`（教师只在 val 子集上出诊断；spec 明确禁止 train/test 诊断），旧 `--split train` 不收。
 5. smoke 发现的 ictpd_v3 诊断 series 别名缺口（`y_soft`）已在 `_DIAG_UNDERSCORE_ALIASES` 补上，diagnose_v3 侧同时保留 slash→underscore 归一化以兼容。
 6. 首轮 screen 仅 5 臂 SYSU seed42（B/I3_ARCH/E3_WEIGHT/I3/E3），不自动扩展 controls/seeds/joint/cross/freeze；GPU0 禁止使用。
+7. 服务器首轮队列失败均为环境相关 bug（CPU 设备上调用 CUDA 显存 API、torch 2.14 `torch.load` `weights_only` 默认值、CUDA generator 未传 device），与算法无关；修复以独立提交 `86beebc` 记录，已上传 `.commit 86beebc90e7f`，在 GPU1 重新冒烟 19/19 通过后用全新 queue 目录重启，避免旧 `failed/skipped` 状态阻止重试。
+8. `run3_smoke` 的 `pytest_v3` 自身在 CPU-only 子进程运行（`smoke_run3.py` 内 89 passed），而 `smoke.sh` 先跑 GPU-visible pytest；本次修复后两者均为 89 passed。
 
 ## 8. 风险与注意
 
