@@ -80,17 +80,24 @@
 - 命令：`APPROVED=1 GPUS=0 bash train_scripts/v1_tier/Run2/train_screen.sh`（setsid nohup）。
 - 流程：prepare_bank.sh 校验并复用 bank（sha256 `fbe9987cea3f0b8090d93ac1535f98e68e64e19afc9d7dcb6a425ba94b8ec44c`，SYSU-CD-256，k=16，bank2/bank3 各 16×32 / 16×96，train_list_sha256 `3fd039fa…`）→ `B → I2 → E2`（每条 200 epoch，单卡 batch16，pulse policy，随即有 `diagnose_one.sh` best/last）→ `summarize_v2_val.py --stage screen` 输出 `Run2_screen_report.json`。
 - 2026-12-15 14:45 用户指示：“gpu卡0还有很多显存，I2 和 E2能并行跑上去。” 因此 screen 由串行改为 **GPU0 三进程并行**：B 保持 13:59 启动（PID 1859846，`train_screen.sh` 驱动，端口 29681）；I2/E2 于 14:51 分别以 `ALLOW_CONCURRENT=1 GPUS=0 PORT=29682/29683 train_one.sh I2/E2 SYSU 42` 启动（PID 2429451 / 2429452，日志 `/tmp/v1_run2_I2.log`、`/tmp/v1_run2_E2.log`）。`common.sh` 增加 `ALLOW_CONCURRENT=1` 时跳过 GPU flock（提交 `f8c2525`），其余目录/参数校验不变；该开关仅用于用户确认共享 GPU 的并发场景。首次并行启动失败于 `common.sh` 被 Windows 写入 UTF-8 BOM（提交 `0413561` 修复）；随后 I2/E2 在 epoch0 因 `models/engine.py` pulse ramp=0 分支调用 `model(t1,t2)` 缺少 `innovation_active=False` 触发 `ValueError: innovation modes require mask= and aux_generator=`，修复为纯主路径并补回归测试（提交 `434d50f`，本地 46 passed），清理 I2/E2 失败残留目录后 14:51 重新并行启动成功（B epoch≈78 时，GPU0 全部 3 进程 seq 共 8.6 GiB / 32.6 GiB，98% 利用率）。
-- 注意：`train_screen.sh` 驱动在 B 完成并跑完 B 的 diagnose 后，会尝试串行启动 I2 但因目录已存在而退出（exit 3），不会影响已在运行的 I2/E2；因此 I2/E2 的 `diagnose_one.sh best/last` 与最终 `summarize_v2_val.py --stage screen` 需在两者训练结束后手动执行（命令见 §6）。
+- 注意：`train_screen.sh` 驱动本应在 B 完成后跑 B 的 diagnose 再串行尝试 I2（因目录已存在 exit 3）；实际 B 的 best 诊断因 `diagnose_v2.py` 的 config.json 路径缺陷失败并使驱动提前退出（见 §4.2），未影响已并行运行的 I2/E2；B last、I2/E2 的诊断与最终 `summarize_v2_val.py --stage screen` 需在 GPU 空闲后手动补跑（命令见 §6）。
 
-### 4.1 运行索引（待训练完成后回填）
+### 4.1 运行索引（2026-12-16 00:07 回填；三臂均完成 200 epoch）
 
 | Run | seed | arm | status | best epoch/F1 | tail20 F1 | best ckpt sha256 | config/summary |
 |---|---|---|---|---|---|---|---|
-| Run2_B_sysu_seed42_strict | 42 | B（off/off） | 训练中（epoch 78+，best 0.8144 @14:51） | | | | outputs/v1_tier/Run2_B_sysu_seed42_strict/SYSU-CD-256/ |
-| Run2_I2_sysu_seed42_strict | 42 | I2（v2_full/off） | 训练中（14:51 启动，epoch0 step500） | | | | outputs/v1_tier/Run2_I2_sysu_seed42_strict/SYSU-CD-256/ |
-| Run2_E2_sysu_seed42_strict | 42 | E2（off/v2_full） | 训练中（14:51 启动，epoch0 step500） | | | | outputs/v1_tier/Run2_E2_sysu_seed42_strict/SYSU-CD-256/ |
+| Run2_B_sysu_seed42_strict | 42 | B（off/off） | 完成 200 epoch | 12 / 0.814390（Rec 0.808330、Pre 0.820543、OA 0.920674、IoU 0.686896、Kappa 0.763952） | 0.793903（drop 2.05 pp；last 0.792194） | `4870bb161d57c004380243b9556496e8e104235bbc1a0d2135a0701855f07231` | outputs/v1_tier/Run2_B_sysu_seed42_strict/SYSU-CD-256/ |
+| Run2_I2_sysu_seed42_strict | 42 | I2（v2_full/off） | 完成 200 epoch | 124 / 0.812865（Rec 0.781987、Pre 0.846282、OA 0.922483、IoU 0.684729、Kappa 0.764078） | 0.800932（drop 1.19 pp；last 0.801666） | `d062e94feab7fffd3a8f94248c59377c71768c30c0b6c8e01d54f38d85477082` | outputs/v1_tier/Run2_I2_sysu_seed42_strict/SYSU-CD-256/ |
+| Run2_E2_sysu_seed42_strict | 42 | E2（off/v2_full） | 完成 200 epoch | 16 / 0.812855（Rec 0.817423、Pre 0.808339、OA 0.918965、IoU 0.684715、Kappa 0.761144） | 0.799414（drop 1.34 pp；last 0.799195） | `476a4ca66057470149f21084d2b63d4aeac63572a9655fac7749f34af2019a79` | outputs/v1_tier/Run2_E2_sysu_seed42_strict/SYSU-CD-256/ |
 
-（初始终端记录：B arm 单进程约 40s/epoch；14:51 B epoch78 时 GPU0 三进程合计 8.6 GiB，全部稳定运行；I2/E2 ramp=0.00 epoch0 正常输出主损失。）
+### 4.2 阶段 A 结果与预注册门初判（机制诊断待补）
+
+- 相对 B 的差值：I2 best ΔF1 = **−0.1525 pp**、ΔIoU = −0.2167 pp、ΔTail20 = +0.7029 pp；E2 best ΔF1 = **−0.1535 pp**、ΔIoU = −0.2181 pp、ΔTail20 = +0.5511 pp（精确值见上表；epoch59/60 附近 B 0.7985/0.7980、I2 0.7881/0.7988、E2 0.8001/0.8045，未见脉冲关闭处异常）。
+- 预注册性能门（§1.2：Best Val F1 Δ≥+0.5 pp 且 IoU 同向且 ΔTail20≥−0.3 pp）：**I2、E2 均未通过**（best F1 与 IoU 均低于 B，仅 Tail20 判据本身满足）。阶段 B（I1P/E1P 等控制）按规范在性能门未通过时不自动推进。
+- 机制门（ICTPD changed raw excess AUROC≥0.60、coverage≥1%；ECSR accepted precision≥0.90、net_gain>0、FG/BG damage≤0.5%、结构覆盖≥5%）**尚待 `diagnose_v2.py` 输出**：2026-12-15 13:59 的 `train_screen.sh` 驱动在 B 完成后调用 `diagnose_one.sh B SYSU 42 best` 时，`tools/diagnose_v2.py:712` 抛 `FileNotFoundError: config.json not found next to checkpoint: /share_datasets/yqwang/checkpoints/TIER-CD/v1_tier/Run2_B_sysu_seed42_strict/SYSU-CD-256/config.json`（训练把 config.json 写在输出目录，非 checkpoint 目录），`set -e` 使驱动退出，因此 B last / I2 / E2 的 diagnose 与 `Run2_screen_report.json` 均未生成；B 输出目录里 `diagnostics_val_best.json` 是失败时的 692 字节 error stub，勿用作证据。
+- 修复：`tools/diagnose_v2.py` 的 `run_diagnostics` 在 ckpt 旁无 config.json 时回退到 `Path(args.output).resolve().parent / "config.json"`，找不到才报错（含两个路径）；提交 `fb8bc6f`，已 push 并 upload tools 到服务器。
+- 待办（GPU0 当前被 bqwang `3dinvnet` 占 30.7 GiB、GPU1 被 CASA/lsrep 占 27.4 GiB，仅余 1.2/4.7 GiB；00:07 探查时无 TIER-CD 进程）：在 GPU0 空闲后执行 §6 的 `diagnose_one.sh {B,I2,E2} SYSU 42 {best,last}`（`ALLOW_CONCURRENT=1` 视共享情况）与 `summarize_v2_val.py --stage screen`，把 screen 报告与机制门结论回填本文档、更新 `docs/experiment_metrics.xlsx`，再按 §7 停止规则决定是否终止两机制的论文创新叠加。
+- 初始终端记录：B arm 单进程约 40s/epoch；14:51 B epoch78 时 GPU0 三进程合计 8.6 GiB，全部稳定运行；I2/E2 ramp=0.00 epoch0 正常输出主损失。
 
 ## 5. 决策与变更记录
 
@@ -99,6 +106,7 @@
 3. 2026-12-15：修复 `smoke_run2` 在 CUDA 下的输入设备与 RNG 状态恢复问题（见 §2.2），不改变模型/训练语义。
 4. 未发生：未访问 test、未改 C1 配方、未追加 Run2 计划外实验臂、未用 val 结果选择性重跑。
 5. 2026-12-15 14:45 起：依用户指示将 screen 的 I2/E2 与已运行的 B 并行放在同一 GPU0 上；pool smoke/测试已覆盖的新增修复（BOM 去掉、pulse epoch0 分支）均先本地测试再上传，不改变训练配方。`train_screen.sh` 驱动与手动并行进程并存时可能因已存在 run 目录提前结束，后续诊断与汇总需手动补跑（不影响训练结果与门线）。
+6. 2026-12-16 00:07：三臂训练结束探查时发现 `diagnose_one.sh` 的 best 诊断因 config.json 路径假设失败（train 写在输出目录而 diagnose 只查 ckpt 目录），修复 `tools/diagnose_v2.py`（提交 `fb8bc6f`，回退到 `--output` 父目录找 config.json）；未改变任何训练/评测语义。B 输出目录中 692 字节的 `diagnostics_val_best.json` 为失败 stub，后续补跑诊断时覆盖。
 
 ## 6. 可复现命令（服务器）
 
