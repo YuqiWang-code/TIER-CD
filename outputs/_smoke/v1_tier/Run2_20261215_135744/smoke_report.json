@@ -1,0 +1,217 @@
+{
+  "time": "2026-12-15 13:58:04",
+  "args": {
+    "dataset": "SYSU",
+    "device": "cuda",
+    "data_root": "/share_datasets/CD",
+    "encoder_weights": "/share_datasets/yqwang/pretrained_weight/torchvision/mobilenet_v2-b0353104.pth",
+    "bank": "/share_datasets/yqwang/checkpoints/TIER-CD/v1_tier/assets/SYSU-CD-256/ictpd_bank_k16.pth",
+    "bank_sha": "",
+    "ckpt_root": "/share_datasets/yqwang/checkpoints/TIER-CD",
+    "output": "/home/yqwang/outputs/TIER-CD/_smoke/v1_tier/Run2_20261215_135744"
+  },
+  "device": "NVIDIA GeForce RTX 5090",
+  "status": "failed",
+  "checks": [
+    {
+      "name": "syntax_modes_cli",
+      "status": "passed",
+      "detail": {
+        "compileall": "ok",
+        "bash_n": [
+          "common.sh",
+          "diagnose_one.sh",
+          "freeze.sh",
+          "prepare_bank.sh",
+          "smoke.sh",
+          "test_all.sh",
+          "test_one.sh",
+          "train_all.sh",
+          "train_confirm.sh",
+          "train_one.sh",
+          "train_screen.sh"
+        ],
+        "arms": [
+          "B",
+          "E1P",
+          "E2",
+          "E2_MATCH",
+          "E2_NOCF",
+          "E2_WEIGHT",
+          "I1P",
+          "I2",
+          "I2_MATCH",
+          "I2_NOINTERV",
+          "I2_NOPRED",
+          "IE2"
+        ],
+        "flags": "ok"
+      },
+      "seconds": 3.57
+    },
+    {
+      "name": "old_weights",
+      "status": "passed",
+      "detail": {
+        "checked": 7,
+        "rows": [
+          {
+            "ckpt": "CDD-CD-256_best_F1=0.9655.pth",
+            "run": "Run1_C1_cdd_seed42_strict",
+            "max_diff": 0.0,
+            "deploy_params": 2894018,
+            "has_bank": false
+          },
+          {
+            "ckpt": "LEVIR-CD-256_best_F1=0.9089.pth",
+            "run": "Run1_C1_levir_seed42_strict",
+            "max_diff": 0.0,
+            "deploy_params": 2894018,
+            "has_bank": false
+          },
+          {
+            "ckpt": "SYSU-CD-256_best_F1=0.8159.pth",
+            "run": "Run1_C1_sysu_seed43_strict",
+            "max_diff": 0.0,
+            "deploy_params": 2894018,
+            "has_bank": false
+          },
+          {
+            "ckpt": "SYSU-CD-256_best_F1=0.8149.pth",
+            "run": "Run1_C1_sysu_seed44_strict",
+            "max_diff": 0.0,
+            "deploy_params": 2894018,
+            "has_bank": false
+          },
+          {
+            "ckpt": "WHU-CD-256_best_F1=0.9434.pth",
+            "run": "Run1_C1_whu_seed42_strict",
+            "max_diff": 0.0,
+            "deploy_params": 2894018,
+            "has_bank": false
+          },
+          {
+            "ckpt": "SYSU-CD-256_best_F1=0.8155.pth",
+            "run": "Run1_E_sysu_seed42_strict",
+            "max_diff": 0.0,
+            "deploy_params": 2894018,
+            "has_bank": false
+          },
+          {
+            "ckpt": "SYSU-CD-256_best_F1=0.8173.pth",
+            "run": "Run1_I_sysu_seed42_strict",
+            "max_diff": 0.0,
+            "deploy_params": 2894018,
+            "has_bank": true
+          }
+        ]
+      },
+      "seconds": 1.6
+    },
+    {
+      "name": "ecsr_synthetic",
+      "status": "passed",
+      "detail": {
+        "pytest": "ecsr",
+        "tail": [
+          ".............                                                            [100%]",
+          "13 passed, 19 deselected in 2.31s"
+        ]
+      },
+      "seconds": 3.47
+    },
+    {
+      "name": "ictpd_synthetic",
+      "status": "passed",
+      "detail": {
+        "pytest": "ictpd",
+        "tail": [
+          "..............                                                           [100%]",
+          "14 passed, 18 deselected in 3.31s"
+        ]
+      },
+      "seconds": 4.41
+    },
+    {
+      "name": "pulse_schedule_and_gating",
+      "status": "passed",
+      "detail": {
+        "pulse_epochs": {
+          "0": 0.0,
+          "4": 0.0,
+          "5": 0.2,
+          "9": 1.0,
+          "10": 1.0,
+          "14": 1.0,
+          "29": 1.0,
+          "30": 1.0,
+          "59": 0.03333333333333333,
+          "60": 0.0,
+          "199": 0.0
+        },
+        "main_init_identical": true,
+        "inactive_aux_untouched": true,
+        "opt_groups": [
+          "backbone",
+          "head",
+          "aux"
+        ]
+      },
+      "seconds": 0.78
+    },
+    {
+      "name": "real_data_bf16",
+      "status": "passed",
+      "detail": {
+        "device": "cuda",
+        "batches": 2,
+        "seconds": 1.02,
+        "peak_mb": 524.72265625,
+        "rows": [
+          {
+            "step": 0,
+            "loss": 4.986588954925537,
+            "main": 0.5593865513801575,
+            "ictpd": 0.4852793514728546,
+            "ecsr": 0.0,
+            "teacher": 4.402938365936279,
+            "n_stats": 48
+          },
+          {
+            "step": 1,
+            "loss": 5.164333343505859,
+            "main": 0.583838939666748,
+            "ictpd": 0.4826843738555908,
+            "ecsr": 0.0,
+            "teacher": 4.556360244750977,
+            "n_stats": 48
+          }
+        ],
+        "val_batches": 2,
+        "val_images": 4
+      },
+      "seconds": 1.26
+    },
+    {
+      "name": "resume_and_checkpoint",
+      "status": "failed",
+      "detail": "RuntimeError: Input type (torch.FloatTensor) and weight type (torch.cuda.FloatTensor) should be the same or input should be a MKLDNN tensor and weight is a dense tensor\npy\", line 157, in forward\n    f1, f2 = self.encode(t1, t2)\n  File \"/home/yqwang/projects/TIER-CD/models/model.py\", line 146, in encode\n    return self.encoder(t1), self.encoder(t2)\n  File \"/home/yqwang/miniforge3/envs/tiercd/lib/python3.10/site-packages/torch/nn/modules/module.py\", line 1783, in _wrapped_call_impl\n    return self._call_impl(*args, **kwargs)\n  File \"/home/yqwang/miniforge3/envs/tiercd/lib/python3.10/site-packages/torch/nn/modules/module.py\", line 1794, in _call_impl\n    return forward_call(*args, **kwargs)\n  File \"/home/yqwang/projects/TIER-CD/models/backbones/mobilenetv2.py\", line 61, in forward\n    x = self.features[start:end](x)\n  File \"/home/yqwang/miniforge3/envs/tiercd/lib/python3.10/site-packages/torch/nn/modules/module.py\", line 1783, in _wrapped_call_impl\n    return self._call_impl(*args, **kwargs)\n  File \"/home/yqwang/miniforge3/envs/tiercd/lib/python3.10/site-packages/torch/nn/modules/module.py\", line 1794, in _call_impl\n    return forward_call(*args, **kwargs)\n  File \"/home/yqwang/miniforge3/envs/tiercd/lib/python3.10/site-packages/torch/nn/modules/container.py\", line 259, in forward\n    input = module(input)\n  File \"/home/yqwang/miniforge3/envs/tiercd/lib/python3.10/site-packages/torch/nn/modules/module.py\", line 1783, in _wrapped_call_impl\n    return self._call_impl(*args, **kwargs)\n  File \"/home/yqwang/miniforge3/envs/tiercd/lib/python3.10/site-packages/torch/nn/modules/module.py\", line 1794, in _call_impl\n    return forward_call(*args, **kwargs)\n  File \"/home/yqwang/miniforge3/envs/tiercd/lib/python3.10/site-packages/torch/nn/modules/container.py\", line 259, in forward\n    input = module(input)\n  File \"/home/yqwang/miniforge3/envs/tiercd/lib/python3.10/site-packages/torch/nn/modules/module.py\", line 1783, in _wrapped_call_impl\n    return self._call_impl(*args, **kwargs)\n  File \"/home/yqwang/miniforge3/envs/tiercd/lib/python3.10/site-packages/torch/nn/modules/module.py\", line 1794, in _call_impl\n    return forward_call(*args, **kwargs)\n  File \"/home/yqwang/miniforge3/envs/tiercd/lib/python3.10/site-packages/torch/nn/modules/conv.py\", line 565, in forward\n    return self._conv_forward(input, self.weight, self.bias)\n  File \"/home/yqwang/miniforge3/envs/tiercd/lib/python3.10/site-packages/torch/nn/modules/conv.py\", line 560, in _conv_forward\n    return F.conv2d(\nRuntimeError: Input type (torch.FloatTensor) and weight type (torch.cuda.FloatTensor) should be the same or input should be a MKLDNN tensor and weight is a dense tensor\n",
+      "seconds": 0.13
+    },
+    {
+      "name": "scripts",
+      "status": "passed",
+      "detail": {
+        "checks": [
+          "pre-registered screen emit-stage: ok",
+          "check-run unapproved rejected: ok",
+          "train_one unapproved arm refused before launch: ok",
+          "lock conflict rc=5: ok",
+          "bad canonical / unfrozen or wrong-hash test rejected: ok"
+        ],
+        "note": "already-tested reuse and pending-file guarantees require a frozen manifest; covered by build_v2_freeze --check-test in tests"
+      },
+      "seconds": 3.21
+    }
+  ]
+}

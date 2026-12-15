@@ -15,6 +15,8 @@ def model_config(args_dict):
         # v1 innovations: training-only, not part of the deployment graph.
         "ictpd_mode": args_dict.get("ictpd_mode", "off"),
         "ecsr_mode": args_dict.get("ecsr_mode", "off"),
+        # Run3: router_mode='v3' IS part of the deployment graph (EvidenceRouter).
+        "router_mode": args_dict.get("router_mode", "off"),
     }
 
 
@@ -23,7 +25,8 @@ def build_model(args_dict, encoder_weights=DEFAULT_WEIGHTS, pretrained=True):
 
 
 def build_deploy_model(args_dict):
-    """Deployment graph: the exact C1 network, all training-only heads removed."""
+    """Deployment graph: the exact C1 network (plus the Run3 router when enabled),
+    all training-only heads removed."""
     cfg = model_config(args_dict)
     cfg["deep_supervision"] = False
     cfg["ictpd_mode"] = "off"

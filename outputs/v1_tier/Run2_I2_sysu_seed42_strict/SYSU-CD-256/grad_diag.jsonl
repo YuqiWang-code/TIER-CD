@@ -1,0 +1,4 @@
+{"epoch": 5, "main_grad_norm": 7.851199626922607, "innovation_grad_norm": 0.0006031669327057898, "cos": -0.059962134808301926}
+{"epoch": 10, "main_grad_norm": 5.941464900970459, "innovation_grad_norm": 0.023540716618299484, "cos": 0.46670275926589966}
+{"epoch": 30, "main_grad_norm": 5.029651641845703, "innovation_grad_norm": 0.02182880789041519, "cos": 0.3629424571990967}
+{"epoch": 59, "main_grad_norm": 3.717024087905884, "innovation_grad_norm": 0.0004394314019009471, "cos": 0.32330232858657837}

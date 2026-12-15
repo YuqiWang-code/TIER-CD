@@ -1,0 +1,32 @@
+{
+  "dataset": "SYSU-CD-256",
+  "run": "Run2_E2_sysu_seed42_strict",
+  "protocol": "strict",
+  "eval_split": "val",
+  "best_f1": 0.8128553766161216,
+  "best_epoch": 16,
+  "best_checkpoint": "/share_datasets/yqwang/checkpoints/TIER-CD/v1_tier/Run2_E2_sysu_seed42_strict/SYSU-CD-256/SYSU-CD-256_best_F1=0.8129.pth",
+  "best_checkpoint_sha256": "476a4ca66057470149f21084d2b63d4aeac63572a9655fac7749f34af2019a79",
+  "seed": 42,
+  "epochs_planned": 200,
+  "params_m": 2.894018,
+  "train_params_m": 2.899805,
+  "flops_g": 1.062109184,
+  "innovation": {
+    "ictpd_mode": "off",
+    "ecsr_mode": "v2_full",
+    "policy": "pulse",
+    "start": 5,
+    "ramp": 5,
+    "decay_start": 30,
+    "end": 60,
+    "ecsr_student_start": 10,
+    "ictpd_weight": 0.05,
+    "ecsr_weight": 0.05
+  },
+  "epochs": 200,
+  "csv": "/home/yqwang/outputs/TIER-CD/v1_tier/Run2_E2_sysu_seed42_strict/SYSU-CD-256/train_log.csv",
+  "ictpd_bank": null,
+  "test_pending": true,
+  "finished": "2026-12-15 19:07:54"
+}

@@ -1,0 +1,195 @@
+TIER-CD｜Run3 代码修改、实验验证及 GPU1 排队任务书
+执行对象：本地 DSH / 代码代理
+仓库：https://github.com/YuqiWang-code/TIER-CD
+审计基准：main 4971dee986c68fc9b6f2a03d96fd6f2f5b2ca194
+
+请直接接管本任务：先同步本地、GitHub、服务器实际代码和 Run2 产物，完成以下修改、测试、排队和实验记录。不要继续优化 baseline，不要修改旧版本结果，不要直接开 IE2 或 Run3 联合训练。只使用服务器物理 GPU 卡 1；卡 0 不使用。允许在 GPU1 上合理并行独立实验，提高显存利用率，但不得影响其他项目或造成 OOM。本文为新一轮设计任务，不代表机制已经验证成功。
+
+一、Run2 结果及本轮要解决的问题
+
+SYSU-CD，strict，seed42，单卡 batch16，200 epochs。根据 Run2 最新执行记录：
+B：Best Val F1=81.4390%，IoU=68.6896%，Recall=80.8330%，Precision=82.0543%，best epoch=12，tail20=79.3903%。
+I2：Best Val F1=81.2865%，IoU=68.4729%，Recall=78.1987%，Precision=84.6282%，best epoch=124，tail20=80.0932%。相对 B：Best F1 -0.1525 pp，tail20 +0.7029 pp。
+E2：Best Val F1=81.2855%，IoU=68.4715%，Recall=81.7423%，Precision=80.8339%，best epoch=16，tail20=79.9414%。相对 B：Best F1 -0.1535 pp，tail20 +0.5511 pp。
+
+结论：两模块均未通过原预注册性能门。后期稳定性变好不等于精度提高，更不能归因给 v2 机制（pulse 日程也改变了）。ICTPD 主要表现为高 Precision、低 Recall；ECSR 方向相反。Run2 尚无完整机制诊断和同步到 GitHub 的原始日志，不能直接宣称阈值过严或教师失效已经被实验证实。
+
+ICTPD v2 源码问题（models/innovations/ictpd_v2.py）：
+1. stable=y<=0.05、changed=y>=0.5，在 stride8/16 排除许多混合网格、小变化及边界；再叠加 self-error<=1、reliability>=0.7、excess>=0.2 等硬门，可能导致有效变化监督覆盖很低。covered_mean 又按所有候选归一化，低覆盖时有效梯度进一步缩小。
+2. 同一预测器的 cross KL-self KL 可以消除一部分预测难度，但仍受冻结 ImageNet 原型质量、预测器能力、地物纹理和配准误差影响，不等于真实变化。GT 与门相交后的 precision 天然高，不能证明原始证据有判别性。
+3. Common/Change 特征虽被切分，却仍直接进入同一个 TFM；辅助 rank / BCE 可以满足而主路径不真正依赖证据。现有 pooled main margin BCE 本质仍是标签监督，不等价于把相对惊异度显式传递给主路径。
+4. v2 的 common 预测器与学生特征共享梯度，且 clean-train 特征用于预测器训练、clean/aug-eval 特征用于筛选，仍存在输入分布偏差；教师在 epoch60 停止，主特征继续变化，best@124/last@199 的辅助诊断不能代表生效期间。
+
+ECSR v2 源码问题（models/innovations/ecsr_v2.py）：
+1. 强化 Keep（2*keep_mean+hard_keep）与 q_action>=0.90 的硬接受门并用，可能从 Run1 的过度纠错走向过度拒绝。当前没有真实接受率/损害率数据，先测。
+2. sparse_student_loss 以全部结构候选为分母，接受稀疏时即使教师有用，传给主模型的监督也可能接近零；需要同时观察选中数量、权重和实际梯度，而不是只看 teacher loss。
+3. 现有 teacher 的三类概率经过类别加权训练，不天然等于实际纠错概率，0.90 不能直接解释成90%修复准确率。教师输入为 detach 特征与概率图，梯度隔离是正确的，要保留；coherent_cf 修复了 Run1 硬/软掩码矛盾，也要保留。
+4. ECSR 最终对学生仍是 GT 已确认的结构错误进行 BCE。教师是否比简单结构加权和同数量随机选择更好，尚未证明；没有 E2_WEIGHT/E2_MATCH 结果时，不得把普通 hard-example mining 的收益归于反事实纠错。
+5. ECSR 的 Keep 保护当前主要作用于教师，学生仍可能因共享特征更新而在正确区域引入误检，需单独记录主模型的 FP/FN 和正确区域变化。
+
+二、训练前必须先完成的 Run2 收尾诊断（不重训 Run2）
+
+1. 核查服务器 Run2 B/I2/E2 的 config.json、summary.json、complexity.json、train_log.csv、innovation_stats.jsonl、梯度诊断文件及真实 best/last checkpoint；完整同步到本地/GitHub（不上传权重）。核实各自训练 commit、单卡、200轮连续、seed、数据 list SHA256、预训练权重 SHA256、训练顺序、loss/ramp/actual weights、eval 指标。Run2 B 在 I2/E2 修复之前启动，不能只因最后 main 一样就宣称运行代码完全一致；逐 commit 确认差异是否仅在 inactive 分支。
+2. Run2 已修复 tools/diagnose_v2.py 找不到 config.json 的问题，但仍须在服务器实跑；确认用 --output 父目录找 config，校验 checkpoint args/run/dataset 与 config 一致。删除或隔离此前 692 字节 error stub（先保留错误记录），不要当有效报告。
+3. GPU1 获取安全使用权限后，执行：
+   cd /home/yqwang/projects/TIER-CD
+   D=train_scripts/v1_tier/Run2
+   for arm in B I2 E2; do
+     for kind in best last; do
+       GPUS=1 bash "$D/diagnose_one.sh" "$arm" SYSU 42 "$kind" || exit 1
+     done
+   done
+   注意：先检查 Run2/common.sh 是否仍写死 GPU0；不要为了补测破坏 Run2 脚本历史，若写死则通过 Run3 专用诊断入口直接调用 tools/diagnose_v2.py，明确 CUDA_VISIBLE_DEVICES=1，按真实 summary 指定权重和输出目录。
+   在同一 conda 环境运行 tools/summarize_v2_val.py --stage screen --output-root /home/yqwang/outputs/TIER-CD --plan docs/experiments/v1_tier/Run2_plan.json。
+4. ICTPD 必须逐尺度记录：不经 GT 筛选的 clean_eval raw excess AUROC/AP、stable/changed/mixed 的分布与数量、hard gate 前后覆盖率、各门条件的拒绝比例、光度干预前后响应、原型熵/使用率、主模型 margin 及屏蔽 c/z 后性能。报告 raw evidence 与 GT gate 指标时严格区分；若无正/负样本，写 NA。
+5. ECSR 必须记录不经 GT 筛选的原始接受动作 precision、accepted count、net_gain=fixed-damaged、正确 FG/BG damage、结构候选覆盖、Add/Remove 各自 precision/coverage、实际 student loss 和梯度占比；至少绘制阈值 0.5/0.6/0.7/0.8/0.9 的 precision-coverage 曲线作为诊断，不据 val/test 曲线逐数据集调阈值。
+6. Run2 只有 best/last 权重时，禁止伪造 epoch5~59 的离线诊断；只能从已有训练日志提取辅助激活期的 coverage、loss、grad 等统计。分别标明 active-window train 与 frozen-aux best/last val，两者含义不同。后续 Run3 在实际生效期增加在线验证诊断。
+7. 如果暂时 GPU1 无安全显存，先完成代码和 CPU/合成测试并让队列等待；不得偷偷换 GPU0。先将诊断任务排在正式训练前。不要等诊断结束才开始写代码；但诊断未通过或缺失时不得把新方案宣称为针对已证实根因的修复。
+
+三、Run3 总设计及硬约束
+
+版本仍为 v1_tier，新增 Run3，不另建 baseline 版本，不覆盖 Run1/Run2。继续使用 C1 的 MobileNetV2、四级 Diff-Mean TFM、Decoder、basic augmentation、CE+2*binary Lovasz-Hinge、200 epochs、batch16、单卡、BF16、AdamW、backbone LR=1e-4、head LR=3e-4、weight decay=5e-4、warmup5、cosine min1e-6、clip1、strict val 选模、argmax。I/E 辅助仍沿用 Run2 pulse（I epoch5~9 ramp、E student10~14 ramp、30~60 衰减、60 起关闭；E teacher5~59）。训练周期不变，便于隔离机制改变。不得使用 test-as-val，不改数据集划分。
+
+本次只允许 ICTPD 增加很小的可部署证据路由；ECSR 仍训练期专用。这个决定是为了让预测证据真正影响主路径，而非仅增加损失。C1 2,894,018 params / 1,062,109,184 fvcore FLOPs；I3 目标新增参数 <0.02M、FLOPs <0.02G，实测为准，整体必须 <5M、约3G 以内。若路由本身已带来收益，则明确归因给结构而非 ICTPD；不能把 I3 的非零新增部署开销写成零。所有新的部署参数必须计入 build_deploy_model、实际推理、复杂度和 latency；教师、原型、辅助 predictor 均剥离。E3 部署仍严格 C1。不要加新骨干、频域、注意力大模块或大教师。
+
+四、ICTPD v3：用经校准的可预测性证据指导主特征（I3）
+
+核心假设：相对不可预测性在排除自身预测难度和外观扰动后，能提供独立于普通差分的变化证据。如果没有独立可辨性，则不应强迫主模型学习该证据。本轮以 v2 为基础，不另造三元解耦或宣称已经分离 nuisance。
+
+4.1 改造证据教师（新增 models/innovations/ictpd_v3.py，保留 v1/v2 文件和 checkpoint 语义）
+- 保留训练集 bank K=16、固定参考编码器、Stage2/3、pair_errors 与光度干预。bank 路径、SHA256 和 meta 按 Run2 严格校验，不重新拟合来追求涨点。
+- 教师 predictor 使用同一 BN 模式的 detached clean_eval / aug_eval 公共半通道，固定原型 q 为目标。预测损失 self KL 在有效网格上学习，cross KL 在稳定网格学习；教师参数独立优化，不通过 predictor loss 反向传播到主 encoder/proj。clean/aug 不更新学生 BN，禁止 GT 输入 predictor。用同一 predictor 计算 clean/aug 的 signed excess，保留原始未截断值。
+- teacher 仍用 GT 界定训练时稳定区域，但输出用于学生的 raw evidence 不依赖 GT 筛选；严格区分 teacher score 和标签。不要在训练中人为把 changed 分数抬高后再用 AUROC 证明可预测性。
+- 以 soft label y 表示每网格的变化覆盖率，valid fraction v；训练选择性监督不再用 y>=0.5 排除小变化：稳定权重 v*(1-y)，变化权重 v*y，混合格不强制当纯前景。纯 stable/changed 仍用于可比诊断，另报告 0<y<0.5 分组，不改变诊断口径。
+- 用 r=exp(-abs(excess_aug-excess_clean)/0.5) 和 self 误差的连续可信权重 w_self=exp(-0.5*(se_clean+se_aug))，二者 detach；w=r*w_self。教师目标采用 e_target=tanh(excess_clean / 0.5)，范围[-1,1]，不把负 excess 直接截断成零。0.5 为首轮登记温度，不进行网格搜索。对照 raw excess AUROC 与该连续映射的 AUROC。必要时只用 train 数据确定数值尺度，不用 val/test 调分布。
+- 保留一项轻量、软覆盖的特征分工损失作为独立可测项：dc=cosdist(c1,c2)，dz=cosdist(z1,z2)，对稳定区域的 dc/dz 约束与变化区域的 dz-dc margin 使用上述软权重；不要恢复 Run1 全区域强不变性。若 teacher 无判别性，先停止给学生传该证据，而不是强行依靠 GT 监督撑起 I3。
+
+4.2 让证据进入真正的推理图（models/model.py）
+- 在 Stage2（C=96, 32x32）和 Stage3（C=160, 16x16），对现有 D=abs(p1-p2)、M=(p1+p2)/2 增加一个共享时相对称的轻量 EvidenceRouter；每尺度结构为 Conv1x1(2C,16,bias=True) -> GELU -> Conv1x1(16,1,bias=True)。输入是两帧对称 D/M，输出 raw logit g。末层 weight/bias 初始化为0，初始路由严格等于原 C1。
+- 训练与推理均使用同样路由，不需要 GT、q、reference、predictor 或额外图像输入：g=tanh(router(cat(D,M)))；D_mod=D*(1+0.25*g)；M 保持原样。将 [D_mod,M] 输入原 TFM 的 Conv-BN-ReLU。该形式是小幅残差调制而非硬屏蔽；训练/推理都保留 router。先验证交换 T1/T2 输出不变；路由关闭时应与 C1 完全一致。仅两个尺度启用，其余不变。
+- 预计新增 8,258 左右参数（请按实际模型逐层计算；2C->16+16->1 每尺度合计 32C+33，总计 8,258），主要 1x1 卷积 MACs 约 4.49M（按 fvcore 重新测；元素级算子另说明）。不引入大计算量。
+- 证据蒸馏：L_route = sum(w*valid*SmoothL1(g,e_target))/sum(w*valid)。教师 e_target 与 w detach。对稳定/变化软权重分别归一化后取有效类别均值，避免全背景主导。w 很小时记录 effective sample/weight；不靠极小分母放大噪声。若一类缺失仅平均存在类。具体权重以实现代码与配置锁定。
+- L_I3_student = L_route + 0.1*L_partition（首轮登记；外层仍为原 pulse 0.10）。teacher predictor 独立 teacher loss，teacher 与主模型梯度路径单测。route 主分割梯度始终正常；epoch60 后只停止教师与辅助蒸馏，路由仍通过主 CE+Lovasz 学习。增加日志记录路由饱和比例、g 的分布、L_route、L_partition、student/teacher 梯度比例。
+- 不再叠加 v2 的 evidence BCE 到主 logits，避免同一 GT 多次重复监督。不要把 v3 的可预测性分数当成 ground-truth CD 概率。若 raw teacher 的 active-window AUROC 低于0.60或 evidence 无区分性，记录机制失败，不能仅凭路由结构涨点宣称 ICTPD 有效。
+
+4.3 必需的结构/机制对照
+I3_ARCH：同一 router、同一初始化、同一主分割路径，不构建教师，不加蒸馏和 partition；用于隔离新增结构收益。
+I3：router+上述完整教师与蒸馏、partition。
+如果 I3 通过初筛，再跑 I3_NOPRED（相同 router + 相同 partition，以软 GT 2y-1 代替教师证据，权重规则预先固定）和 I3_NOINTERV（相同 predictor/route，取消光度干预，w 仅 self 可信度）；需要进一步归因时加 I3_MATCH（同一教师、在每图/覆盖率分组内打乱证据目标，保留目标值/权重分布；匹配位置作用，不引入 test）。各模式部署图和训练预算相同。I3_ARCH 是第一阶段必做，不用等 full 涨点后再补。
+
+五、ECSR v3：保留真实结构错误，降低筛选失效风险（E3）
+
+核心假设：相同修复数量/有效损失下，能拒绝不可靠位置的教师比直接结构误差加权更有效。不能用“teacher 自己修复率高”代替学生指标。E3 不改推理图。
+
+5.1 结构错误定义与教师
+- 新增 models/innovations/ecsr_v3.py，继承/复用 v2 中 real_structure、coherent_cf、repair、teacher_cost；原 v1/v2 文件不改。仍用当前主 margin.detach().sigmoid() 获取真实 FP/FN，GT 仅用于训练标签和选择候选，ignore 及边缘规则保留，Add/Remove/Keep 三类互斥；不构造纯随机假错误来替代真实错误。
+- 保留教师输入 detach，独立优化；教师不看 GT、FN/FP 或 structural selector；保持 coherent_cf 修改 p_cf 与 P_cf 同步。Keep 保护仍保留，但首轮不同时重调 teacher_cost，先解决接受机制与监督强度。记录教师独立的正确 FG/BG 损害；无 GT 的 accepted_precision 必须在全部有效像素统计。
+- 将固定 q>=0.9 改为连续可靠性筛选：对 P=0 计算 s_add=q_add-q_keep，对 P=1 计算 s_remove=q_remove-q_keep；只允许动作优于 Keep 且优于另一动作，保持标签无关的 raw gate。可靠度使用 detach 的 max(s,0)，范围[0,1]。首轮固定 score 门槛 s>0；不声称该分数是校准概率。保留 q>=0.90 的旧门作为诊断参照。训练不根据 val 反复调阈值；若全量 val raw gate 误伤过多，E3 机制门未过，不降低标准。raw gate 统计在 GT 相交前，便于看是否重新出现 Run1 误伤。
+- 允许通过 GT 核验后的结构候选获得连续权重，拒绝不合格动作，不向学生蒸馏错误 pseudo-label。对 Add/Remove 分开统计，若仅一类有效，不能强行补另一类。教师 warmup5~9，学生从10开始；不训练或蒸馏 test 数据。
+
+5.2 修复监督的有效强度（关键）
+- 学生损失仍使用真实标签的 margin BCE。令 A=add&raw_ga，R=rem&raw_gr；在各类上用权重 w 归一化，但加入覆盖保护而非直接放大极少像素：L_add=sum(w*softplus(-margin)*A)/max(sum(w*A), 0.1*N_add,1)，L_remove 同理（softplus(margin)）。仅平均有结构候选的类别；无选中则该项为零。0.1 为预注册的覆盖下限系数。与 v2 按全部候选归一化相比，在覆盖适中时能保留有效信号、在低覆盖时自然减弱，避免空 gate 数值异常。
+- 不改基础主 CE+Lovasz；L_E3_student=(L_add+L_remove)/present，外层仍 0.10 pulse。教师独立 teacher_loss，不回流主模型。不要根据 teacher loss 大小与主 loss 的数值比直接判断梯度强度，必须测共享参数上的梯度范数/余弦（学生损失对主模型、教师对主模型应为零）。
+- 统计：结构 FN/FP 候选计数、raw 接受及 raw 修对/误伤、GT 核验后实际 selected count、sum weights、实际 denominator、有效覆盖、L_student、主/辅助梯度、前景/背景损害率及 net_gain；并记录 Add/Remove 分开数值。可额外记录高置信正确区域主预测在 epoch 间的变化，用于判断误改，不把教师 net_gain 当主模型 F1 提升。
+
+5.3 简单对照必须先验证（E3_WEIGHT、E3、必要时 E3_MATCH/E3_NOCF）
+- E3_WEIGHT：不构建教师；对同样 real_structure 的 Add/Remove 全部用 GT BCE（w=1），同一 student pulse 与 class normalization。这样直接回答结构错误监督本身是否有效。此对照不是严格同有效权重，不能单独证明教师选择价值。
+- E3：完整教师、连续可靠性、coherent CF、上述学生监督。
+- 若 E3 有明确收益，再做 E3_MATCH：同一教师、同一每图每类 GT 核验后选择数量，权重随机排列到同类结构候选上，分母一致；尽量记录实际学生梯度差别，隔离选择位置价值。E3_NOCF：只移除 coherent CF，其他完全相同。若 E3_WEIGHT 更好或追平 E3，优先判定“结构错误加权有效，教师机制尚未成立”，不要把 E3 写成创新成功。
+- E3 原始接受精度≥90%、net_gain>0、正确 FG/BG damage 各≤0.5%、结构覆盖≥5%（在教师实际激活期的全量 val，或预先固定的中间诊断集上以全量 val 确认）。拒绝所有像素不算通过。若连续门未满足保护标准，即使 GT 核验使学生没有错误标签，也不能称为可靠反事实教师。
+
+六、models / tools 具体修改要求
+
+1. models/innovations/ictpd_v3.py、ecsr_v3.py：新增实现；v1/v2 文件不改。训练模式枚举与构建明确按实现版本分发。common.py 保留 pulse/stream generator，新增软权重均值、分组计数、可复现 matched sampling 的必要短函数，不加无意义抽象。
+2. models/model.py：在正常主路径计算 D/M 后加入可选 EvidenceRouter（建议命名 routers 或 evidence_router，不能放在会被 deploy_state_dict 剥离的 ictpd. 前缀中）。明确 router_mode=off/v3，I3_ARCH 与 I3 同结构；训练期再调用教师。forward 在 epoch60 后/ eval 不调用任何辅助；router 仍执行。避免为了 aux 额外更新主 BN。已有 baseline 的原 concat/diff_mean 路径完全兼容。
+3. models/build.py：model_config 按 checkpoint args 恢复 router_mode、ictpd_mode、ecsr_mode、impl_version 等；旧 checkpoint 缺字段时默认 off。build_deploy_model 关闭教师/辅助头但保留 router_mode。deploy_state_dict 只过滤 aux2./aux3./ictpd./ecsr.，不误删 router。加载必须 strict=True，禁止对不匹配权重用 strict=False 吞掉错误。对 I3_ARCH/I3 相同主图权重验证 deploy logits 与完整模型 eval 的 FP32 max_abs_diff≤1e-6。
+4. models/train.py：保留 Run2 核心配方校验，按 impl_version 或 round 明确区分 Run3。新增 modes/route flags 和损失配方常量；Run3 不再硬编码所有 arm 部署都等于 2,894,018/1.062109184，B/E3 系列仍严格该值，I3 系列用实测注册的相同 router 复杂度且满足预算。保存 config/summary/epoch 连续日志/真实 best 路径及 SHA256/环境/commit/数据及 bank hash。严格 resume 配置和 RNG 校验；新 run 从同一 ImageNet 权重开始，不从旧创新 checkpoint 接着训练。训练所有主图参数相同初始化时需独立辅助 RNG，路由额外初始化不得改变 C1 参数初始化和 DataLoader 样本顺序。
+5. models/engine.py：沿用 pulse，但 I3 teacher loss 必须单独纳入优化（不乘 student 的 pulse 权重；只在 active window），保持 student loss 的外层系数和 main/aux 独立 clip；确保教师梯度不影响主参数，router 属主参数。联合模式如果以后开放，I/E active flags 分开，不用一个全局 student_active 误触发不同机制。记录梯度 norm/cos 时包括 backbone/proj/TFM/head 的代表性共享参数，不能只用辅助参数；每轮记录 peak allocated/reserved memory、有效权重、有效梯度。空 mask、无变化、无候选、全拒绝时返回可微零，不产生 NaN。
+6. models/complexity.py：完整部署图实测 fvcore 双输入 256x256，记录 unsupported ops 和训练总参数、trainable 参数（冻结 reference 不算可训练）、推理参数；实际部署 FPS/峰值显存后续在 GPU 独占时测，禁止使用共享卡 wall time 冒充公平速度比较。
+7. models/test.py：沿用 Run2 strict/真实 best/部署校验；Run3 I3 允许新 router 部署图，不允许教师参与 test。test 仅 freeze manifest 登记且经批准的模型；筛选阶段绝不运行 test。
+8. tools/diagnose_v3.py：新增或在共享工具中明确 v3 分支，不覆盖 v2 旧诊断。用实际模型源码提取同一 forward 的特征，禁止 fallback 到不同机制的近似实现却当正式数据。Run3 在 epoch 10、30、59（0-based）对固定、预先登记的 val 子集做无梯度机制诊断（例如从 val 固定 hash 选 256 对，所有臂同一名单），不用改变 best 选择规则；记录 active-window 诊断 JSON。关键机制在 epoch59 另做一次全量 val 诊断，或在同一 epoch 训练结束时直接运行全量诊断；恢复 model.train 状态及 RNG，不改变训练流。无需保存中间全量 checkpoint；best/last 继续保留。best/last 若已超过60，诊断标注“教师已退出，当前 student 特征可能漂移”。
+9. tools/summarize_v3_val.py、build_v3_freeze.py：按 Run3 预注册 plan 读取真实 config/summary/log/hash/diagnostics，只允许 val 决策；同一组对照必须同 seed、同 train/val 划分、同 schedule、同 commit/配方。新增目录后同步 tools/collect_metrics.py 的 round/protocol 识别，先 dry-run；指标不混入历史 test-as-val。先修复 diagnostics 输出目录和 checkpoint/config 对应关系，拒绝 error stub、缺项、部分 val 冒充全量。
+10. 测试：新增 tests/test_innovations_v3.py，覆盖空样本、路由零初始化、交换不变、教师与主梯度隔离、同帧/跨帧校准、软覆盖混合格、raw gate 不看 GT、GT 核验、denominator、coherent CF、matched 数量/权重、pulse 退出、随机流、strict load、resume、真实 bf16 一小批、部署一致性。执行现有全量 pytest；服务器 GPU1 单卡 smoke 通过才开始正式训练。先在 CPU 完成合成测试，不因卡忙跳过检查。
+
+七、train_scripts/v1_tier/Run3 目录与脚本
+
+新增且仅新增本轮文件，Run1/Run2 启动脚本保留：
+train_scripts/v1_tier/Run3/
+  README.md            操作说明、参数表、队列状态、命令示例
+  common.sh            统一环境/路径/arm映射/物理GPU1校验/锁
+  prepare_bank.sh      复用 Run2 训练集 bank，严格 hash/meta 检查，不强制覆盖
+  smoke.sh             CPU/服务器 GPU1 测试入口，独立 _smoke 目录
+  train_one.sh         单个预注册 arm，严格参数、禁止重名、resume校验
+  diagnose_one.sh      Run2/Run3 专用诊断入口，明确版本与真实 ckpt/config
+  train_screen.sh      生成并执行已批准首轮队列，不自动扩展
+  queue_gpu1.sh        唯一负责 GPU1 排队/显存并行调度的控制器（也可用 Python 实现 tools/queue_gpu1.py + shell wrapper）
+  train_confirm.sh     条件通过后经 plan 批准，运行对照与 seeds
+  train_all.sh         跨数据集，仅通过门后明确批准
+  freeze.sh            读取 Run3 plan 和有效 val 证据，冻结 checkpoint
+  test_one.sh         只测试 Run3 冻结清单内权重，hash校验，输出 canonical 路径
+  test_all.sh         遍历冻结清单，已完成且核验一致则跳过
+
+脚本必须使用 LF、无 BOM，set -euo pipefail，bash -n 每个文件。沿用服务器路径：
+ROOT=/home/yqwang/projects/TIER-CD
+OUTROOT=/home/yqwang/outputs/TIER-CD
+CKROOT=/share_datasets/yqwang/checkpoints/TIER-CD
+DATAROOT=/share_datasets/CD
+source ~/miniforge3/etc/profile.d/conda.sh; conda activate tiercd
+CUDA_VISIBLE_DEVICES=1（物理卡1，进程内 cuda:0；检查 GPUS 只能为1，不允许覆盖成0）
+运行名：Run3_<ARM>_<dataset小写>_seed<seed>_strict
+输出：$OUTROOT/v1_tier/$RUN/<canonical>/
+权重：$CKROOT/v1_tier/$RUN/<canonical>/
+canonical: SYSU-CD-256、LEVIR-CD-256、WHU-CD-256、CDD-CD-256。
+
+新增 docs/experiments/v1_tier/Run3_plan.json、Run3_设计与执行记录.md。screen 只预注册以下训练，不自动批准 controls/seeds/joint/cross/freeze：
+B（off/off、无router）、I3_ARCH（router开、无教师）、I3（router开、ICTPD v3）、E3_WEIGHT（ECSR结构加权）、E3（ECSR v3）。
+优先复用同轮 Run2_B 作为参考，但正式 Run3 screen 要重新训练 B，以隔离训练代码变化，并核对同 seed 复现差异。Run3 不新跑 I1P/E1P，除非后续明确需要解释跨版本 pulse 贡献。所有任务使用单独 run name、输出、端口。实际 CLI 命名由 DSH 在 train.py 与脚本同步实现，不得直接使用未实现的 flag；建议 --impl-version 3 --router-mode off/v3 --ictpd-mode v3_full/... --ecsr-mode v3_full/v3_weight/...，保持其他 C1 参数与 Run2 一致。
+
+train_one.sh 的固定参数参考（把 arm 映射到实装 flag，完整参数不得省略）：
+ torchrun --nproc_per_node=1 --master_port="$PORT" -- models/train.py \
+   --dataset "$DS" --version v1_tier --run "$RUN" --protocol strict --seed "$SEED" \
+   --data-root "$DATAROOT" --output-root "$OUTROOT" --ckpt-root "$CKROOT" \
+   --epochs 200 --batch-size 16 --crop-size 256 --workers 8 --eval-workers 4 --eval-batch-size 8 \
+   --lr-backbone 0.0001 --lr-head 0.0003 --weight-decay 0.0005 --warmup-epochs 5 \
+   --min-lr 0.000001 --clip-grad 1.0 --eval-every 1 --tfm-mode diff_mean \
+   --aug basic --loss-type hinge --lovasz-weight 2.0 --cutmix-prob 0 \
+   --innovation-policy pulse --innovation-start 5 --innovation-ramp 5 \
+   --innovation-decay-start 30 --innovation-end 60 --ecsr-student-start 10 \
+   --ictpd-weight 0.10 --ecsr-weight 0.10 --resume "$RESUME" "${ARM_FLAGS[@]}"
+确认现有 train.py 支持所有参数；仅 I3 及需要 bank 的消融传 --ictpd-bank 和 hash。B/I3_ARCH/E3_WEIGHT 不依赖 bank。
+
+八、GPU 卡1排队及并行策略（必须执行，不占用 GPU0）
+
+用户授权：GPU1 等待可用时训练，能安全并行则并行。不能因显存有空就不顾其它任务持续占卡。具体要求：
+1. 先检查 nvidia-smi -i 1 与实际进程/共享服务器规定；查询物理卡1的 memory.total、memory.used、memory.free、utilization.gpu。不得终止其他项目、不得占 GPU0。物理卡与 CUDA 逻辑编号区分清楚。
+2. 建立唯一队列控制器，持有 GPU1 调度锁（flock；同项目多个调度器不得重复启动）。每个 run 还有独立 run lock，防止同名重复训练。允许并行时，仅控制器启动的子任务可绕过原 Run2 全卡独占锁，不把 ALLOW_CONCURRENT=1 无条件开放给所有脚本。独立端口，例如 29731 起递增，检查无冲突。日志以 run 命名单独保存，队列记录 PID/进程组、开始/退出时间、return code、当前阶段、预估/实测显存。
+3. 队列优先级：Run2 补诊断 → Run3 GPU smoke/峰值显存试测 → B、I3_ARCH、E3_WEIGHT、I3、E3 的 screen。诊断、smoke 与正式训练分目录；先确认实际 active epoch 的峰值，不能只拿 epoch0 inactive 的显存估算。可使用真实 train batch16 的 active forward/backward/optimizer step 小规模试测，统计 torch.cuda.max_memory_reserved，并结合 nvidia-smi 观测进程峰值。对于 B/router/E3_WEIGHT 与 I3/E3 分别估算，不以一个模型代替所有模型。
+4. 默认 MAX_JOBS=2；在已有真实峰值证据、外部占用稳定、系统 RAM/CPU/I/O 可承载的情况下，允许提升至3；不默认一次启动5个进程。每个待启动任务要求 free_mib >= ceil(1.25*该任务实测峰值reserved_mib)+reserve_mib，reserve_mib=max(4096,总显存10%)；在当前在跑任务尚未到达 active peak 时，还要扣除它们预计峰值与当前占用的差值。保留其他项目的余量，不抢占。以上为初始保守调度参数，记录实际 GPU 容量与共享情况后可安全调整，不改变训练数学配置。
+5. 启动前至少连续两次采样（30~60秒间隔）确认空余显存稳定；控制器轮询 60~120 秒。若 GPU1 被其他任务占满，保持等待，不启动；已有任务异常 OOM 时停止新增任务，保存错误日志，仅在资源释放后用原配置合法 resume（有完整 last/config/CSV 才续训），不能偷偷减 batch/分辨率、不能自动无限重试、不能清理其他人的进程。没有可靠 checkpoint 的失败首次运行应归档残留，明确人工记录后才使用新尝试目录。
+6. 并发仅是资源调度，不是科研变量：seed、数据顺序、每步学习率、batch、epoch、loss 都固定。若有 OOM/代码修复/环境改变，必须登记对应 commit 和续训情况；禁止只挑涨点 run 重跑。并发 wall time 不能用于正式效率比较；正式速度测试在独占条件下测。
+7. 队列运行要可恢复：状态写入独立 JSON/TSV，检查进程是否活着、summary 是否完成、日志是否连续；已经完成的任务跳过训练、只补缺失诊断。子任务失败不覆盖已完成结果；停止后续相关依赖，保留其他独立合法任务，记录原因。train_screen.sh 不要像 Run2 那样由单个 diagnose 失败使其余训练无声丢失；训练完成与诊断完成分别标记。禁止因 train_screen 重新执行而重复创建同名 run。
+8. 在服务器通过 smoke 后启动队列，例如：
+   cd /home/yqwang/projects/TIER-CD
+   mkdir -p /home/yqwang/outputs/TIER-CD/_queue/Run3
+   nohup env GPUS=1 APPROVED=1 MAX_JOBS=2 bash train_scripts/v1_tier/Run3/queue_gpu1.sh \
+     > /home/yqwang/outputs/TIER-CD/_queue/Run3/controller.log 2>&1 &
+   echo $!
+   这是 DSH 需要实际创建、核验并启动的脚本，不是当前 ChatGPT 已经执行的命令。启动后回报 PID、GPU1 当前情况、等待原因或实际运行的 arm、显存预算、日志位置。不要只回“已排队”而无可核验记录。
+
+九、实验通过门与停止规则（预注册后不随结果更改）
+
+1. Screen：所有 arm 只在 SYSU seed42，200轮，strict。以 Run3_B 为共同对照。Best Val F1 ≥B+0.5pp、IoU 同向、tail20≥B-0.3pp 为基础性能门；指标按完整精度计算。另报六指标、best epoch、F1 curve、FP/FN、实际部署复杂度及峰值显存。不能用更好的 tail20 掩盖 best F1 未达标。
+2. I3 必须同时优于 I3_ARCH（目标≥0.2pp）且 raw evidence AUROC≥0.60，活跃阶段有效变化权重/覆盖不能近零；报告小变化/混合格覆盖、反事实 c/z 屏蔽与 route ablation。若 ARCH 已有收益而 I3 无额外提升，则不能称可预测性机制有效。若后续 no_pred/no_interv 追平，不能声称预测或干预不可替代。
+3. E3 必须性能门通过、优于 E3_WEIGHT（目标≥0.2pp），并满足真实 raw gate precision/net_gain/damage/coverage 门。后续 E3_MATCH、E3_NOCF 必须分别检验选择与反事实贡献；若更简单控制追平，则不保留复杂教师作论文创新。不要把事先 GT 相交之后的 accepted precision 当真实精度。
+4. 若某模块通过，才申请/登记下一阶段 matched/no_pred/no_interv/no_cf 与 seed43/44 对照。三种子配对平均提升≥0.5pp、至少2/3为正；不筛选 seed。只有两模块均独立有效才考虑 IE3；联合不低于较强单项（允许0.1pp噪声），另外记录交互项。跨数据集须统一机制配置，LEVIR/WHU/CDD 仅在单机制通过后进行，不用其他数据集救 SYSU 失败。
+5. 两模块都未过门：停止 Run3 后续，不自动修改门槛/加权重/重跑/换 backbone；提交机制诊断和是否停止该研究路线的决策。允许诚实记录失败，不能把辅助监督带来的微小波动写成创新。以上阈值为研究决策线而非统计显著性证明。
+6. 测试只在通过门、冻结明确清单后进行；不测失败 screen 的 test。最终记录 six metrics、部署 Params/FLOPs、trainable params、实际配置、seed、划分 hash、checkpoint hash 和 commit。旧 Run2 的 test_pending 保持原样。
+
+十、最终交付给我
+
+- GitHub 提交：Run3 实现、脚本、单元测试、设计及执行记录、Run3_plan.json；保留旧版本可复现。
+- Run2 补齐原始日志/诊断并回填 Run2 记录，明确事实与假设，保留失败 stub 的错误记录。
+- Run3 smoke 通过证明、每个 arm 的理论与实测部署复杂度、显存试测结果；队列 PID 与日志、GPU1 的实际排队/并行状态、等待原因。
+- 训练完成后自动汇总 val 报告及机制诊断，更新 docs/experiment_metrics.xlsx（先 dry-run），不自动解锁后续阶段或 test。记录所有失败、代码版本差异和真实异常，不编造结果。
+
+请按以上顺序开始：同步→审计→实现→CPU测试→GPU1诊断/冒烟→安全排队→按门筛选。训练任务可以由 DSH 在服务器后台运行，但必须提供真实 PID 与可追溯日志；如 GPU1 无安全资源则由队列等待。禁止为缩短等待时间擅自改用 GPU0。

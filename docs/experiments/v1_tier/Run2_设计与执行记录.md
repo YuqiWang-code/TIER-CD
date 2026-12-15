@@ -37,17 +37,17 @@
 
 ### 2.1 新增/修改代码
 
-- 新增 `models/innovations/ictpd_v2.py`（`PredictScaleV2`、`ICTPDV2`、`pair_errors`、`covered_mean`、`evidence_gates`、`needs_bank`；v2_full/no_pred/no_interv/match；每尺度与平均 stats 键 `i2_*`）。
-- 新增 `models/innovations/ecsr_v2.py`（`ECSRV2`、梯度分离 teacher、代价敏感 keep/hard keep、coherent CF、接受 gate、稀疏学生监督；v2_full/no_cf/weight/match；stats 含 gate 接受/修复/损害计数与率）。
-- `models/innovations/common.py`：新增 `pulse_schedule`、显式 hash 随机流（`STREAM_NAMES`：`train/main`、`train/ictpd_view`、`train/ictpd_gate`、`train/ecsr_cf`、`train/ecsr_gate`、`train/cutmix`；`stream_generator`）、`InnovationStats`（浮点均值+计数求和，zero-denominator 保留 0 但 CSV 显示空）；保留旧接口。
+- 新增 `models/innovations/ictpd_v2.py`（`PredictScaleV2`、`ICTPDV2`、`pair_errors`、`covered_mean`、`evidence_gates`、`needs_bank`；v2_full/no_pred/no_interv/match；模块内返回每尺度与平均 stats 键 `i2_*`；审计更正：Run2 训练日志只落盘聚合键，每尺度键未落盘）。
+- 新增 `models/innovations/ecsr_v2.py`（`ECSRV2`、梯度分离 teacher、代价敏感 keep/hard keep、coherent CF、接受 gate、稀疏学生监督；v2_full/no_cf/weight/match；stats 含 gate 接受/修复/损害计数，训练日志键为 `e2_*`；比率由诊断/汇总计算；审计更正）。
+- `models/innovations/common.py`：新增 `pulse_schedule`、显式 hash 随机流（`STREAM_NAMES`：`train/main`、`train/ictpd_view`、`train/ictpd_gate`、`train/ecsr_cf`、`train/ecsr_gate`、`train/cutmix`；`stream_generator`）、`InnovationStats`（浮点均值+计数求和；缺失/None 时 CSV 留空，已记录的 0 值按 0 输出；审计更正）；保留旧接口。
 - `models/backbones/mobilenetv2.py`：新增 `forward_until(x, stage=3)`/`forward_stem_to_stage` 只跑 `TAPS[:stage]`（不改变原 `forward`）。
-- `models/model.py`：扩展 v2 mode 枚举；`forward(t1,t2,mask=None,innovation_active=True,student_active=True,aux_generator=None)`；inactive 时完全跳过创新 forward；v2 干预分支用 `freeze_bn_stats(encoder,proj)` 保证 clean/aug 同 eval BN；返回 `{"innovation_losses":…, "innovation_stats":…, "teacher_loss":…}`；`deploy_state_dict` 剥离前缀含 aux2/aux3/ictpd./ecsr.；新增 `match_generator(model, sample)` 保证三臂数据顺序一致。
+- `models/model.py`：扩展 v2 mode 枚举；`forward(t1,t2,mask=None,innovation_active=True,student_active=True,aux_generator=None)`；inactive 时完全跳过创新 forward；v2 干预分支用 `freeze_bn_stats(encoder,proj)` 保证 clean/aug 同 eval BN；返回 `{"innovation_losses":…, "innovation_stats":…, "teacher_losses":…}`（审计更正键名）；`deploy_state_dict` 剥离前缀含 aux2/aux3/ictpd./ecsr.；新增 `match_generator(model, sample)` 保证三臂数据顺序一致。
 - `models/engine.py`：pulse 日程生效权重、辅助 optimizer group（main/aux 独立 lr 与 clip，记录 main/aux grad norm）、`innovation_active`/`student_active` 标志、每 50 步日志、显存峰值/耗时统计；checkpoint 保存/恢复 RNG 状态（含 DataLoader generator）并改为 `weights_only=False` 读取；`restore_rng` 对 CUDA 设备加载的字节张量做 CPU 转换。
 - `models/train.py`：新 CLI/校验（`validate_v1` 强制 strict、diff_mean、batch16、epoch200、world1、policy pulse 兼容；`--innovation-policy`、`--innovation-decay-start`、`--innovation-end`、`--ecsr-student-start`）；`core_config` 扩展不可变键（含 impl_version、bank sha、schedule、weights、split fingerprints、git commit 等）；`resolve_resume` 先检查再建目录、auto 校验 last+config+csv、none 拒绝已有输出；`load_ictpd_bank` 严格校验 meta（dataset/split/k/temperature/algorithm_version/seed/train_list_sha256/encoder_weights_sha256/tensor shape/finite）+ bank sha；`summary.json` 增 `seed`、`best_checkpoint_sha256`、`epochs_planned`；完整参数/FLOPs/统计输出。
 - `models/build.py`、`models/test.py`：v2 mode 解析；`load_model/load_deploy_model` strict；`test.py` 验证 dataset canonical/version/run/mode、strict 只用 best、`--verify-deploy` 用真实 val 样本比较完整与部署模型输出；结果 JSON 带 checkpoint sha256、version、run、protocol 等字段。
 - `tools/build_ictpd_bank.py`：bank 元数据 provenance（`ictpd-bank-v1`、seed 2026、temperature 0.1、train_list_sha256 等）；已有资产不一致拒绝覆盖（需 --force）。
-- 新增工具：`tools/diagnose_v2.py`（val-only 全量 ICTPD/ECSR 机制诊断，输出 JSON+PNG；含 raw AUROC、coverage、prototype usage/entropy、光度强度 0/.5/1、feature ablation、zero z/c 干预、accepted precision/net gain/damage、CF 一致性）、`tools/summarize_v2_val.py`（按 plan 汇总/校验 stage 报告、emit-stage TSV）、`tools/build_v2_freeze.py`（冻结 manifest/entry/test 校验）、`tools/smoke_run2.py`（8 项启动前检查）。
-- 新增 `train_scripts/v1_tier/Run2/` 十二个脚本：`common.sh`（单 GPU 锁定、arm_modes、canonical_ds、bank_path、run_name）、`prepare_bank.sh`（复用并校验 bank，不 --force 覆盖）、`train_one.sh`（严格参数、RESUME none/auto、bank sha 传入、预注册 screen 检查）、`smoke.sh`、`train_screen.sh`、`train_confirm.sh`、`train_all.sh`、`diagnose_one.sh`、`freeze.sh`、`test_one.sh`、`test_all.sh`、`README.md`。
+- 新增工具：`tools/diagnose_v2.py`（val-only 全量 ICTPD/ECSR 机制诊断，输出 JSON+PNG；含 raw AUROC、gate coverage/精度、prototype usage/entropy、excess/self/common 分布、zero z/c 干预、accepted precision/net gain/damage；审计更正：CF 一致性字段在 v2_full/v2_match 硬编码 True、尚无实测；未实现原文所称的“光度强度 0/.5/1、feature ablation”）、`tools/summarize_v2_val.py`（按 plan 汇总/校验 stage 报告、emit-stage TSV）、`tools/build_v2_freeze.py`（冻结 manifest/entry/test 校验）、`tools/smoke_run2.py`（8 项启动前检查）。
+- 新增 `train_scripts/v1_tier/Run2/` 11 个 shell 脚本及 `README.md`（共 12 个文件；审计更正）：`common.sh`（单 GPU 锁定、arm_modes、canonical_ds、bank_path、run_name）、`prepare_bank.sh`（复用并校验 bank，不 --force 覆盖）、`train_one.sh`（严格参数、RESUME none/auto、bank sha 传入、预注册 screen 检查）、`smoke.sh`、`train_screen.sh`、`train_confirm.sh`、`train_all.sh`、`diagnose_one.sh`、`freeze.sh`、`test_one.sh`、`test_all.sh`、`README.md`。
 - `docs/experiments/v1_tier/Run2_plan.json`：预注册阶段、arms、datasets、seeds、gates；screen 已按规范设为 `approved: true`（预注册，非自行追加）。
 
 ### 2.2 验证与已修问题
@@ -99,6 +99,15 @@
 - 待办（GPU0 当前被 bqwang `3dinvnet` 占 30.7 GiB、GPU1 被 CASA/lsrep 占 27.4 GiB，仅余 1.2/4.7 GiB；00:07 探查时无 TIER-CD 进程）：在 GPU0 空闲后执行 §6 的 `diagnose_one.sh {B,I2,E2} SYSU 42 {best,last}`（`ALLOW_CONCURRENT=1` 视共享情况）与 `summarize_v2_val.py --stage screen`，把 screen 报告与机制门结论回填本文档、更新 `docs/experiment_metrics.xlsx`，再按 §7 停止规则决定是否终止两机制的论文创新叠加。
 - 初始终端记录：B arm 单进程约 40s/epoch；14:51 B epoch78 时 GPU0 三进程合计 8.6 GiB，全部稳定运行；I2/E2 ramp=0.00 epoch0 正常输出主损失。
 
+### 4.3 审计补注（2026-12-16，依据本地 outputs 与 HEAD 代码）
+
+- **证据状态**：B 的 `diagnostics_val_best.json`（692 B，SHA256 `24b2528f3a1dec9d810ba5cdf1d90218b7674e0cc78e633ad595b397c118a1d1`）是 `diagnose_v2.py` 因 config 路径错误写出的 error stub（`seed=null`、`epoch=null`、`checkpoint_sha256=null`、`num_images=0`、`errors` 非空），**不是机制证据**；I2/E2 的 best/last 诊断 JSON 与 `Run2_screen_report.json` 本地均不存在，三臂均无 `diagnostics_val_last.json`。正式机制门尚未完成，不能写“机制通过/机制有效”，也不能据此声称阈值过严或 teacher 失败已被证明。
+- **性能门复核**：I2/E2 的 Best Val F1 与 IoU 均低于 B（ΔF1 −0.1525pp/−0.1535pp，ΔIoU −0.2167pp/−0.2181pp），性能门 FAIL；只有 ΔTail20 为正（+0.7029pp/+0.5511pp），且仅 seed42/单数据集、无 controls，属探索性观察，不能声称稳定收益或“提升”；screen 结论不得外推到其他数据集/种子/joint。
+- **训练日志初步机制信号（仅训练窗口，非冻结 val 正式门）**：E2 的 `e2_*` 统计（5–59 记录，student 10–59 激活）给出 accepted precision≈28.2%（稳态 10–29 约 30.2%）、net_gain 约 −2.23M 像素/epoch（稳态约 −1.95M）、bg damage rate≈0.585%（稳态 0.559%，超过 0.5% 门）、fg damage rate≈0.073%、结构覆盖≈14.2%；若按此参考，ECSR 门有三项不通过。I2 无 raw excess AUROC 与每尺度日志（`i2_stage2_*`/`i2_stage3_*` 在模块内计算但未落盘），只有聚合 loss/门内计数（gs/stable≈21%、gc/changed≈85–86% 仅为计数比，不是 AUROC）。上述均为训练日志证据，不替代冻结 val，但明确反对任何乐观“机制通过”表述。
+- **协议/配对风险**：B 与 I2/E2 的 `git_commit` 不同（d27bdc4 vs 434d50f；唯一训练路径差异为 `engine.py` epoch0 pulse 分支 4 行）；三臂在 epoch0–4（机制未激活）val 指标已不同（如 epoch0 F1 0.713502/0.712366/0.712240），且三进程同卡并行、无 `cudnn.deterministic`，因此不是位级配对，不能把 ~0.15pp 差异全部归因于机制或当作零噪声。仅 seed42、仅 SYSU-CD-256；controls（I2_MATCH/I2_NOINTERV/I2_NOPRED/E2_WEIGHT/E2_MATCH/E2_NOCF）、seeds43/44、joint、cross、freeze/test 均未运行。
+- **stub 隔离（待服务器执行；本审计未移动服务器或本地文件）**：建议在服务器执行 `cd /home/yqwang/outputs/TIER-CD/v1_tier/Run2_B_sysu_seed42_strict && mkdir -p Run2_artifacts/quarantine && sha256sum SYSU-CD-256/diagnostics_val_best.json | tee Run2_artifacts/quarantine/diagnostics_val_best_692B_stub.sha256 && mv SYSU-CD-256/diagnostics_val_best.json Run2_artifacts/quarantine/diagnostics_val_best_692B_stub.json`；随后确认服务器已同步 `fb8bc6f`，按 §6 的 `diagnose_one.sh` 重跑 B/I2/E2 的 best/last（优先 GPU1；GPU1 被占则等待，不挤占 GPU0），校验 `errors=[]`、`seed=42`、`checkpoint_sha256` 与 summary 一致、`num_images=4000`，再运行 `summarize_v2_val.py --stage screen`。本地副本仅作证据保留、未移动；若日后移动必须在 `outputs/v1_tier` 内并更新本索引。注意 best/last 诊断（I2 best ep124/last ep199、E2 last ep199）均在 teacher/aux 活跃窗口（5–59）之外，只能说明冻结后期状态，不能替代 Run3 要求的 epoch10/30/59 在线诊断。
+- 完整审计证据、严重度与逐项修复见 `docs/experiments/v1_tier/Run2_审计报告.md`。
+
 ## 5. 决策与变更记录
 
 1. 2026-12-15：审计规范 Run2 plan 中 screen 预注册项原为 `approved: false`，与规范 §7.2/§6.1 “screen 为预注册、train_one.sh 直接放行 SYSU:42:B/I2/E2” 及用户指示“Run2 按此文档做，开始”冲突。按预注册记录语义将 screen 设 `approved: true` 并记录 `approved_note`；不改变运行矩阵/门线，不自批后续阶段。
@@ -107,6 +116,9 @@
 4. 未发生：未访问 test、未改 C1 配方、未追加 Run2 计划外实验臂、未用 val 结果选择性重跑。
 5. 2026-12-15 14:45 起：依用户指示将 screen 的 I2/E2 与已运行的 B 并行放在同一 GPU0 上；pool smoke/测试已覆盖的新增修复（BOM 去掉、pulse epoch0 分支）均先本地测试再上传，不改变训练配方。`train_screen.sh` 驱动与手动并行进程并存时可能因已存在 run 目录提前结束，后续诊断与汇总需手动补跑（不影响训练结果与门线）。
 6. 2026-12-16 00:07：三臂训练结束探查时发现 `diagnose_one.sh` 的 best 诊断因 config.json 路径假设失败（train 写在输出目录而 diagnose 只查 ckpt 目录），修复 `tools/diagnose_v2.py`（提交 `fb8bc6f`，回退到 `--output` 父目录找 config.json）；未改变任何训练/评测语义。B 输出目录中 692 字节的 `diagnostics_val_best.json` 为失败 stub，后续补跑诊断时覆盖。
+7. 2026-12-16 审计复核：本地仓库确认 `fb8bc6f` 的 config 回退修复存在于 `tools/diagnose_v2.py::run_diagnostics`（HEAD 704–752 行）；本审计无服务器访问，未验证服务器是否已同步该 commit 或补跑成功。完整审计另见 `docs/experiments/v1_tier/Run2_审计报告.md`（含配置/选择/机制证据与 §5 问题清单）；本文档 §8/§9 为对应摘要与证据索引。
+8. 2026-12-16 审计勘误（不改动 §4.1/§4.2 数值；原数值与本地 CSV/JSON 核对一致）：§2.1 的 `diagnose_v2.py` 能力列表已更正（移除未实现的“光度强度 0/.5/1、feature ablation”，明确 CF 一致性硬编码）；模型返回键改为 `teacher_losses`；ECSR v2 stats 仅为计数（率由诊断/汇总计算）；`InnovationStats` 仅缺失/None 时 CSV 留空、0 值按 0 输出；Run2 脚本实为 11 个 `.sh` + README（共 12 个文件）；每尺度 `i2_*` 键在模块内计算但未落训练日志。新增 §4.3 审计补注。保留原 §6 可复现命令与 §7 停止规则编号，新审计节顺延为 §8/§9。
+9. 2026-12-16 审计边界：Run2 screen 性能门 I2/E2 FAIL；正式机制门无有效证据（B 为 error stub、I2/E2 诊断缺失），且 E2 训练日志已示警（accepted precision≈28%、net gain 为负、bg damage≈0.585%）；不批准 controls/seeds/joint/cross，不声称成功，不将 screen 结论外推。
 
 ## 6. 可复现命令（服务器）
 
@@ -130,3 +142,31 @@ python tools/collect_metrics.py --version v1_tier
 ## 7. 停止规则提醒
 
 若修复预测证据与误伤后仍无 ≥0.5 pp 同协议 Val 增益，或机制消融无法证明独立贡献，则不继续把该机制作为论文创新叠加；下一次迭代基于机制诊断重新提假设，不扩大搜索。两个机制分别决定是否保留。
+
+## 8. Run3 启动前审计结论与修复项
+
+（原 §6 可复现命令、§7 停止规则保留编号不变；本节与 §9 为 2026-12-16 审计新增。详版见 `docs/experiments/v1_tier/Run2_审计报告.md` §5–§6。）
+
+| 优先级 | 审计发现/风险 | 必须的修复/行动 | 建议 owner | 状态 |
+|---|---|---|---|---|
+| P0 | 正式机制证据无效/缺失：B 仅 692 B error stub；I2/E2 无诊断 JSON；无 screen 报告；正式机制门未完成。 | 隔离 stub（保存 sha256，见 §4.3 服务器命令）；确认 `fb8bc6f` 已部署；GPU1 空闲后补跑 B/I2/E2 的 best/last 与 `summarize_v2_val.py --stage screen`；校验 seed/sha/num_images/errors；记录补跑日志与文件哈希。 | lead + server runner | 待服务器执行 |
+| P0 | Run2 性能门已 FAIL（I2/E2 Best F1/IoU 均低于 B）；仅 seed42、SYSU；controls/seeds/joint/cross 未运行。 | 冻结当前结论：不推进 controls/seeds/joint/cross；任何记录/汇报不得声称 ≥+0.5pp 提升、机制通过或外推 screen；tail20 仅作探索性观察。 | lead | 记录已确认，待对外表述校准 |
+| P0 | 事后 best/last 离线诊断在 teacher/aux 活跃窗口外（I2 124/199、E2 199），无法验证 active-window 机制；Run2 无 epoch10/30/59 诊断/checkpoint。 | Run3 实现在线诊断：epoch10/30/59（及 ramp/稳态/衰减点）固定 hash val 子集，保存诊断 JSON/PNG；不保存全量中间 ckpt 或采用等价轻量快照；恢复 RNG 不扰动训练；报告区分 active-window train 统计与冻结 aux best/last val。 | Run3 实现者 | 待 Run3 实现 |
+| P0 | ECSR 统计口径混乱：accepted 动作未要求结构候选，但 add/rem 用结构候选；`e2_acc_add_n>e2_add_n` 在 36/50 个 student-active epoch 出现；accepted precision/damage 与 structural coverage 分母不一致。 | 统一 accepted 动作像素域（结构候选或全部有效像素二选一并写清）；若选结构域，将 `accepted_actions` 限制在 `add/rem`（及 safe）；加单元测试断言 `acc_add<=add` 等包含关系与日志字段；区分 per-action Add/Remove 统计。 | Run3 实现者 | 待修 |
+| P0 | 绑定/冻结校验不足：`validate_config` 不检 LR/wd/min_lr/warmup/clip/eval_every/no_amp/optimizer/commit/impl/encoder 文件 hash；无 config SHA；summary 缺 commit/impl；resume 排除 commit/impl（`train.py:507,512-515`）；`inspect_checkpoint` 同样漏检。 | config 计算 canonical SHA 并写入 summary/ckpt；`validate_config`/`validate_summary`/`inspect_checkpoint`/`test` 校验完整 C1 超参、优化器、commit/impl_version、encoder/bank SHA；resume 对 commit/impl 不一致拒绝或显式 override 并留痕；冻结 manifest 记录 config_sha 并交叉校验。 | Run3 实现者 + lead | 待修 |
+| P0 | 三臂非同源复核/非位级配对：B commit d27bdc4 vs I2/E2 434d50f；epoch0–4 已存在差异；并行同卡、无确定性设置；不能干净归因 0.15pp。 | Run3 同 commit 重训全部 screen 臂；固定单进程独占 GPU 或声明并记录并发；评估启用 `torch.use_deterministic_algorithms`/cudnn.deterministic 的可行性；把非确定性纳入对照设计；不要用 Run2 的 0.15pp 做机制因果结论。 | Run3 实现者 + lead | 待办 |
+| P0 | 审批语义不一致：README 说 screen 初始 `approved=false`，实际 plan 为 true；工具存在 screen fallback；直接调用 `models/train.py` 可绕过 plan 与 `APPROVED`；`test.py --split test` 可绕过 manifest 直接出 test 指标（仅脚本层 gating）。 | 统一 plan/README/工具语义；移除未批准 fallback 或在报告中显式标记；在 Python 入口或强制包装层校验计划与冻结 manifest；`test.py` 内拒绝未冻结/非 manifest 的 test 运行；保留人工审批记录。 | lead + Run3 实现者 | 待修 |
+| P1 | 诊断工具能力/失败处理：失败 JSON 直接写正式诊断文件名（error stub）；DIST_CAP=50000 未披露采样率影响；CF 一致性硬编码 True；无单条件 gate 拒绝分解、阈值曲线、per-action precision/coverage；`photometric_response` 仅 excess_aug−eval。 | 失败写 `.error.json` 或显式 `status:error`；输出采样率/精度限制；CF 一致性改实测；补 per-action、阈值曲线（诊断不调参）、强度/干预矩阵、单条件拒绝分解；报告禁止引用 stub。 | Run3 实现者 | 待修 |
+| P1 | 指标/日志缺项：I2 每尺度日志未落盘；仅聚合 main/aux 梯度且只在 5/10/30/59 单步采样；teacher loss 不计入 grad_diag；无 peak reserved；E2 epoch5–9 学生未激活仍记录 e2_*；E2 total loss 含未乘 pulse 的 teacher loss，跨臂 loss 不可直接比较；无 selector 曲线/校准。 | 每尺度 ICTPD 统计落盘；每个记录 epoch 采 main/predictor/teacher/selector 分项梯度范数与 cos（含 teacher loss）；补 `peak_reserved_mb`；日志显式 `teacher_active/e2_student_active`；拆 `main_loss/teacher_loss/weighted_aux_loss/total_loss`；补 selector 曲线与 per-action 指标。 | Run3 实现者 | 待修 |
+| P1 | 测试/冒烟证据陈旧：记录称 87 passed、smoke 8/8，但当前工作树含未提交 Run3 改动、smoke_report 被修改，未独立复跑。 | 在 Run3 目标 commit 上重跑完整 pytest + GPU smoke（含新统计口径/审批/诊断 schema 回归测试），保留输出 JSON/commit/sha。 | Run3 实现者 | 待办 |
+| P1 | bank 溯源与产物同步：bank `created_utc` 早于 Run2 启动且本地无资产无法校验 SHA；`fresh_fit` 语义易误读；本地 outputs 未跟踪、Run2 raw logs/诊断未按规范同步 GitHub；工作树脏。 | 服务器复核 bank SHA/train_list_sha 并记录；文档写清 `fresh_fit` = fresh 运行用初始化 student 初始化 reference；提交/同步 Run2 产物与诊断（stub 隔离副本保留）；清理工作树、固定 Run3 commit。 | lead + server runner | 待办 |
+| P2 | 记录/文档卫生：本次已更正 §2.1 的若干与实现不符表述并追加 §4.3/§5/§8/§9。 | Run3 文档只写已验证实现/字段，不写未实现能力；保留 Run2 历史数值与更正说明；继续维护失败/被拒产物索引。 | lead + audit | 本次已补录 |
+
+## 9. 审计证据索引
+
+- **读取的文档/记录**：`docs/temporary/TIER-CD_Run3_DSH.txt`（§1/§3/§7 等）；`docs/experiments/v1_tier/Run2_设计与执行记录.md`（审计前 SHA256 `1ba95cb3...`）；`Run2_plan.json`；`Run1_设计与执行记录.md` 与 Run1 诊断 JSON 的 scale 结构（核对 §3 的 stage0/stage1 命名）。
+- **读取的代码（HEAD 4971dee / 434d50f 快照 `.tmp/run2_head`）**：`models/innovations/ictpd_v2.py`（82–114、250–321、327–462）、`ecsr_v2.py`（50–133、145–206）、`ecsr.py::real_structure`、`common.py::InnovationStats`、`engine.py`（21–25、227–267、340–471、475–534）、`model.py`（130–138、154–233）、`train.py`（48、199–273、322–395、396–537、660–782、802–844）、`test.py`（43–52、81–115、136–182、202–205）、`tools/diagnose_v2.py`（58、74–80、345、357–580、704–752、820–885、1025–1054）、`tools/summarize_v2_val.py`（65–78、296–453、456–535、570–755、1086–1180、1312–1477、1527–1765、2069–2098、2292–2325、2889–2917）、`tools/build_v2_freeze.py`（57、147、211、347–410、456、603、806）、`train_scripts/v1_tier/Run2/` 全部 `.sh` 与 README。
+- **读取的输出（本地 `outputs/v1_tier/Run2_*_sysu_seed42_strict/SYSU-CD-256/`）**：三臂 `config.json`、`summary.json`、`complexity.json`、`train_log.csv`（200 行）、`innovation_stats.jsonl`（200 行）、I2/E2 `grad_diag.jsonl`（4/3 行）、B `diagnostics_val_best.json`（692 B stub），以及 PowerShell 目录清单。缺失：三臂 `diagnostics_val_last.json`、I2/E2 `diagnostics_val_best.json`、`Run2_screen_report.json`、B `grad_diag.jsonl`、test 产物、本地权重与 bank 文件。
+- **使用命令**：`Get-ChildItem`/`Select-String`/`Get-FileHash`；Python 临时脚本（`.tmp/audit_*.py`）解析 JSON/CSV/JSONL 并调用 HEAD `summarize_v2_val.py::validate_config`；`git log`/`git status`/`git diff --stat d27bdc4..434d50f`/`git diff d27bdc4..HEAD -- models tools train_scripts tests`/`git show`。临时 `.tmp/run2_head`、`.tmp/audit_*` 不属交付物，收尾时清理，不触碰 `outputs/v1_tier`。
+- **关键校验/数值**：B stub 692 B SHA256 `24b2528f3a1dec9d810ba5cdf1d90218b7674e0cc78e633ad595b397c118a1d1`；三臂 config 本地 SHA256 `73c82c3e…`/`14f098c3…`/`e494dce7…`；best ckpt SHA（summary 记录）`4870bb16…`/`d062e94f…`/`476a4ca6…`；I2 bank SHA `fbe9987…`；I2/E2 best F1 −0.1525pp/−0.1535pp vs B；E2 训练日志 accepted precision≈28.2%、net_gain≈−2.23M、bg damage≈0.585%；I2 gs/stable≈21.29%、gc/changed≈85.18%（仅日志计数，非 AUROC）。
+- **待服务器补证**：`fb8bc6f` 部署确认；stub 隔离与重跑；`Run2_screen_report.json` 生成；bank SHA 复核；Run2 产物/诊断同步 GitHub；服务器级 test 访问审计（本地无 test 产物，不能替代服务器审计）。

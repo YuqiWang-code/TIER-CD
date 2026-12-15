@@ -7,8 +7,15 @@ constructs them for training arms that enable them.  Run2 v2 variants live in
 
 from .ecsr import ECSR
 from .ecsr_v2 import ECSR_V2_MODES, ECSRV2
+from .ecsr_v3 import MODES as ECSR_V3_MODES
+from .ecsr_v3 import ECSRV3
 from .ictpd import ICTPD
 from .ictpd_v2 import MODES as ICTPD_V2_MODES
 from .ictpd_v2 import ICTPDV2
+from .ictpd_v3 import MODES as ICTPD_V3_MODES
+from .ictpd_v3 import ICTPDV3
 
-__all__ = ["ECSR", "ECSRV2", "ECSR_V2_MODES", "ICTPD", "ICTPDV2", "ICTPD_V2_MODES"]
+__all__ = [
+    "ECSR", "ECSRV2", "ECSR_V2_MODES", "ECSRV3", "ECSR_V3_MODES",
+    "ICTPD", "ICTPDV2", "ICTPD_V2_MODES", "ICTPDV3", "ICTPD_V3_MODES",
+]

@@ -137,6 +137,237 @@ def _load_json(path):
         return json.load(fh)
 
 
+def _is_sha256_hex(value):
+    return isinstance(value, str) and len(value) == 64 and all(c in "0123456789abcdefABCDEF" for c in value)
+
+
+def validate_diagnostics_document(doc, expected=None):
+    """Validate a diagnostics JSON document (Run2 single-epoch or Run3 multi-epoch).
+
+    Flags as invalid: error stubs (e.g. the ~692B failure stub), documents with a
+    missing/absent epoch, split != val, missing subset fingerprint, and
+    args/config identity mismatches against `expected` (run, dataset, seed,
+    protocol, tfm_mode, impl_version, checkpoint, epoch, modes).
+
+    Returns (errors, warnings); an empty error list means valid.
+    """
+    errors = []
+    warnings = []
+    expected = expected or {}
+    if not isinstance(doc, dict):
+        return ["diagnostics document must be a JSON object"], warnings
+    round_name = doc.get("round")
+    if round_name not in ("Run2", "Run3"):
+        errors.append("diagnostics.round=%r expected Run2/Run3" % (round_name,))
+    ver = doc.get("version")
+    if not isinstance(ver, str) or not ver.strip():
+        errors.append("diagnostics.version missing or empty")
+    if doc.get("split") != "val":
+        errors.append(
+            "diagnostics.split=%r expected 'val' (train/test diagnostics are invalid)" % (doc.get("split"),)
+        )
+    derr = doc.get("errors")
+    if derr is None:
+        derr = []
+    if not isinstance(derr, list):
+        errors.append("diagnostics.errors missing or not a list")
+        derr = []
+    elif derr:
+        errors.append("diagnostics.errors non-empty: %s" % str(derr)[:300])
+
+    is_run3 = round_name == "Run3" or isinstance(doc.get("epochs"), dict)
+    entry = None
+    if is_run3:
+        epochs = doc.get("epochs") if isinstance(doc.get("epochs"), dict) else {}
+        exp_epoch = expected.get("epoch")
+        summ = doc.get("summary") if isinstance(doc.get("summary"), dict) else {}
+        ref_key = None
+        if isinstance(summ, dict) and str(summ.get("reference_epoch")) in epochs:
+            ref_key = str(summ.get("reference_epoch"))
+        elif exp_epoch is not None and str(exp_epoch) in epochs:
+            ref_key = str(exp_epoch)
+        elif epochs:
+            ref_key = next(iter(epochs.keys()))
+        if not epochs or not isinstance(epochs.get(ref_key), dict):
+            errors.append("diagnostics epoch entry missing (epochs=%r)" % (sorted(epochs.keys()),))
+        else:
+            entry = epochs[ref_key]
+        ident = doc.get("config") if isinstance(doc.get("config"), dict) else {}
+        ck = doc.get("checkpoint") if isinstance(doc.get("checkpoint"), dict) else {}
+        ck_epoch = ck.get("epoch")
+        ckpt_path = ck.get("path")
+        ckpt_sha = ck.get("sha256")
+        subset = entry.get("subset") if isinstance(entry, dict) and isinstance(entry.get("subset"), dict) else doc.get("subset")
+        main = entry.get("main") if isinstance(entry, dict) else None
+        ictpd_sec = entry.get("ictpd") if isinstance(entry, dict) else None
+        ecsr_sec = entry.get("ecsr") if isinstance(entry, dict) else None
+        mode = entry.get("mode") if isinstance(entry, dict) and isinstance(entry.get("mode"), dict) else doc.get("mode")
+        entry_ck = entry.get("checkpoint") if isinstance(entry, dict) and isinstance(entry.get("checkpoint"), dict) else {}
+        if entry_ck:
+            ck_epoch = entry_ck.get("epoch", ck_epoch)
+            ckpt_path = entry_ck.get("path") or ckpt_path
+            ckpt_sha = entry_ck.get("sha256") or ckpt_sha
+        if round_name == "Run3" and ver != "run3-diagnostics-1":
+            errors.append("diagnostics.version=%r expected 'run3-diagnostics-1'" % (ver,))
+    else:
+        entry = doc
+        ident = doc.get("args") if isinstance(doc.get("args"), dict) else {}
+        if not ident:
+            ident = doc.get("config") if isinstance(doc.get("config"), dict) else {}
+        ck_epoch = doc.get("epoch")
+        ckpt_path = doc.get("checkpoint")
+        ckpt_sha = doc.get("checkpoint_sha256")
+        subset = doc.get("subset")
+        main = doc.get("main")
+        ictpd_sec = doc.get("ictpd")
+        ecsr_sec = doc.get("ecsr")
+        mode = doc.get("mode")
+        if not ident:
+            warnings.append(
+                "diagnostics.args/config identity block missing (legacy diagnostics); identity not verifiable"
+            )
+
+    # Stub / missing-epoch detection.
+    if entry is None or main is None:
+        errors.append("diagnostics is an error/incomplete stub (missing epoch entry or main section)")
+    elif not isinstance(ictpd_sec, dict) and not isinstance(ecsr_sec, dict):
+        errors.append("diagnostics is an error/incomplete stub (no ictpd/ecsr sections)")
+    if not isinstance(ck_epoch, int) or isinstance(ck_epoch, bool):
+        errors.append("diagnostics.epoch missing or not int")
+    elif not (0 <= ck_epoch < EXPECTED_EPOCHS):
+        errors.append("diagnostics.epoch=%r out of [0,%d)" % (ck_epoch, EXPECTED_EPOCHS))
+    elif expected.get("epoch") is not None and ck_epoch != expected["epoch"]:
+        errors.append("diagnostics.epoch=%r expected %r" % (ck_epoch, expected["epoch"]))
+
+    # main metrics / num_images.
+    ni = doc.get("num_images") if not is_run3 else (main.get("num_images") if isinstance(main, dict) else None)
+    if not isinstance(ni, int) or isinstance(ni, bool) or ni <= 0:
+        errors.append("diagnostics.num_images missing or not positive int")
+    if isinstance(main, dict):
+        mm = main.get("metrics")
+        if not isinstance(mm, dict):
+            errors.append("diagnostics.main.metrics missing or not an object")
+        else:
+            for mk in METRIC_KEYS:
+                v = mm.get(mk)
+                if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(float(v)):
+                    errors.append("diagnostics.main.metrics.%s missing or not finite" % mk)
+    elif not is_run3 and not derr:
+        errors.append("diagnostics.main missing or not an object")
+
+    # args/config identity comparison.
+    ident_sources = []
+    if isinstance(ident, dict) and ident:
+        ident_sources.append(("args", ident))
+    if is_run3 and isinstance(doc.get("config"), dict) and doc.get("config") is not ident:
+        ident_sources.append(("config", doc["config"]))
+    ident_pairs = [
+        ("run", "run", None),
+        ("dataset", "dataset", "canonical"),
+        ("seed", "seed", None),
+        ("protocol", "protocol", None),
+        ("tfm_mode", "tfm_mode", "tfm"),
+        ("impl_version", "impl_version", None),
+    ]
+    for key, exp_key, kind in ident_pairs:
+        exp_val = expected.get(exp_key)
+        if exp_val is None:
+            continue
+        if not ident_sources:
+            # legacy diagnostics without args/config: cannot cross-check
+            if round_name == "Run3" or "args" not in doc:
+                errors.append("diagnostics.args/config missing; cannot verify %s identity" % key)
+            continue
+        for src_name, src in ident_sources:
+            if kind == "tfm":
+                val = src.get("tfm_mode", src.get("tfm"))
+            else:
+                val = src.get(key)
+            if val is None:
+                errors.append("diagnostics.%s.%s missing" % (src_name, key))
+                continue
+            if kind == "canonical":
+                try:
+                    ok = _canonical(val) == _canonical(exp_val)
+                except Exception:
+                    ok = val == exp_val
+            elif kind == "tfm":
+                ok = val == exp_val
+            elif key == "seed":
+                try:
+                    ok = int(val) == int(exp_val)
+                except Exception:
+                    ok = False
+            else:
+                ok = val == exp_val
+            if not ok:
+                errors.append("diagnostics.%s.%s=%r does not match expected %r" % (src_name, key, val, exp_val))
+
+    exp_modes = expected.get("modes") or {}
+    if isinstance(mode, dict):
+        for key in ("router_mode", "ictpd_mode", "ecsr_mode"):
+            exp_val = exp_modes.get(key)
+            if exp_val is None:
+                continue
+            got = mode.get(key)
+            if got is None:
+                if key == "router_mode" and str(exp_val) == "off":
+                    # Backward compatibility: Run2 diagnostics predate router_mode.
+                    continue
+                errors.append("diagnostics.mode.%s missing" % key)
+            elif str(got) != str(exp_val):
+                errors.append("diagnostics.mode.%s=%r expected %r" % (key, got, exp_val))
+    elif mode is None and exp_modes:
+        errors.append("diagnostics.mode missing or not an object")
+
+    if expected.get("checkpoint"):
+        if not isinstance(ckpt_path, str) or not ckpt_path:
+            errors.append("diagnostics.checkpoint missing or empty")
+        else:
+            try:
+                same = os.path.normcase(os.path.abspath(ckpt_path)) == os.path.normcase(
+                    os.path.abspath(str(expected["checkpoint"]))
+                )
+            except Exception:
+                same = ckpt_path == str(expected["checkpoint"])
+            if not same:
+                errors.append("diagnostics.checkpoint=%r does not match expected %r" % (ckpt_path, expected["checkpoint"]))
+    if expected.get("checkpoint_sha256"):
+        if not _is_sha256_hex(ckpt_sha):
+            errors.append("diagnostics.checkpoint_sha256 missing or not 64-hex")
+        elif ckpt_sha.lower() != str(expected["checkpoint_sha256"]).lower():
+            errors.append("diagnostics.checkpoint_sha256 does not match expected checkpoint sha256")
+    elif ckpt_sha is not None and not _is_sha256_hex(ckpt_sha):
+        errors.append("diagnostics.checkpoint_sha256 not 64-hex")
+
+    # subset fingerprint recording
+    if not isinstance(subset, dict):
+        errors.append("diagnostics.subset missing or not an object (subset fingerprint not recorded)")
+    else:
+        fp = subset.get("fingerprint")
+        if not _is_sha256_hex(fp):
+            errors.append("diagnostics.subset.fingerprint missing or not 64-hex")
+        smode = subset.get("mode")
+        if smode not in ("full_val", "fixed_subset"):
+            errors.append("diagnostics.subset.mode=%r expected full_val|fixed_subset" % (smode,))
+        ssize = subset.get("size")
+        if not isinstance(ssize, int) or isinstance(ssize, bool) or ssize <= 0:
+            errors.append("diagnostics.subset.size missing or not positive int")
+        elif isinstance(ni, int) and not isinstance(ni, bool) and ni > 0 and ssize != ni:
+            errors.append("diagnostics.subset.size=%r does not match num_images=%r" % (ssize, ni))
+        val_lines = expected.get("val_lines")
+        if isinstance(val_lines, int) and val_lines > 0 and smode in ("full_val", "fixed_subset"):
+            want = val_lines if smode == "full_val" else min(256, val_lines)
+            if isinstance(ssize, int) and ssize != want:
+                errors.append(
+                    "diagnostics.subset.size=%r expected %r for subset.mode=%s" % (ssize, want, smode)
+                )
+        if isinstance(val_lines, int) and val_lines > 0 and isinstance(ni, int) and not isinstance(ni, bool):
+            if smode == "full_val" and ni != val_lines:
+                errors.append("diagnostics.num_images=%r does not match val split lines=%r" % (ni, val_lines))
+    return errors, warnings
+
+
 def _canonical(name):
     return canonical_dataset(str(name))
 
@@ -741,6 +972,7 @@ def run_diagnostics(args):
     result["mode"] = {
         "ictpd_mode": ictpd_mode,
         "ecsr_mode": ecsr_mode,
+        "router_mode": cfg.get("router_mode", "off"),
         "innovation_policy": cfg.get("innovation_policy"),
         "policy": innovation.get("policy", cfg.get("innovation_policy")),
     }
@@ -987,15 +1219,64 @@ def run_diagnostics(args):
         }
     result["ecsr"] = ecsr_out
 
+    # Self-describing identity + deterministic subset metadata: allows later
+    # validation (including --validate-existing) to cross-check this document
+    # against the run's config and checkpoint.
+    result["args"] = {
+        "run": run,
+        "dataset": canonical,
+        "seed": train_seed,
+        "protocol": cfg.get("protocol"),
+        "tfm_mode": cfg.get("tfm_mode"),
+        "impl_version": cfg.get("impl_version"),
+        "router_mode": cfg.get("router_mode", "off"),
+        "ictpd_mode": ictpd_mode,
+        "ecsr_mode": ecsr_mode,
+        "epoch": int(ckpt_epoch),
+        "split": args.split,
+    }
+    fingerprints = cfg.get("split_fingerprints") if isinstance(cfg.get("split_fingerprints"), dict) else {}
+    val_fp = fingerprints.get(args.split) if isinstance(fingerprints.get(args.split), dict) else {}
+    result["subset"] = {
+        "mode": "full_val" if args.limit in (None, 0) else "limited",
+        "size": int(result.get("num_images", 0)),
+        "val_lines": int(val_lines),
+        "seed": int(args.seed),
+        "fingerprint": val_fp.get("sha256"),
+        "fingerprint_16": val_fp.get("sha256_16"),
+    }
+    validation_errors, validation_warnings = validate_diagnostics_document(
+        result,
+        {
+            "run": run,
+            "dataset": canonical,
+            "seed": train_seed,
+            "protocol": cfg.get("protocol"),
+            "tfm_mode": cfg.get("tfm_mode"),
+            "impl_version": cfg.get("impl_version"),
+            "epoch": int(ckpt_epoch),
+            "val_lines": int(val_lines),
+            "checkpoint": str(ckpt_path.resolve()),
+            "checkpoint_sha256": ckpt_sha,
+            "modes": {
+                "router_mode": cfg.get("router_mode", "off"),
+                "ictpd_mode": ictpd_mode,
+                "ecsr_mode": ecsr_mode,
+            },
+        },
+    )
+    result["warnings"].extend(validation_warnings)
+    if validation_errors:
+        result["errors"].extend("diagnostics validation: %s" % e for e in validation_errors)
     result["evaluated_at"] = datetime.now(timezone.utc).isoformat()
     return result
 
 
 def parse_args(argv=None):
     p = argparse.ArgumentParser(description="Run2 validation mechanism diagnostics (best/last checkpoints)")
-    p.add_argument("--dataset", required=True, help="Dataset alias (LEVIR/WHU/SYSU/CDD or canonical name)")
+    p.add_argument("--dataset", default=None, help="Dataset alias (LEVIR/WHU/SYSU/CDD or canonical name)")
     p.add_argument("--run", default=None, help="Expected run name (Run2_<ARM>_<ds>_seed<seed>_strict)")
-    p.add_argument("--checkpoint", required=True, help="Checkpoint path (best or last)")
+    p.add_argument("--checkpoint", default=None, help="Checkpoint path (best or last)")
     p.add_argument("--split", default="val", choices=("train", "val"), help="Evaluation split (never test)")
     p.add_argument("--data-root", default="/share_datasets/CD")
     p.add_argument("--batch-size", type=int, default=8)
@@ -1003,12 +1284,66 @@ def parse_args(argv=None):
     p.add_argument("--seed", type=int, default=2026, help="Deterministic diagnostic RNG seed")
     p.add_argument("--device", default="cuda")
     p.add_argument("--limit", type=int, default=0, help="Debug only: limit samples (not for official diagnostics)")
-    p.add_argument("--output", required=True, help="Output diagnostics JSON path")
+    p.add_argument("--output", default=None, help="Output diagnostics JSON path")
+    p.add_argument(
+        "--validate-existing",
+        default=None,
+        metavar="PATH",
+        help="Validate an existing diagnostics JSON and exit (flags error stubs, split!=val, missing subset fingerprint, args/config mismatches)",
+    )
+    p.add_argument("--tfm-mode", default=None, help="With --validate-existing: expected tfm_mode")
+    p.add_argument("--impl-version", default=None, help="With --validate-existing: expected impl_version")
+    p.add_argument("--protocol", default=None, help="With --validate-existing: expected protocol")
+    p.add_argument(
+        "--expected-epoch",
+        type=int,
+        default=None,
+        help="With --validate-existing: expected checkpoint epoch",
+    )
     return p.parse_args(argv)
 
 
 def main(argv=None):
     args = parse_args(argv)
+    if args.validate_existing:
+        try:
+            doc = _load_json(args.validate_existing)
+        except Exception as exc:
+            print("diagnose_v2: ERROR: cannot read %s: %s" % (args.validate_existing, exc), file=sys.stderr)
+            return 1
+        expected = {}
+        if args.dataset:
+            expected["dataset"] = _canonical(args.dataset)
+        if args.run:
+            expected["run"] = args.run
+        if args.tfm_mode:
+            expected["tfm_mode"] = args.tfm_mode
+        if args.impl_version:
+            expected["impl_version"] = args.impl_version
+        if args.protocol:
+            expected["protocol"] = args.protocol
+        if args.expected_epoch is not None:
+            expected["epoch"] = int(args.expected_epoch)
+        v_errors, v_warnings = validate_diagnostics_document(doc, expected)
+        for w in v_warnings:
+            print("diagnose_v2: WARNING: %s" % w, file=sys.stderr)
+        if v_errors:
+            for err in v_errors:
+                print("diagnose_v2: ERROR: %s" % err, file=sys.stderr)
+            return 1
+        print(
+            "diagnose_v2: OK %s run=%s dataset=%s epoch=%s split=val"
+            % (args.validate_existing, doc.get("run"), doc.get("dataset"), doc.get("epoch")),
+            file=sys.stderr,
+        )
+        return 0
+    if not args.dataset or not args.checkpoint or not args.output:
+        print(
+            "diagnose_v2: ERROR: --dataset, --checkpoint and --output are required "
+            "(unless --validate-existing is given)",
+            file=sys.stderr,
+        )
+        return 2
     try:
         result = run_diagnostics(args)
         _write_json_atomic(args.output, result)

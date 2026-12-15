@@ -46,6 +46,32 @@ from models.engine import (  # noqa: E402
 
 DEFAULT_WEIGHTS = "/share_datasets/yqwang/pretrained_weight/torchvision/mobilenet_v2-b0353104.pth"
 IMPL_VERSION = "run2-pulse-1"
+IMPL_VERSIONS = {2: "run2-pulse-1", 3: "run3-router-1"}
+
+
+def impl_version(args):
+    value = getattr(args, "impl_version", None)
+    if isinstance(value, str) and value in IMPL_VERSIONS.values():
+        return value
+    return IMPL_VERSIONS.get(impl_version_num(args), IMPL_VERSION)
+
+
+def impl_version_num(args):
+    value = getattr(args, "impl_version_num", None)
+    if value is not None:
+        return int(value)
+    value = getattr(args, "impl_version", 2)
+    if isinstance(value, str):
+        for num, text in IMPL_VERSIONS.items():
+            if text == value:
+                return num
+        try:
+            return int(value)
+        except ValueError:
+            return 2
+    return int(value)
+
+
 BANK_K = 16
 BANK_TEMPERATURE = 0.1
 BANK_SEED = 2026
@@ -72,6 +98,13 @@ V1_C1 = {
 }
 V1_DEPLOY_PARAMS_M = 2.894018
 V1_FLOPS_G = 1.062109184
+V3_ROUTER_PARAMS = 8258  # 2 * EvidenceRouter: (2C*16+16+16+1) at C=96 and C=160
+V3_DEPLOY_PARAMS_M = 2.894018 + V3_ROUTER_PARAMS / 1e6
+V3_ROUTER_MACS = 4_476_928  # theoretical Conv1x1 MACs of both routers at 256x256 input
+LEGACY_ICTPD_MODES = ("full", "no_pred", "no_interv")
+LEGACY_ECSR_MODES = ("full", "no_cf", "weight")
+V3_ICTPD_MODES = ("v3_full", "v3_no_pred", "v3_no_interv", "v3_match")
+V3_ECSR_MODES = ("v3_full", "v3_weight", "v3_match", "v3_nocf")
 INNOV_CSV_FIELDS = [
     "ictpd_loss", "ecsr_loss", "innovation_ramp",
     "ictpd_pred", "ictpd_common", "ictpd_change", "ictpd_inv", "ictpd_surprise", "ictpd_reliability",
@@ -91,15 +124,33 @@ V2_INNOV_FIELDS = [
     "e2_damage_fg_n", "e2_damage_bg_n",
 ]
 INNOV_CSV_FIELDS = INNOV_CSV_FIELDS + V2_INNOV_FIELDS
+V3_INNOV_FIELDS = [
+    "i3_route", "i3_partition", "i3_teacher", "i3_self_kl", "i3_cross_kl",
+    "i3_w_mean", "i3_eff_w_stable", "i3_eff_w_changed",
+    "i3_g_mean", "i3_g_abs_mean", "i3_route_sat",
+    "i3_stable_n", "i3_changed_n", "i3_valid_n",
+    "e3_student", "e3_teacher", "e3_l_add", "e3_l_remove",
+    "e3_add_n", "e3_remove_n", "e3_sel_add_n", "e3_sel_remove_n",
+    "e3_denom_add", "e3_denom_remove",
+    "e3_cov_effective", "e3_cov_add", "e3_cov_remove",
+    "e3_struct_coverage", "e3_struct_fixed_n",
+    "e3_raw_precision", "e3_raw_precision_add", "e3_raw_precision_remove",
+    "e3_raw_acc_n", "e3_raw_fixed_n", "e3_raw_acc_add_n", "e3_raw_acc_remove_n",
+    "e3_net_gain", "e3_fg_damage", "e3_bg_damage", "e3_damage_n",
+    "e3_sel_cov_add", "e3_sel_cov_remove",
+    "e3_w_add_sum", "e3_w_remove_sum",
+    "e3_cf", "e3_keep_edit", "e3_present_classes",
+]
+INNOV_CSV_FIELDS = INNOV_CSV_FIELDS + V3_INNOV_FIELDS
 RUN2_CSV_FIELDS = [
-    "innovation_policy", "i_weight_eff", "e_weight_eff", "e_teacher_loss",
-    "main_grad_norm", "aux_grad_norm", "peak_alloc_mb",
+    "innovation_policy", "i_weight_eff", "e_weight_eff", "i_teacher_loss", "e_teacher_loss",
+    "main_grad_norm", "aux_grad_norm", "peak_alloc_mb", "peak_reserved_mb",
     "train_graph_params_m", "trainable_params_m", "frozen_params_m",
 ]
 
 
 def needs_ictpd_bank(mode):
-    return mode != "off" and mode != "v2_no_pred"
+    return mode not in ("off", "v2_no_pred", "v3_no_pred")
 
 
 def parse_args():
@@ -145,15 +196,23 @@ def parse_args():
     p.add_argument(
         "--ictpd-mode",
         choices=("off", "full", "no_pred", "no_interv",
-                 "v2_full", "v2_no_pred", "v2_no_interv", "v2_match"),
+                 "v2_full", "v2_no_pred", "v2_no_interv", "v2_match",
+                 "v3_full", "v3_no_pred", "v3_no_interv", "v3_match"),
         default="off",
     )
     p.add_argument(
         "--ecsr-mode",
         choices=("off", "full", "no_cf", "weight",
-                 "v2_full", "v2_no_cf", "v2_weight", "v2_match"),
+                 "v2_full", "v2_no_cf", "v2_weight", "v2_match",
+                 "v3_full", "v3_weight", "v3_match", "v3_nocf"),
         default="off",
     )
+    p.add_argument("--impl-version", dest="impl_version_num", type=int, default=2, choices=(2, 3),
+                   help="implementation version: 2=Run2 pulse (default), 3=Run3 router/ICTPS/ECSR-v3")
+    p.add_argument("--router-mode", choices=("off", "v3"), default="off",
+                   help="Run3 EvidenceRouter in the deployment graph (requires impl-version 3)")
+    p.add_argument("--save-diagnostic-epochs", default="",
+                   help="comma-separated epochs to save diagnostic_epoch_<EEE>.pth (e.g. 10,30,59)")
     p.add_argument("--ictpd-bank", default="", help="bank .pt built by tools/build_ictpd_bank.py")
     p.add_argument("--ictpd-bank-sha", default="", help="expected bank sha256 when resuming")
     p.add_argument("--ictpd-weight", type=float, default=0.10)
@@ -170,6 +229,9 @@ def parse_args():
 def validate_v1(args):
     """Refuse to train a v1_tier run that silently drifts from the frozen C1 recipe."""
     if args.version != "v1_tier":
+        if (impl_version_num(args) != 2 or getattr(args, "router_mode", "off") != "off"
+                or args.ictpd_mode.startswith("v3_") or args.ecsr_mode.startswith("v3_")):
+            raise SystemExit("Run3 impl-version/router/v3 modes require --version v1_tier")
         return
     smoke = bool(args.limit_train or args.limit_test)
     for key, want in V1_C1.items():
@@ -181,8 +243,26 @@ def validate_v1(args):
             raise SystemExit(f"v1_tier freezes {key}={want!r} (got {got!r}); use another --version for exploration")
     if needs_ictpd_bank(args.ictpd_mode) and not args.ictpd_bank:
         raise SystemExit("v1_tier: --ictpd-bank is required when ictpd_mode needs a prototype bank")
-    if (args.ictpd_mode.startswith("v2_") or args.ecsr_mode.startswith("v2_")) and args.innovation_policy != "pulse":
-        raise SystemExit("v2 innovation modes require --innovation-policy pulse")
+    v3_ictpd = args.ictpd_mode.startswith("v3_")
+    v3_ecsr = args.ecsr_mode.startswith("v3_")
+    v2_ictpd = args.ictpd_mode.startswith("v2_")
+    v2_ecsr = args.ecsr_mode.startswith("v2_")
+    v1_ictpd = args.ictpd_mode in LEGACY_ICTPD_MODES
+    v1_ecsr = args.ecsr_mode in LEGACY_ECSR_MODES
+    if impl_version_num(args) == 3:
+        if v1_ictpd or v1_ecsr or v2_ictpd or v2_ecsr:
+            raise SystemExit("impl-version 3 supports only off/v3 innovation modes")
+        if v3_ictpd and args.router_mode != "v3":
+            raise SystemExit("ICTPD v3 modes require --router-mode v3")
+        if args.router_mode == "v3" and args.tfm_mode != "diff_mean":
+            raise SystemExit("router-mode v3 requires --tfm-mode diff_mean")
+        if (v3_ictpd or v3_ecsr or args.router_mode == "v3") and args.innovation_policy != "pulse":
+            raise SystemExit("Run3 router/v3 modes require --innovation-policy pulse")
+    else:
+        if v3_ictpd or v3_ecsr or args.router_mode == "v3":
+            raise SystemExit("v3 modes/router_mode require --impl-version 3")
+        if (v2_ictpd or v2_ecsr) and args.innovation_policy != "pulse":
+            raise SystemExit("v2 innovation modes require --innovation-policy pulse")
     if args.innovation_policy == "pulse":
         if not (0 <= args.innovation_start < args.innovation_end):
             raise SystemExit("pulse: require 0 <= innovation_start < innovation_end")
@@ -192,8 +272,20 @@ def validate_v1(args):
             raise SystemExit("pulse: require 0 <= ecsr_student_start < innovation_end")
         if args.innovation_ramp < 1:
             raise SystemExit("pulse: require innovation_ramp >= 1")
+    if args.save_diagnostic_epochs:
+        try:
+            epochs = [int(x) for x in args.save_diagnostic_epochs.split(",") if x.strip()]
+        except ValueError:
+            raise SystemExit("save-diagnostic-epochs must be comma-separated integers")
+        if not epochs or any(e < 0 or e >= args.epochs for e in epochs):
+            raise SystemExit(f"save-diagnostic-epochs must be within [0, {args.epochs})")
     if args.ictpd_mode == "off" and args.ecsr_mode == "off":
         print("[v1] both innovations off -> B arm (strict baseline)", flush=True)
+
+
+def diagnostic_epochs(args):
+    raw = getattr(args, "save_diagnostic_epochs", "") or ""
+    return {int(x) for x in raw.split(",") if x.strip()} if raw.strip() else set()
 
 
 def load_ictpd_bank(args, model, fresh):
@@ -368,6 +460,7 @@ def core_config(args, world_size=1):
         "cutmix_prob": args.cutmix_prob,
         "ictpd_mode": args.ictpd_mode,
         "ecsr_mode": args.ecsr_mode,
+        "router_mode": args.router_mode,
         "innovation_policy": args.innovation_policy,
         "innovation_start": args.innovation_start,
         "innovation_ramp": args.innovation_ramp,
@@ -378,7 +471,7 @@ def core_config(args, world_size=1):
         "ecsr_weight": args.ecsr_weight,
         "ictpd_bank_sha": (args.ictpd_bank_sha or "").strip(),
         "git_commit": git_commit(),
-        "impl_version": IMPL_VERSION,
+        "impl_version": impl_version(args),
     }
 
 
@@ -446,6 +539,7 @@ def fmt_innov_value(key, value):
 def main():
     args = parse_args()
     args.dataset = canonical_dataset(args.dataset)
+    args.impl_version = impl_version(args)
     validate_v1(args)
     if args.run is None:
         args.run = f"Run0_{args.dataset.lower()}_seed{args.seed}"
@@ -481,8 +575,10 @@ def main():
         old_args = dict(resume_ckpt.get("args", {}))
         strict_resume = (
             args.innovation_policy != "legacy"
-            or args.ictpd_mode.startswith("v2_")
-            or args.ecsr_mode.startswith("v2_")
+            or impl_version_num(args) != 2
+            or args.router_mode != "off"
+            or args.ictpd_mode.startswith(("v2_", "v3_"))
+            or args.ecsr_mode.startswith(("v2_", "v3_"))
         )
         # The checkpoint/config hash is authoritative; a CLI hash must agree with it.
         old_bank_sha = (
@@ -544,11 +640,30 @@ def main():
         complexity.update(param_breakdown(model))
         if args.version == "v1_tier":
             got_params, got_flops = complexity["deploy_params_m"], complexity["flops_g"]
-            if abs(got_params - V1_DEPLOY_PARAMS_M) > 1e-9 or abs(got_flops - V1_FLOPS_G) > 1e-5 * V1_FLOPS_G:
+            expected_params = V3_DEPLOY_PARAMS_M if args.router_mode == "v3" else V1_DEPLOY_PARAMS_M
+            if abs(got_params - expected_params) > 1e-9:
                 raise SystemExit(
                     f"v1_tier deployment graph drifted: params={got_params:.6f}M flops={got_flops:.6f}G "
-                    f"(expected {V1_DEPLOY_PARAMS_M}M / {V1_FLOPS_G}G)"
+                    f"(expected {expected_params:.6f}M for router_mode={args.router_mode})"
                 )
+            if args.router_mode == "off":
+                if got_flops is None or abs(got_flops - V1_FLOPS_G) > 1e-5 * V1_FLOPS_G:
+                    raise SystemExit(
+                        f"v1_tier deployment graph drifted: flops={got_flops!r}G (expected {V1_FLOPS_G}G)"
+                    )
+            else:
+                # The two routers add 8,258 params and 4,476,928 Conv1x1 MACs at 256x256
+                # (0.42% of C1). Require the measured delta in this window and record it.
+                lo, hi = V1_FLOPS_G * 1.002, V1_FLOPS_G * 1.010
+                if got_flops is None or not (lo <= got_flops <= hi):
+                    raise SystemExit(
+                        f"v1_tier deploy graph (router v3) flops={got_flops!r}G outside "
+                        f"expected window [{lo:.6f}, {hi:.6f}]G"
+                    )
+                complexity["c1_flops_g"] = V1_FLOPS_G
+                complexity["router_params"] = V3_ROUTER_PARAMS
+                complexity["router_macs_theory"] = V3_ROUTER_MACS
+                complexity["router_flops_delta_g"] = got_flops - V1_FLOPS_G
         if not resume_path:
             os.makedirs(run_dir, exist_ok=True)
             os.makedirs(ckpt_dir, exist_ok=True)
@@ -562,6 +677,8 @@ def main():
                 "innovation": {
                     "ictpd_mode": args.ictpd_mode,
                     "ecsr_mode": args.ecsr_mode,
+                    "router_mode": args.router_mode,
+                    "impl_version": impl_version(args),
                     "policy": args.innovation_policy,
                     "ictpd_weight": args.ictpd_weight,
                     "ecsr_weight": args.ecsr_weight,
@@ -624,7 +741,7 @@ def main():
                 "start_epoch": start_epoch,
                 "best_f1": best_f1,
                 "git_commit": git_commit(),
-                "impl_version": IMPL_VERSION,
+                "impl_version": impl_version(args),
                 "argv": list(sys.argv),
                 "environment": environment_info(),
             }
@@ -657,6 +774,8 @@ def main():
             if missing_cols:
                 raise RuntimeError(f"resume: existing CSV header lacks columns: {missing_cols}")
 
+    diag_epochs = diagnostic_epochs(args)
+    last_epoch_peak = {}
     for epoch in range(start_epoch, args.epochs):
         t0 = time.time()
         if train_sampler is not None:
@@ -674,12 +793,19 @@ def main():
         elapsed = time.time() - t0
 
         if is_main_process():
+            last_epoch_peak = {
+                "peak_alloc_mb": losses.get("peak_alloc_mb"),
+                "peak_reserved_mb": losses.get("peak_reserved_mb"),
+            }
             f1 = metrics["f1"] if metrics else float("nan")
             improved = metrics is not None and f1 > best_f1
             if improved:
                 best_f1 = f1
             last_path = os.path.join(ckpt_dir, "last.pth")
             save_checkpoint(last_path, ddp_model, optimizer, epoch, best_f1, args, metrics, train_generator)
+            if epoch in diag_epochs:
+                diag_path = os.path.join(ckpt_dir, f"diagnostic_epoch_{epoch:03d}.pth")
+                save_checkpoint(diag_path, ddp_model, optimizer, epoch, best_f1, args, metrics, train_generator)
             if improved:
                 best_path = os.path.join(ckpt_dir, f"{args.dataset}_best_F1={best_f1:.4f}.pth")
                 save_checkpoint(best_path, ddp_model, optimizer, epoch, best_f1, args, metrics, train_generator)
@@ -691,11 +817,14 @@ def main():
                         "best_checkpoint": best_path,
                         "best_checkpoint_sha256": _sha256(best_path),
                         "seed": args.seed, "epochs_planned": args.epochs,
+                        "impl_version": impl_version(args),
+                        "router_mode": args.router_mode,
                         "params_m": complexity.get("deploy_params_m"),
                         "train_params_m": complexity.get("train_params_m"),
                         "flops_g": complexity.get("flops_g"),
                         "innovation": {
                             "ictpd_mode": args.ictpd_mode, "ecsr_mode": args.ecsr_mode,
+                            "router_mode": args.router_mode,
                             "policy": args.innovation_policy,
                             "start": args.innovation_start, "ramp": args.innovation_ramp,
                             "decay_start": args.innovation_decay_start, "end": args.innovation_end,
@@ -740,8 +869,8 @@ def main():
                     row[key] = f"{complexity.get(key, 0):.6f}"
                 elif key == "innovation_policy":
                     row[key] = args.innovation_policy
-                elif key in ("i_weight_eff", "e_weight_eff", "e_teacher_loss",
-                             "main_grad_norm", "aux_grad_norm", "peak_alloc_mb"):
+                elif key in ("i_weight_eff", "e_weight_eff", "i_teacher_loss", "e_teacher_loss",
+                             "main_grad_norm", "aux_grad_norm", "peak_alloc_mb", "peak_reserved_mb"):
                     value = losses.get(key)
                     row[key] = "" if value is None else f"{float(value):.6f}"
             innovation_keys = [k for k in INNOV_CSV_FIELDS if k in losses]
@@ -757,7 +886,10 @@ def main():
                     "innovation_ramp": float(losses.get("innovation_ramp", 0.0)),
                     "i_weight_eff": float(losses.get("i_weight_eff", 0.0)),
                     "e_weight_eff": float(losses.get("e_weight_eff", 0.0)),
+                    "i_teacher_loss": losses.get("i_teacher_loss"),
                     "e_teacher_loss": losses.get("e_teacher_loss"),
+                    "peak_alloc_mb": losses.get("peak_alloc_mb"),
+                    "peak_reserved_mb": losses.get("peak_reserved_mb"),
                     "main_loss": float(losses.get("main", 0.0)),
                     "total_loss": float(losses.get("loss", 0.0)),
                     "i2_active": bool(losses.get("i_weight_eff", 0.0) > 0),
@@ -796,6 +928,12 @@ def main():
                     ),
                     flush=True,
                 )
+            if "peak_reserved_mb" in losses:
+                print(
+                    f"[mem] epoch={epoch} peak_alloc_mb={losses.get('peak_alloc_mb'):.1f} "
+                    f"peak_reserved_mb={losses.get('peak_reserved_mb'):.1f}",
+                    flush=True,
+                )
         if distributed:
             dist.barrier()
 
@@ -813,6 +951,10 @@ def main():
             "best_f1": best_f1,
             "seed": args.seed,
             "epochs": args.epochs,
+            "impl_version": impl_version(args),
+            "router_mode": args.router_mode,
+            "peak_alloc_mb": last_epoch_peak.get("peak_alloc_mb"),
+            "peak_reserved_mb": last_epoch_peak.get("peak_reserved_mb"),
             "params_m": complexity.get("deploy_params_m"),
             "train_params_m": complexity.get("train_params_m"),
             "flops_g": complexity.get("flops_g"),
@@ -821,6 +963,7 @@ def main():
             "innovation": {
                 "ictpd_mode": args.ictpd_mode,
                 "ecsr_mode": args.ecsr_mode,
+                "router_mode": args.router_mode,
                 "policy": args.innovation_policy,
                 "start": args.innovation_start,
                 "ramp": args.innovation_ramp,

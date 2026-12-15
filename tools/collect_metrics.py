@@ -21,18 +21,63 @@ import argparse
 import csv
 import json
 import os
+import re
+import sys
 from datetime import datetime
 from pathlib import Path
 
 import openpyxl
 
 ROOT = Path(__file__).resolve().parents[1]
+RUN3_RE = re.compile(
+    r"^Run3_(?P<arm>[A-Z0-9_]+)_(?P<ds>levir|whu|sysu|cdd)_seed(?P<seed>[0-9]+)_strict$"
+)
+EXPECTED_RUN3_IMPL = "run3-router-1"
 HEADERS = [
     "Version", "Run", "Dataset", "Protocol", "Seed", "Best Epoch",
     "Recall", "Precision", "OA", "F1", "IoU", "Kappa",
     "Params 部署(M)", "Params 训练(M)", "FLOPs(G)", "输入尺寸",
     "Checkpoint 路径", "日志路径", "日期", "备注",
 ]
+
+
+def _run3_meta(version: str, run: str) -> dict | None:
+    """Return parsed Run3 run-name parts for strict v1_tier Run3 rows, else None."""
+    if version != "v1_tier":
+        return None
+    m = RUN3_RE.match(run or "")
+    return m.groupdict() if m else None
+
+
+def _check_run3_identity(version: str, run: str, dataset: str, parsed: dict, cfg: dict, summary: dict) -> None:
+    """Validate Run3 strict-val rows before they reach the xlsx table."""
+    meta = _run3_meta(version, run)
+    if not meta:
+        return
+    if cfg.get("version") != "v1_tier":
+        raise RuntimeError(f"{run}: config.version={cfg.get('version')!r}, need 'v1_tier'")
+    if cfg.get("run") != run:
+        raise RuntimeError(f"{run}: config.run={cfg.get('run')!r} != run dir {run!r}")
+    if cfg.get("protocol") != "strict":
+        raise RuntimeError(f"{run}: config.protocol={cfg.get('protocol')!r}, need 'strict'")
+    if str(cfg.get("seed", "")) != meta["seed"]:
+        raise RuntimeError(f"{run}: config.seed={cfg.get('seed')!r} != run seed {meta['seed']}")
+    if cfg.get("dataset") != dataset:
+        raise RuntimeError(f"{run}: config.dataset={cfg.get('dataset')!r} != {dataset!r}")
+    if cfg.get("impl_version") != EXPECTED_RUN3_IMPL:
+        raise RuntimeError(
+            f"{run}: config.impl_version={cfg.get('impl_version')!r}, need {EXPECTED_RUN3_IMPL!r}"
+        )
+    if summary:
+        if summary.get("run") != run:
+            raise RuntimeError(f"{run}: summary.run={summary.get('run')!r} != run dir {run!r}")
+        if summary.get("protocol") != "strict":
+            raise RuntimeError(f"{run}: summary.protocol={summary.get('protocol')!r}, need 'strict'")
+        sb = summary.get("best_f1")
+        if sb is not None and abs(float(sb) - float(parsed["f1"])) > 1e-4:
+            raise RuntimeError(
+                f"{run}: summary.best_f1={sb!r} != train_log max f1={parsed['f1']!r}"
+            )
 
 
 def parse_log(csv_path: Path) -> dict | None:
@@ -95,6 +140,7 @@ def build_record(ds_dir: Path, log: Path, parsed: dict, cfg: dict, comp: dict) -
     protocol = cfg.get("protocol", "test-as-val")
     test_json = _json(ds_dir / "test_metrics.json")
     summary = _json(ds_dir / "summary.json")
+    _check_run3_identity(version, run, dataset, parsed, cfg, summary)
 
     if protocol == "strict" and test_json.get("split") == "test":
         _check_strict_test(ds_dir, test_json, summary, cfg)
@@ -119,6 +165,14 @@ def build_record(ds_dir: Path, log: Path, parsed: dict, cfg: dict, comp: dict) -
         record_protocol = "test-as-val"
         best_epoch = parsed["best_epoch"]
         note = f"epochs={parsed['last_epoch'] + 1}/{planned}; test-as-val (optimistic)"
+
+    if _run3_meta(version, run) is not None:
+        arm = _run3_meta(version, run)["arm"]
+        note += (
+            f"; Run3 arm={arm} impl={cfg.get('impl_version', '')}"
+            f" router={cfg.get('router_mode', '')}"
+            f" ictpd={cfg.get('ictpd_mode', '')} ecsr={cfg.get('ecsr_mode', '')}"
+        )
 
     deploy_m = comp.get("deploy_params_m", comp.get("params_m", ""))
     train_m = comp.get("train_params_m", comp.get("params_m", ""))
@@ -158,7 +212,10 @@ def collect(output_root: Path, version: str | None) -> list[dict]:
             continue
         cfg = _json(ds_dir / "config.json")
         comp = _json(ds_dir / "complexity.json")
-        records.append(build_record(ds_dir, log, parsed, cfg, comp))
+        try:
+            records.append(build_record(ds_dir, log, parsed, cfg, comp))
+        except RuntimeError as exc:
+            print(f"跳过不一致记录 {log}: {exc}", file=sys.stderr)
     return records
 
 

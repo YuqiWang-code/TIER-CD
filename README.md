@@ -6,6 +6,8 @@ Triadic Intervention-based Evidence Disentanglement and Repair for Lightweight R
 
 > 本仓库是 TIER-CD 的科研工程仓库。文中所有指标均为**研究目标**，不是已经取得的实验结果；未实际运行的结论一律标注为“待验证”。
 >
+> 当前状态（2026-12-16）：**v1_tier Run2（ICTPD v2 / ECSR v2 + pulse）screen 三臂已完成并审计，Run3（路由专家 + 教师蒸馏 v3）已实现并通过本地 177 项测试与 18/19 本地冒烟**（bf16 项仅 CUDA）；Run2 screen 结果：SYSU seed42 严格 val 下 B 81.44 / I2 81.29 / E2 81.29（best F1），I2 与 E2 未通过预注册性能门（未达 +0.5 pp），未扩展 IE2；Run2 审计见 [Run2 审计报告](docs/experiments/v1_tier/Run2_审计报告.md)，Run3 实现、预注册门与执行状态见 [Run3 设计与执行记录](docs/experiments/v1_tier/Run3_设计与执行记录.md)。Run3 训练与诊断全部限定在服务器物理 GPU1（禁止占用 GPU0），经 `train_scripts/v1_tier/Run3/queue_gpu1.sh` 单一队列控制器调度。
+>
 > 当前状态（2026-12-15）：**v1_tier Run1 已按 strict 协议完成 val/test 定稿并归档；Run2（修复版 ICTPD v2 / ECSR v2 + pulse 日程）已开始**。Run1 B/I/E（SYSU seed42 strict val）best F1 = 81.41 / 81.73 / 81.55，未通过预注册门，未继续 IE2；Run1 定稿 test：SYSU 82.65、LEVIR 90.31、WHU 94.26、CDD 96.52（F1）。Run1 models 与指标快照见 `docs/已归档的想法和快照/v1.0_models_metrics_snapshot_20261215.txt`。Run2 本地 87 项测试与服务器 8/8 启动前检查通过，SYSU seed42 screen（B / I2 / E2）已在 GPU0 启动，详见 [Run2 设计与执行记录](docs/experiments/v1_tier/Run2_设计与执行记录.md)。
 >
 > 当前状态（2026-12-14）：**v1_tier 已进入首轮训练**。ICTPD/ECSR 已按实施方案接入（本地 55 项单测通过，服务器单卡/双卡冒烟通过，部署图 2.894M / 1.062G 实测无漂移）；SYSU-CD seed42 的 B/I/E 三臂正在共享服务器上并行训练，val 结果决定 IE 是否开跑，test 只在冻结清单登记后运行一次。

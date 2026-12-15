@@ -1,0 +1,68 @@
+{
+  "round": "Run3",
+  "protocol": "strict",
+  "stages": {
+    "screen": {
+      "approved": true,
+      "approved_note": "Pre-registered first screen (spec section 7 and user instruction 2026-12-16): B, I3_ARCH, E3_WEIGHT, I3, E3 on SYSU seed42, GPU1 only. Approval covers only this pre-registered set; controls/seeds/joint/cross/freeze stay unapproved.",
+      "runs": [
+        {
+          "arm": "B",
+          "dataset": "SYSU",
+          "seed": 42,
+          "run": "Run3_B_sysu_seed42_strict"
+        },
+        {
+          "arm": "I3_ARCH",
+          "dataset": "SYSU",
+          "seed": 42,
+          "run": "Run3_I3_ARCH_sysu_seed42_strict"
+        },
+        {
+          "arm": "E3_WEIGHT",
+          "dataset": "SYSU",
+          "seed": 42,
+          "run": "Run3_E3_WEIGHT_sysu_seed42_strict"
+        },
+        {
+          "arm": "I3",
+          "dataset": "SYSU",
+          "seed": 42,
+          "run": "Run3_I3_sysu_seed42_strict"
+        },
+        {
+          "arm": "E3",
+          "dataset": "SYSU",
+          "seed": 42,
+          "run": "Run3_E3_sysu_seed42_strict"
+        }
+      ],
+      "evidence": []
+    },
+    "controls": {
+      "approved": false,
+      "runs": [],
+      "evidence": []
+    },
+    "seeds": {
+      "approved": false,
+      "runs": [],
+      "evidence": []
+    },
+    "joint": {
+      "approved": false,
+      "runs": [],
+      "evidence": []
+    },
+    "cross": {
+      "approved": false,
+      "runs": [],
+      "evidence": []
+    }
+  },
+  "freeze": {
+    "approved": false,
+    "runs": [],
+    "evidence": []
+  }
+}

@@ -148,8 +148,10 @@ def main():
                 f"best checkpoint name F1 {name_f1} != checkpoint best_f1 {ckpt_best}"
             )
     innovation_on = ckpt_args_early.get("ictpd_mode", "off") != "off" or ckpt_args_early.get("ecsr_mode", "off") != "off"
+    router_mode = ckpt_args_early.get("router_mode", "off")
+    graph_changed = router_mode != "off"
     deploy_verify = None
-    if (args.verify_deploy or innovation_on) and is_main_process():
+    if (args.verify_deploy or innovation_on or graph_changed) and is_main_process():
         tolerance = 1e-6
         was = model.training
         model.eval()
@@ -245,6 +247,7 @@ def main():
         "joint_encode": bool(ckpt_args.get("joint_encode", False)),
         "ictpd_mode": ckpt_args.get("ictpd_mode", "off"),
         "ecsr_mode": ckpt_args.get("ecsr_mode", "off"),
+        "router_mode": ckpt_args.get("router_mode", "off"),
         "innovation_policy": ckpt_args.get("innovation_policy", "legacy"),
         "impl_version": ckpt_args.get("impl_version"),
         "git_commit": ckpt_args.get("git_commit"),
@@ -261,7 +264,7 @@ def main():
     }
     if deploy_verify is not None:
         meta["deploy_verify"] = deploy_verify
-    elif args.verify_deploy or innovation_on:
+    elif args.verify_deploy or innovation_on or graph_changed:
         meta["deploy_verify"] = {"requested": True, "passed": None, "note": "non-main rank skipped"}
 
     if args.threshold_sweep:

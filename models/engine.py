@@ -281,11 +281,18 @@ def train_one_epoch(model, loader, optimizer, device, epoch, steps_per_epoch, to
     ecsr_student_start = int(getattr(args, "ecsr_student_start", 10))
     wi = float(getattr(args, "ictpd_weight", 0.5))
     we = float(getattr(args, "ecsr_weight", 0.5))
+    ictpd_teacher_modes = ("v3_full", "v3_no_interv", "v3_match")
+    ecsr_teacher_modes = ("v2_full", "v2_no_cf", "v2_match", "v3_full", "v3_match", "v3_nocf")
 
     if innovation_on and policy == "pulse":
         i_pulse = pulse_schedule(epoch, start, ramp_epochs, decay_start, end) if ictpd_mode != "off" else 0.0
         e_pulse = pulse_schedule(epoch, ecsr_student_start, ramp_epochs, decay_start, end) if ecsr_mode != "off" else 0.0
-        teacher_active = bool(ecsr_mode in ("v2_full", "v2_no_cf", "v2_match") and start <= epoch < end)
+        # Teacher losses (ICTPD v3 predictor / ECSR predictor or repair head) train in
+        # the active window [start, end) independent of the student pulse; they are
+        # added to the total loss without multiplying by the student pulse.
+        i_teacher_active = bool(ictpd_mode in ictpd_teacher_modes and start <= epoch < end)
+        e_teacher_active = bool(ecsr_mode in ecsr_teacher_modes and start <= epoch < end)
+        teacher_active = bool(i_teacher_active or e_teacher_active)
         innovation_active = bool(i_pulse > 0 or e_pulse > 0 or teacher_active)
         student_active = bool(i_pulse > 0 or e_pulse > 0)
         i_weight_eff = wi * i_pulse
@@ -301,6 +308,7 @@ def train_one_epoch(model, loader, optimizer, device, epoch, steps_per_epoch, to
 
     sums = {"loss": 0.0, "ce": 0.0, "lovasz": 0.0, "main": 0.0, "aux2": 0.0, "aux3": 0.0,
             "i_weight_eff": 0.0, "e_weight_eff": 0.0, "e_teacher_loss": 0.0,
+            "i_teacher_loss": 0.0,
             "main_grad_norm": 0.0, "aux_grad_norm": 0.0}
     stats = InnovationStats() if innovation_on else None
     grad_diag = []
@@ -354,7 +362,8 @@ def train_one_epoch(model, loader, optimizer, device, epoch, steps_per_epoch, to
         loss = main_loss
         aux2 = aux3 = logits.sum() * 0.0
         innovation_losses = {}
-        teacher_loss = None
+        i_teacher_term = None
+        e_teacher_term = None
         if isinstance(aux, dict):
             innovation_losses = dict(aux.get("innovation_losses", {}))
             if policy == "pulse":
@@ -365,9 +374,13 @@ def train_one_epoch(model, loader, optimizer, device, epoch, steps_per_epoch, to
                 if term_e is not None and e_weight_eff > 0:
                     loss = loss + e_weight_eff * term_e
                 t_losses = aux.get("teacher_losses", {})
-                if teacher_active and t_losses.get("ecsr") is not None:
-                    teacher_loss = t_losses["ecsr"]
-                    loss = loss + teacher_loss
+                if teacher_active and t_losses:
+                    if t_losses.get("ictpd") is not None:
+                        i_teacher_term = t_losses["ictpd"]
+                        loss = loss + i_teacher_term
+                    if t_losses.get("ecsr") is not None:
+                        e_teacher_term = t_losses["ecsr"]
+                        loss = loss + e_teacher_term
             else:
                 for name, weight in (("ictpd", wi), ("ecsr", we)):
                     term = innovation_losses.get(name)
@@ -432,8 +445,10 @@ def train_one_epoch(model, loader, optimizer, device, epoch, steps_per_epoch, to
         sums["aux3"] += float(aux3.detach())
         sums["i_weight_eff"] += i_weight_eff
         sums["e_weight_eff"] += e_weight_eff
-        if teacher_loss is not None:
-            sums["e_teacher_loss"] += float(teacher_loss.detach())
+        if i_teacher_term is not None:
+            sums["i_teacher_loss"] += float(i_teacher_term.detach())
+        if e_teacher_term is not None:
+            sums["e_teacher_loss"] += float(e_teacher_term.detach())
         for name, term in innovation_losses.items():
             key = f"{name}_loss"
             sums[key] = sums.get(key, 0.0) + float(term.detach())
@@ -445,8 +460,10 @@ def train_one_epoch(model, loader, optimizer, device, epoch, steps_per_epoch, to
                 extra = " ".join(
                     f"{k}={cur[k]:.4f}" for k in ("ictpd_pred", "ictpd_common", "ictpd_change", "ictpd_inv",
                                                    "i2_pred", "i2_common", "i2_rank", "i2_inv", "i2_evidence",
+                                                   "i3_route", "i3_partition", "i3_w_mean", "i3_teacher",
                                                    "ecsr_action", "ecsr_fixed_rate", "ecsr_damage_rate",
-                                                   "e2_teacher", "e2_student")
+                                                   "e2_teacher", "e2_student",
+                                                   "e3_student", "e3_teacher", "e3_raw_precision")
                     if k in cur
                 )
             print_fn(
@@ -467,6 +484,7 @@ def train_one_epoch(model, loader, optimizer, device, epoch, steps_per_epoch, to
         out["e_weight_eff"] = e_weight_eff
     if torch.cuda.is_available():
         out["peak_alloc_mb"] = float(torch.cuda.max_memory_allocated(device) / (1024 ** 2))
+        out["peak_reserved_mb"] = float(torch.cuda.max_memory_reserved(device) / (1024 ** 2))
     if grad_diag:
         out["_grad_diag"] = grad_diag
     return out
