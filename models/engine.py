@@ -504,6 +504,11 @@ def load_checkpoint(path, model, optimizer=None, device="cuda", strict=True):
 
 def restore_rng(ckpt, generator=None):
     """Restore RNG state saved by ``save_checkpoint`` (best effort for older checkpoints)."""
+    def _cpu_byte(state):
+        if torch.is_tensor(state):
+            return state.detach().to("cpu", dtype=torch.uint8)
+        return torch.tensor(list(state), dtype=torch.uint8)
+
     rng = ckpt.get("rng")
     if rng:
         try:
@@ -512,13 +517,13 @@ def restore_rng(ckpt, generator=None):
             if "numpy" in rng:
                 np.random.set_state(rng["numpy"])
             if "torch" in rng:
-                torch.set_rng_state(rng["torch"])
+                torch.set_rng_state(_cpu_byte(rng["torch"]))
             if "cuda" in rng and torch.cuda.is_available() and len(rng["cuda"]) == torch.cuda.device_count():
-                torch.cuda.set_rng_state_all(rng["cuda"])
+                torch.cuda.set_rng_state_all([_cpu_byte(s) for s in rng["cuda"]])
         except Exception:
             pass
     if generator is not None and "train_generator" in ckpt:
-        generator.set_state(ckpt["train_generator"])
+        generator.set_state(_cpu_byte(ckpt["train_generator"]))
 
 
 def remove_old_best(ckpt_dir, keep_path):

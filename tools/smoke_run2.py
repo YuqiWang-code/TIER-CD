@@ -208,8 +208,8 @@ def check_schedule(args):
     mb.train()
     mi.train()
     g = torch.Generator().manual_seed(3)
-    t1 = torch.rand(2, 3, 64, 64, generator=g)
-    t2 = torch.rand(2, 3, 64, 64, generator=g)
+    t1 = torch.rand(2, 3, 64, 64, generator=g).to(dev)
+    t2 = torch.rand(2, 3, 64, 64, generator=g).to(dev)
     # Epoch 0 is inactive: no aux forward even for I2 (innovation_active=False).
     ob = mb(t1, t2)
     oi = mi(t1, t2, innovation_active=False)
@@ -220,7 +220,7 @@ def check_schedule(args):
     opt = build_optimizer(mi, 1e-4, 3e-4, 5e-4)
     aux_before = {k: p.detach().clone() for k, p in mi.named_parameters() if k.startswith(("ictpd.", "ecsr."))}
     opt.zero_grad(set_to_none=True)
-    loss = F.cross_entropy(oi, torch.zeros(2, 64, 64, dtype=torch.long))
+    loss = F.cross_entropy(oi, torch.zeros(2, 64, 64, dtype=torch.long, device=dev))
     loss.backward()
     opt.step()
     for k, p in mi.named_parameters():
