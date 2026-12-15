@@ -1,4 +1,4 @@
-﻿#!/usr/bin/env bash
+#!/usr/bin/env bash
 set -euo pipefail
 ROOT=/home/yqwang/projects/TIER-CD
 OUTROOT=/home/yqwang/outputs/TIER-CD
