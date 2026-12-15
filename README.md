@@ -6,6 +6,8 @@ Triadic Intervention-based Evidence Disentanglement and Repair for Lightweight R
 
 > 本仓库是 TIER-CD 的科研工程仓库。文中所有指标均为**研究目标**，不是已经取得的实验结果；未实际运行的结论一律标注为“待验证”。
 >
+> 当前状态（2026-12-15）：**v1_tier Run1 已按 strict 协议完成 val/test 定稿并归档；Run2（修复版 ICTPD v2 / ECSR v2 + pulse 日程）已开始**。Run1 B/I/E（SYSU seed42 strict val）best F1 = 81.41 / 81.73 / 81.55，未通过预注册门，未继续 IE2；Run1 定稿 test：SYSU 82.65、LEVIR 90.31、WHU 94.26、CDD 96.52（F1）。Run1 models 与指标快照见 `docs/已归档的想法和快照/v1.0_models_metrics_snapshot_20261215.txt`。Run2 本地 87 项测试与服务器 8/8 启动前检查通过，SYSU seed42 screen（B / I2 / E2）已在 GPU0 启动，详见 [Run2 设计与执行记录](docs/experiments/v1_tier/Run2_设计与执行记录.md)。
+>
 > 当前状态（2026-12-14）：**v1_tier 已进入首轮训练**。ICTPD/ECSR 已按实施方案接入（本地 55 项单测通过，服务器单卡/双卡冒烟通过，部署图 2.894M / 1.062G 实测无漂移）；SYSU-CD seed42 的 B/I/E 三臂正在共享服务器上并行训练，val 结果决定 IE 是否开跑，test 只在冻结清单登记后运行一次。
 >
 > 当前状态（2026-12-12）：**Run 0 Baseline 已完成**。四数据集 200 epoch 顺序训练完毕（12:21→21:01，约 8h40m）：LEVIR F1 0.9007 / WHU 0.9457 / SYSU 0.8247 / CDD 0.9567；模型 2.894M / 1.062G FLOPs @256。Run 0 暴露的主要问题是 SYSU 在 epoch 6 即达到 best、随后过拟合，作为 Run 1 的改进输入。
@@ -80,8 +82,9 @@ ECSR：真实误差引导的反事实结构修复（仅训练期）
 | 网页版项目设置 | ✅ [TIER-CD_ChatGPT项目设置.txt](docs/网页版需求/TIER-CD_ChatGPT项目设置.txt)：可直接粘贴到 ChatGPT 项目 |
 | v0 Baseline 代码 | ✅ `models/`：MobileNetV2 + Concat TFM + 轻量 Decoder，2.894M / 1.062G @256 |
 | Run 0 Baseline | ✅ 完成：LEVIR 0.9007 / WHU 0.9457 / SYSU 0.8247 / CDD 0.9567（F1，test-as-val），记录见 [Run0_baseline](docs/experiments/Run0_baseline.md) |
-| Run 1 诊断/配方候选 | 🟡 代码与本地单测完成（18/18）：strict 协议、Lovász-Softmax、强增强、TFM=diff_mean、深监督、精确评估；见 [Run1_执行记录](docs/已归档的想法和快照/v0_baseline/Run1_执行记录.md) |
-| ICTPD / ECSR | ⬜ 未开始 |
+| Run 1 基线（strict） | ✅ B/I/E 三臂完成 strict val+test 并归档；val 门未过（B 81.41 / I 81.73 / E 81.55 vs 历史 T1 81.86）；定稿 test：SYSU 82.65、LEVIR 90.31、WHU 94.26、CDD 96.52；见 [Run1_v1_tier_Run1_设计与执行记录](docs/experiments/v1_tier/Run1_设计与执行记录.md) |
+| ICTPD / ECSR（Run1 原版） | 🟡 已接入并完成三臂；val 未通过预注册门，原版机制停用；ICTPD 诊断与 ECSR 教师损害见 [Run1 设计与执行记录](docs/experiments/v1_tier/Run1_设计与执行记录.md) 与 `outputs/v1_tier/Run1_*/diagnostics_val_*.json` |
+| ICTPD v2 / ECSR v2（Run2） | 🟡 代码/工具/脚本完成（本地 87 项测试、服务器 smoke 8/8）；SYSU seed42 screen（B / I2 / E2）已在 GPU0 启动；详见 [Run2 设计与执行记录](docs/experiments/v1_tier/Run2_设计与执行记录.md) |
 
 ## 4. 目录结构
 
