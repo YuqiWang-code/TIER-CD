@@ -956,7 +956,7 @@ def run_diagnostics(args):
     if args.split not in ("train", "val"):
         raise ValueError("only split=train or split=val is allowed (never test)")
 
-    ckpt = torch.load(str(ckpt_path), map_location="cpu")
+    ckpt = torch.load(str(ckpt_path), map_location="cpu", weights_only=False)
     if not isinstance(ckpt, dict) or "model" not in ckpt:
         raise ValueError("checkpoint is missing a model state dict: %s" % ckpt_path)
     cargs = ckpt.get("args", {})

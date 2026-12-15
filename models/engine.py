@@ -482,7 +482,7 @@ def train_one_epoch(model, loader, optimizer, device, epoch, steps_per_epoch, to
     if innovation_on:
         out["i_weight_eff"] = i_weight_eff
         out["e_weight_eff"] = e_weight_eff
-    if torch.cuda.is_available():
+    if torch.cuda.is_available() and torch.device(device).type == "cuda":
         out["peak_alloc_mb"] = float(torch.cuda.max_memory_allocated(device) / (1024 ** 2))
         out["peak_reserved_mb"] = float(torch.cuda.max_memory_reserved(device) / (1024 ** 2))
     if grad_diag:

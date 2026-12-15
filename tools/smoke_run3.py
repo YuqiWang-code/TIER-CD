@@ -1139,16 +1139,16 @@ def check_rng_streams(require):
         for name in STREAM_NAMES:
             g1 = stream_generator(device, 42, 10, 5, 0, name)
             g2 = stream_generator(device, 42, 10, 5, 0, name)
-            a = torch.rand(16, generator=g1)
-            b = torch.rand(16, generator=g2)
+            a = torch.rand(16, generator=g1, device=device)
+            b = torch.rand(16, generator=g2, device=device)
             require(torch.equal(a, b), f"stream {name} on {device} not deterministic")
         ga = stream_generator(device, 42, 10, 5, 0, "ecsr_cf")
         gb = stream_generator(device, 42, 10, 5, 0, "ictpd_view")
-        require(not torch.equal(torch.rand(16, generator=ga), torch.rand(16, generator=gb)),
+        require(not torch.equal(torch.rand(16, generator=ga, device=device), torch.rand(16, generator=gb, device=device)),
                 f"streams on {device} are not independent")
         gc = stream_generator(device, 42, 10, 6, 0, "ecsr_cf")
         gd = stream_generator(device, 42, 10, 5, 0, "ecsr_cf")
-        require(not torch.equal(torch.rand(16, generator=gc), torch.rand(16, generator=gd)),
+        require(not torch.equal(torch.rand(16, generator=gc, device=device), torch.rand(16, generator=gd, device=device)),
                 f"step/epoch does not change stream on {device}")
     return f"stream_seed deterministic/independent; stream_generator identical across calls on {devices}"
 
