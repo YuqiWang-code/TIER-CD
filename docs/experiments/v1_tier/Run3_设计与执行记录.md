@@ -43,14 +43,18 @@ Run2（ICTPD v2 原型预测 + ECSR v2 证据监督）在 SYSU seed42 上未过�
 
 ## 4. 本地验证证据（2026-12-16 01:54，CPU-only）
 
-- `python tools/smoke_run3.py --local`：17 passed / 1 failed / 1 skipped（剩余失败仅为缺少 `tools/queue_gpu1.py`，由 scripts3 交付后复跑）；测试项：`pytest_v3` 62 passed（tests/test_innovations_v3.py + tests/test_innovations_v3_ecsr.py）、cli_run3_args（11 arms 正例 + 8 负例 + 禁用 flag 拒绝）、plan_gate、router 零初始化/键、swap 不变性（B/I3_ARCH diff=0）、空 mask 有限梯度、soft coverage 混合格（I3/E3 统计）、ECSR 结构统计、教师梯度隔离、raw gate 不看 GT、GT 核验 + coherent CF、weight 基线与 matched 模式不变量、pulse 退出调度（0–64 全窗口）、RNG 随机流确定性、strict load/resume（模型/优化器/epoch/best_f1/RNG 精确）、部署一致性（B/E3_WEIGHT 2,894,018；I3_ARCH/I3 2,902,276；logits 差 0；router 8,258 参数 + 4,476,928 MACs）、部署复杂度（参数通过；本地无 fvcore 故 FLOPs skipped）。
+- **全量 pytest**：`python -m pytest tests -q` → **177 passed**（02:06，50.8s；含 tests/test_innovations_v3.py 32、tests/test_innovations_v3_ecsr.py、tests/test_tools_v3.py 14、既有 v2/v1 测试）。
+- `python tools/smoke_run3.py --local`（最终 02:13）→ **18 passed / 0 failed / 1 skipped（bf16 仅 CUDA）/ 19 项**（36.1s）：scripts_bash_n_lf_bom_pycompile（bash -n 12 脚本、LF/no BOM、py_compile smoke_run3.py/queue_gpu1.py 均 OK）、pytest_v3（3 文件 89 passed）、cli_run3_args（11 arms 正例 + 8 负例 + 禁用 flag 拒绝）、plan_gate（screen 5 臂已批；其它 stage 未批）、model_router_zero_init_and_keys（8 extra router keys、fc2 zero、router params=8258、g==0）、main_swap_invariance（B/I3_ARCH diff=0）、empty_mask_finite_backward、soft_coverage_mixed_grid（size8: mixed=20 stable=24 changed=68；size4: mixed=8 stable=8 changed=16；I3/E3 统计有限）、ecsr_structural_stats、teacher_gradient_isolation（I3 teacher→predictor 12 grads / main nonzero 0；E3 teacher→repair 12 / main 0）、raw_gate_ignores_gt、gt_verification_and_coherent_cf、weight_baseline_and_matched_modes、pulse_exit_schedule（0..64 全窗口；ECSR student 10..59）、rng_stream_determinism、strict_load_resume、deploy_consistency（B/E3_WEIGHT 2,894,018；I3_ARCH/I3 2,902,276；logits_diff 0）、deploy_complexity（参数 OK；本地无 fvcore→FLOPs missing 不失败，服务器 GPU1 冒烟补 FLOPs）。
 - `bf16_small_batch` 需 CUDA：本地 skipped，服务器 GPU1 冒烟时执行。
 - 独立检查：`.tmp/check_v3.py` / `.tmp/check_v3b.py`（零初始化 parity、swap 不变性、教师参数梯度 0、ECSR 教师隔离 enc/proj/ecsr=0/0/283.49、deploy 键与参数 2,902,276）。
 
 ## 5. 服务器同步、GPU1 队列与训练状态
 
 - 服务器：`ROOT=/home/yqwang/projects/TIER-CD`，`OUTROOT=/home/yqwang/outputs/TIER-CD`，`CKROOT=/share_datasets/yqwang/checkpoints/TIER-CD`，`DATAROOT=/share_datasets/CD`，conda env `tiercd`。
-- 写本文件时 GPU 快照（01:44）：GPU0 30,894/1,210 MiB（禁用）；GPU1 27,032/5,080 MiB（lsrep 三进程约 8.8–9.1 GB 占用）→ 队列控制器等待 GPU1 空闲后执行 smoke 峰值与 screen。
+- 提交与同步：`c6717c4` 已推 GitHub `origin/main`；`python tools/server_sync.py upload models tools tests train_scripts docs README.md` 上传 155/155 文件，远端 `.commit = c6717c44b5b0`；服务器 `chmod +x train_scripts/v1_tier/Run3/*.sh`（13 个条目）。
+- **GPU1 队列已启动（2026-12-16 02:14，server PID 1679535）**：`APPROVED=1 GPUS=1 setsid nohup bash train_scripts/v1_tier/Run3/queue_gpu1.sh`，队列目录 `/home/yqwang/outputs/TIER-CD/_queue/Run3/`（`state.json`/`jobs.tsv`/`controller.log`/`controller_stdout.log`/`logs/`），控制器持有共享 GPU1 锁 `~/.cache/tiercd-locks/gpu1.lock`。调度顺序：`run2_diag`(p10，补齐 Run2 screen 诊断并出 `Run2_screen_report.json`) → `run3_smoke`(p20) → `run3_peak`(p30，峰值显存试测) → arms `B,I3_ARCH,E3_WEIGHT,I3,E3` SYSU seed42(p40–p44) → `run3_screen_report`(p100)。当前全部 `pending`。
+- 写本文件时 GPU 快照（02:14）：GPU0 30,894/32,607 MiB（bqwang 任务，**未触碰**）；GPU1 27,032/32,607 MiB（lsrep 三进程：PID 441280=8,828 MiB、573726=9,058 MiB、787442=9,112 MiB，利用率 86–100%），GPU1 剩余 5,575 MiB。队列显存门当前要求：reserve=max(4096, 10%×32,607)=4,096 MiB + 新任务需求 ceil(1.25×4,096)=5,120 MiB = **9,216 MiB 空闲**；因此控制器按设计等待 GPU1 释放显存后自动依次启动 smoke/peak/screen，不抢占其他任务、不 OOM、**不落到 GPU0**。峰值试测完成后 `peak_estimates.json` 会按实测 `peak_reserved_mb` 自动更新各臂预计，后续调度据此安排并发（`MAX_JOBS=2`，实际由显存决定）。
+- 服务器 GPU1 冒烟/峰值/screen 实跑结果（待填，由队列自动产出）：`outputs/_smoke/v1_tier/Run3_*/smoke_report.json`、`peak_probe.json`、`docs/experiments/v1_tier/Run3_screen_report.json`。
 - Run3 训练/诊断/冻结/测试结果（待填）：见 `Run3_screen_report.json`、`Run3_freeze.json` 与各 run 的 `summary.json`/`diagnostics_val_*.json`。
 
 ## 6. 运行索引（待填）
