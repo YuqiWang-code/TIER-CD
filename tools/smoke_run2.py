@@ -106,18 +106,21 @@ def check_old_weights(args):
     ckroot = Path(args.ckpt_root)
     if not ckroot.exists():
         raise Skipped(f"ckpt root {ckroot} not present")
-    patterns = ["Run1_I_*_best*.pth", "Run1_E_*_best*.pth", "Run1_C1_*_best*.pth"]
     files = []
-    for pat in patterns:
-        files.extend(sorted(ckroot.rglob(pat)))
-    files = sorted(set(files))
+    for path in sorted(ckroot.rglob("*.pth")):
+        if "_best_F1=" not in path.name:
+            continue
+        run_name = next((p for p in reversed(path.parts)
+                         if p.startswith(("Run1_I_", "Run1_E_", "Run1_C1_"))), None)
+        if run_name is not None:
+            files.append((path, run_name))
     if not files:
         raise Skipped(f"no Run1 I/E/C1 best checkpoints under {ckroot}")
     from models.build import load_deploy_model, load_model
 
     device = "cpu"
     rows = []
-    for path in files:
+    for path, run_name in files:
         model, ckpt = load_model(str(path), device=device)
         deploy, _ = load_deploy_model(str(path), device=device)
         model.eval()
@@ -137,7 +140,7 @@ def check_old_weights(args):
         n = sum(p.numel() for p in deploy.parameters())
         if n != DEPLOY_PARAMS:
             raise RuntimeError(f"{path}: deploy params {n} != {DEPLOY_PARAMS}")
-        rows.append({"ckpt": path.name, "run": path.parent.name, "max_diff": diff, "deploy_params": n,
+        rows.append({"ckpt": path.name, "run": run_name, "max_diff": diff, "deploy_params": n,
                      "has_bank": any(k.startswith("ictpd.bank") for k in ckpt["model"])})
         del model, deploy
     return {"checked": len(rows), "rows": rows[:12]}
@@ -256,7 +259,7 @@ def check_real_data(args):
     import argparse as _ap
 
     ns = _ap.Namespace(
-        dataset=args.dataset, version="v1_tier", protocol="strict", tfm_mode="diff_mean",
+        dataset=ds_canon, version="v1_tier", protocol="strict", tfm_mode="diff_mean",
         deep_supervision=False, joint_encode=False, ictpd_mode="v2_full", ecsr_mode="v2_full",
         ictpd_bank=args.bank, ictpd_bank_sha=args.bank_sha or "", data_root=args.data_root,
         encoder_weights=args.encoder_weights, innovation_policy="pulse",
@@ -269,11 +272,13 @@ def check_real_data(args):
          "ictpd_mode": "v2_full", "ecsr_mode": "v2_full"},
         encoder_weights=args.encoder_weights, pretrained=True,
     ).to(dev)
-    # bank load via the same strict helper train.py uses (fresh fit attaches bank payload)
-    payload = torch.load(args.bank, map_location="cpu", weights_only=False)
-    model.ictpd.init_from_student(model.encoder.state_dict(), payload)
+    # bank load via the same strict helper train.py uses (verifies meta, sha, list/encoder
+    # fingerprints and attaches the frozen bank payload)
+    bank_info = load_ictpd_bank(ns, model, fresh=True)
+    if bank_info is None:
+        raise RuntimeError("load_ictpd_bank returned None for v2_full")
     model.train()
-    ds = ChangeDetectionDataset(str(root), args.dataset, split="train", crop_size=256, train=True,
+    ds = ChangeDetectionDataset(str(root), ds_canon, split="train", crop_size=256, train=True,
                                 limit=8, aug="basic")
     loader = torch.utils.data.DataLoader(ds, batch_size=2, shuffle=False, num_workers=0)
     opt = torch.optim.AdamW(model.parameters(), lr=1e-4)
@@ -314,9 +319,22 @@ def check_real_data(args):
         step += 1
     if step < 2:
         raise RuntimeError(f"only {step} real batch(es) available; need >=2")
+    val_rows = []
+    model.eval()
+    val_ds = ChangeDetectionDataset(str(root), ds_canon, split="val", crop_size=256, train=False,
+                                    limit=4, aug="basic")
+    val_loader = torch.utils.data.DataLoader(val_ds, batch_size=2, shuffle=False, num_workers=0)
+    with torch.no_grad():
+        for vt1, vt2, vmask, _ in val_loader:
+            logits, _ = model(vt1.to(dev), vt2.to(dev))
+            if not torch.isfinite(logits.float()).all():
+                raise RuntimeError("non-finite val logits")
+            val_rows.append(int(logits.shape[0]))
+    if not val_rows:
+        raise RuntimeError("no real val batch evaluated")
     peak = float(torch.cuda.max_memory_allocated() / 1024 ** 2) if torch.cuda.is_available() else None
     return {"device": dev, "batches": step, "seconds": round(time.time() - t0, 2), "peak_mb": peak,
-            "rows": rows}
+            "rows": rows, "val_batches": len(val_rows), "val_images": sum(val_rows)}
 
 
 # --------------------------------------------------------------------------- 7
@@ -377,13 +395,23 @@ def check_resume_and_ckpt(args):
     opt = build_optimizer(m, 1e-4, 3e-4, 5e-4)
     g = torch.Generator().manual_seed(11)
     ck = ckpt_dir / "last.pth"
-    save_checkpoint(str(ck), m, opt, epoch=0, best_f1=0.5, args=SimpleNamespace(seed=2026), generator=g)
+    torch.manual_seed(123)
+    _ = torch.rand(5)
+    state_at_save = torch.get_rng_state().clone()
+    save_checkpoint(str(ck), m, opt, epoch=0, best_f1=0.5,
+                    args=SimpleNamespace(seed=2026, dataset="SYSU", tfm_mode="diff_mean",
+                                         deep_supervision=False, joint_encode=False,
+                                         ictpd_mode="off", ecsr_mode="off"),
+                    generator=g)
     torch.manual_seed(0)
     m2 = build_model({"tfm_mode": "diff_mean", "deep_supervision": False, "joint_encode": False,
                       "ictpd_mode": "off", "ecsr_mode": "off"}, encoder_weights=None, pretrained=False).to(dev)
     opt2 = build_optimizer(m2, 1e-4, 3e-4, 5e-4)
     ckpt = load_checkpoint(str(ck), m2, opt2, device=dev)
-    restore_rng(ckpt, torch.Generator().manual_seed(1))
+    g2 = torch.Generator().manual_seed(1)
+    restore_rng(ckpt, g2)
+    if not torch.equal(torch.get_rng_state(), state_at_save):
+        raise RuntimeError("restore_rng did not restore the torch RNG state")
     if ckpt["epoch"] != 0 or ckpt["best_f1"] != 0.5:
         raise RuntimeError("checkpoint metadata mismatch")
     m.eval(); m2.eval()
@@ -396,6 +424,19 @@ def check_resume_and_ckpt(args):
     diff = float((d0 - d1).abs().max())
     if diff > 1e-6:
         raise RuntimeError(f"loaded checkpoint logits differ by {diff}")
+    # load_model / load_deploy_model strict loading + deploy stripping parity
+    from models.build import load_deploy_model, load_model
+    lm, _ = load_model(str(ck), device=dev)
+    dm, _ = load_deploy_model(str(ck), device=dev)
+    lm.eval(); dm.eval()
+    with torch.no_grad():
+        o_full = lm(a, b)
+        o_deploy = dm(a, b)
+    p_diff = float(max((o_full - o_deploy).abs().max(), (o_full - d0).abs().max()))
+    if p_diff > 1e-6:
+        raise RuntimeError(f"load_model vs load_deploy_model logits differ by {p_diff}")
+    if any(k.startswith(("ictpd.", "ecsr.", "aux2.", "aux3.")) for k in dm.state_dict()):
+        raise RuntimeError("deploy model leaked auxiliary keys")
 
     deploy = build_deploy_model({"tfm_mode": "diff_mean", "ictpd_mode": "v2_full", "ecsr_mode": "v2_full", "tfm_mode": "diff_mean"}).to(dev)
     n = sum(p.numel() for p in deploy.parameters())
@@ -422,7 +463,8 @@ def check_resume_and_ckpt(args):
             flops_info = {"flops_g": info["flops_g"], "deploy_params_m": info["deploy_params_m"]}
     shutil.rmtree(tmp, ignore_errors=True)
     return {"resolve_resume": "ok", "diff_config": "ok", "logits_max_diff": diff,
-            "deploy_params": n, "flops": flops_info}
+            "deploy_parity_diff": p_diff, "deploy_params": n, "flops": flops_info,
+            "rng_restored": True}
 
 
 # --------------------------------------------------------------------------- 8
@@ -459,12 +501,14 @@ def check_scripts(args):
     run_dir = root / "train_scripts" / "v1_tier" / "Run2"
     rows = []
 
-    cp = sh(["bash", str(root / "tools" / "summarize_v2_val.py"), "--emit-stage", "screen",
+    cp = sh([sys.executable, str(root / "tools" / "summarize_v2_val.py"), "--emit-stage", "screen",
              "--plan", str(root / "docs/experiments/v1_tier/Run2_plan.json"), "--output-root", str(out)],
             cwd=root, env=env)
-    if cp.returncode != 0 or cp.stdout.strip():
-        raise RuntimeError(f"empty approved plan emit-stage rc={cp.returncode} out={cp.stdout!r} err={cp.stderr[-500:]}")
-    rows.append("empty-plan emit-stage: ok")
+    expected = ["B\tSYSU\t42", "I2\tSYSU\t42", "E2\tSYSU\t42"]
+    got = [line.strip() for line in cp.stdout.splitlines() if line.strip()]
+    if cp.returncode != 0 or got != expected:
+        raise RuntimeError(f"screen pre-registered emit-stage rc={cp.returncode} out={cp.stdout!r} err={cp.stderr[-500:]}")
+    rows.append("pre-registered screen emit-stage: ok")
 
     cp = sh([sys.executable, str(root / "tools" / "summarize_v2_val.py"), "--plan",
              str(root / "docs/experiments/v1_tier/Run2_plan.json"), "--check-run",
@@ -485,7 +529,6 @@ def check_scripts(args):
     shutil.copy2(root / "docs/experiments/v1_tier/Run2_plan_unapproved.json", root / "docs/experiments/v1_tier/Run2_plan.json")
 
     # GPU lock conflict (dedicated GPU index 77 so the smoke.sh parent lock on 0 does not interfere)
-    holder = sh(["bash", "-c", f"source {run_dir}/common.sh; lock_gpu; sleep 3"], cwd=root, env=dict(env, GPUS="77"))
     # run holder async
     import subprocess as _sp
     p1 = _sp.Popen(["bash", "-c", f"source {run_dir}/common.sh; lock_gpu; sleep 3"], cwd=str(root), env=dict(env, GPUS="77"))
