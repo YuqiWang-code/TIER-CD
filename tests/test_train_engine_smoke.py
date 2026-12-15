@@ -87,6 +87,25 @@ def test_epoch_after_ramp_trains_and_reports_deltas():
     assert moved, "innovation loss stopped reaching ICTPD parameters after the ramp"
 
 
+def test_pulse_epoch_zero_skips_innovation_forward():
+    """Pulse policy with ramp=0 must take the pure main path (no mask/aux_generator)."""
+    model = _model(ictpd_mode="v2_full", ecsr_mode="v2_full").train()
+    optim = build_optimizer(model, 1e-4, 3e-4, 5e-4)
+    args = _args(
+        ictpd_mode="v2_full",
+        ecsr_mode="v2_full",
+        innovation_policy="pulse",
+        innovation_decay_start=30,
+        innovation_end=60,
+        ecsr_student_start=10,
+    )
+    losses = train_one_epoch(model, _loader(4), optim, torch.device("cpu"), 0, 2, 400, args)
+    assert losses["innovation_ramp"] == 0.0
+    assert losses["loss"] > 0.0
+    assert "ictpd_loss" not in losses
+    assert all(torch.isfinite(torch.as_tensor(v)) for v in losses.values())
+
+
 def test_weight_arm_runs_without_teacher():
     model = _model(ictpd_mode="off", ecsr_mode="weight").train()
     optim = build_optimizer(model, 1e-4, 3e-4, 5e-4)

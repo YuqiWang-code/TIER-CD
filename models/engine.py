@@ -337,7 +337,9 @@ def train_one_epoch(model, loader, optimizer, device, epoch, steps_per_epoch, to
                 out = model(t1, t2, mask=mask, aux_generator=gens,
                             innovation_active=True, student_active=student_active)
             else:
-                out = model(t1, t2)
+                # Pulse policy with ramp=0: innovations exist but must not run a forward.
+                # Pass innovation_active=False so the model keeps the pure main path.
+                out = model(t1, t2, innovation_active=False)
         if isinstance(out, (tuple, list)):
             logits, aux = out[0], out[1]
         else:
