@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+﻿#!/usr/bin/env bash
 set -euo pipefail
 ROOT=/home/yqwang/projects/TIER-CD
 OUTROOT=/home/yqwang/outputs/TIER-CD
@@ -49,6 +49,12 @@ bank_path() { printf '%s/v1_tier/assets/%s/ictpd_bank_k16.pth' "$CKROOT" "$1"; }
 # flock held until process exits; only prevents cooperating Run2 scripts on this host.
 # It cannot reserve GPUs against other projects: user must confirm nvidia-smi first.
 lock_gpu() {
+  # ALLOW_CONCURRENT=1 is only for a user-confirmed shared GPU: run dirs and the
+  # train_one.sh existence check still prevent two jobs from writing the same run.
+  if [[ ${ALLOW_CONCURRENT:-0} == 1 ]]; then
+    echo "[lock] ALLOW_CONCURRENT=1: skipping GPU flock" >&2
+    return 0
+  fi
   mkdir -p "$HOME/.cache/tiercd-locks"
   exec 9>"$HOME/.cache/tiercd-locks/gpu${GPUS}.lock"
   flock -n 9 || { echo "GPU $GPUS already locked by TIER-CD" >&2; exit 5; }
