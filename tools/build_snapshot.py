@@ -99,7 +99,8 @@ def model_sources() -> list[Path]:
     return sorted(files, key=lambda p: p.relative_to(ROOT).as_posix())
 
 
-def build(version: str, metrics_version: str, summary: str, day: str) -> str:
+def build(version: str, metrics_version: str, summary: str, day: str,
+          section_file: Path | None = None) -> str:
     commit, commit_full = git_commit()
     records = read_metrics(metrics_version)
     rows = [fmt(r) for r in records]
@@ -150,6 +151,10 @@ def build(version: str, metrics_version: str, summary: str, day: str) -> str:
 
     # 4. 配置与训练脚本要点
     cfg_lines = ["", "=" * 60, "第 4 部分  关键配置与训练脚本要点", "=" * 60, ""]
+    if section_file is not None:
+        cfg_lines.append(section_file.read_text(encoding="utf-8").rstrip("\n"))
+        cfg_lines.append("")
+        return "\n".join(head + metrics_lines + src_lines + cfg_lines) + "\n"
     if FREEZE.is_file():
         import json
         d = json.loads(FREEZE.read_text(encoding="utf-8"))
@@ -199,10 +204,12 @@ def main() -> int:
     ap.add_argument("--summary", default="Run1 定稿：C1（diff_mean + basic + hinge）冻结，四数据集 strict-test 完成")
     ap.add_argument("--date", default=datetime.now().strftime("%Y%m%d"))
     ap.add_argument("--out", default=None)
+    ap.add_argument("--section-file", default=None, help="替换第 4 部分的手写文本文件（UTF-8）")
     args = ap.parse_args()
 
     out = Path(args.out) if args.out else ARCHIVE / f"{args.version}_models_metrics_snapshot_{args.date}.txt"
-    text = build(args.version, args.metrics_version, args.summary, args.date)
+    section_file = Path(args.section_file) if args.section_file else None
+    text = build(args.version, args.metrics_version, args.summary, args.date, section_file)
     out.write_text(text, encoding="utf-8", newline="\n")
     print(f"写入 {out}（{len(text.encode('utf-8')) / 1024:.1f} KiB，{text.count(chr(10))} 行）")
     return 0

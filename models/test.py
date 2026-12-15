@@ -12,6 +12,7 @@ Examples:
 
 import argparse
 import glob
+import hashlib
 import json
 import os
 import sys
@@ -89,6 +90,24 @@ def resolve_checkpoint(args):
     return path
 
 
+def _sha256(path):
+    h = hashlib.sha256()
+    with open(path, "rb") as fh:
+        for chunk in iter(lambda: fh.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def _parse_best_name_f1(base):
+    marker = "_best_F1="
+    if marker not in base or not base.endswith(".pth"):
+        return None
+    try:
+        return float(base.split(marker, 1)[1][:-len(".pth")])
+    except ValueError:
+        return None
+
+
 def main():
     args = parse_args()
     args.dataset = canonical_dataset(args.dataset)
@@ -111,6 +130,23 @@ def main():
     complexity = model_complexity(model, input_size=args.crop_size, device=device, deploy_model=deploy)
 
     ckpt_args_early = ckpt.get("args", {})
+    base_early = os.path.basename(ckpt_path)
+    kind_early = "best" if "_best_F1=" in base_early else ("last" if base_early == "last.pth" else "explicit")
+    # Formal strict test only accepts the frozen best (or an explicit file); last is debug-only.
+    if ckpt_args_early.get("protocol", "test-as-val") == "strict" and args.split == "test":
+        if kind_early == "last" and not args.allow_last:
+            raise SystemExit("strict final test must use the frozen best checkpoint (--allow-last is debug-only)")
+    if ckpt_args_early.get("dataset") and canonical_dataset(ckpt_args_early["dataset"]) != args.dataset:
+        raise SystemExit(
+            f"dataset mismatch: CLI {args.dataset} vs checkpoint args {ckpt_args_early['dataset']}"
+        )
+    if kind_early == "best":
+        name_f1 = _parse_best_name_f1(base_early)
+        ckpt_best = ckpt.get("best_f1")
+        if name_f1 is not None and ckpt_best is not None and abs(name_f1 - float(ckpt_best)) > 1e-4:
+            raise SystemExit(
+                f"best checkpoint name F1 {name_f1} != checkpoint best_f1 {ckpt_best}"
+            )
     innovation_on = ckpt_args_early.get("ictpd_mode", "off") != "off" or ckpt_args_early.get("ecsr_mode", "off") != "off"
     deploy_verify = None
     if (args.verify_deploy or innovation_on) and is_main_process():
@@ -118,12 +154,29 @@ def main():
         was = model.training
         model.eval()
         deploy.eval()
+        # Real validation samples (>=2) when available, otherwise a fixed random pair.
+        probe_ds = ChangeDetectionDataset(
+            args.data_root, args.dataset, "val", crop_size=args.crop_size, train=False, limit=2
+        )
+        samples = []
+        for idx in range(min(2, len(probe_ds))):
+            item = probe_ds[idx]
+            samples.append((item[0], item[1]))
+        if len(samples) < 2:
+            gen = torch.Generator().manual_seed(2026)
+            samples = [
+                (torch.randn(3, args.crop_size, args.crop_size, generator=gen),
+                 torch.randn(3, args.crop_size, args.crop_size, generator=gen))
+                for _ in range(2)
+            ]
         with torch.no_grad():
-            x1 = torch.randn(1, 3, args.crop_size, args.crop_size, device=device)
-            x2 = torch.randn(1, 3, args.crop_size, args.crop_size, device=device)
-            a = model(x1, x2)
-            b = deploy(x1, x2)
-            max_abs_diff = float((a.float() - b.float()).abs().max())
+            max_abs_diff = 0.0
+            for x1, x2 in samples:
+                x1 = x1.unsqueeze(0).to(device)
+                x2 = x2.unsqueeze(0).to(device)
+                a = model(x1, x2)
+                b = deploy(x1, x2)
+                max_abs_diff = max(max_abs_diff, float((a.float() - b.float()).abs().max()))
         model.train(was)
         passed = max_abs_diff <= tolerance
         deploy_verify = {
@@ -131,6 +184,8 @@ def main():
             "tolerance": tolerance,
             "passed": passed,
             "dtype": "float32",
+            "samples": len(samples),
+            "sample_source": "val" if len(probe_ds) >= 2 else "random",
             "checkpoint": os.path.abspath(ckpt_path),
         }
         print(
@@ -174,13 +229,26 @@ def main():
     checkpoint_kind = "best" if "_best_F1=" in base else ("last" if base == "last.pth" else "explicit")
     meta = {
         "checkpoint": os.path.abspath(ckpt_path),
+        "checkpoint_sha256": _sha256(ckpt_path),
         "checkpoint_kind": checkpoint_kind,
+        "dataset_requested": args.dataset,
         "dataset": args.dataset,
+        "version": ckpt_args.get("version", "v0_baseline"),
+        "run": ckpt_args.get("run"),
         "split": args.split,
         "protocol": ckpt_args.get("protocol", "test-as-val"),
         "seed": ckpt_args.get("seed"),
         "epoch": ckpt.get("epoch"),
         "best_f1_in_ckpt": ckpt.get("best_f1"),
+        "tfm_mode": ckpt_args.get("tfm_mode", "concat"),
+        "deep_supervision": bool(ckpt_args.get("deep_supervision", False)),
+        "joint_encode": bool(ckpt_args.get("joint_encode", False)),
+        "ictpd_mode": ckpt_args.get("ictpd_mode", "off"),
+        "ecsr_mode": ckpt_args.get("ecsr_mode", "off"),
+        "innovation_policy": ckpt_args.get("innovation_policy", "legacy"),
+        "impl_version": ckpt_args.get("impl_version"),
+        "git_commit": ckpt_args.get("git_commit"),
+        "eval_split": "test",
         "num_images": int(metrics["num_images"]) if metrics else int(next(iter(per_threshold.values()))["num_images"]),
         "total_pixels": int(metrics["total_pixels"]) if metrics else int(next(iter(per_threshold.values()))["total_pixels"]),
         "params_m": complexity["deploy_params_m"],

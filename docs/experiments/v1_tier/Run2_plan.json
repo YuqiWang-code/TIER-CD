@@ -1,0 +1,56 @@
+{
+  "round": "Run2",
+  "protocol": "strict",
+  "stages": {
+    "screen": {
+      "approved": true,
+      "approved_note": "Pre-registered first screen (spec section 2.1 / 6.1 and user instruction 2026-12-15): B/I2/E2 on SYSU seed42. Approval covers only this pre-registered set.",
+      "runs": [
+        {
+          "arm": "B",
+          "dataset": "SYSU",
+          "seed": 42,
+          "run": "Run2_B_sysu_seed42_strict"
+        },
+        {
+          "arm": "I2",
+          "dataset": "SYSU",
+          "seed": 42,
+          "run": "Run2_I2_sysu_seed42_strict"
+        },
+        {
+          "arm": "E2",
+          "dataset": "SYSU",
+          "seed": 42,
+          "run": "Run2_E2_sysu_seed42_strict"
+        }
+      ],
+      "evidence": []
+    },
+    "controls": {
+      "approved": false,
+      "runs": [],
+      "evidence": []
+    },
+    "seeds": {
+      "approved": false,
+      "runs": [],
+      "evidence": []
+    },
+    "joint": {
+      "approved": false,
+      "runs": [],
+      "evidence": []
+    },
+    "cross": {
+      "approved": false,
+      "runs": [],
+      "evidence": []
+    }
+  },
+  "freeze": {
+    "approved": false,
+    "runs": [],
+    "evidence": []
+  }
+}

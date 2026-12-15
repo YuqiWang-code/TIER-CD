@@ -1,0 +1,167 @@
+{
+  "script": "tools/diagnose_v1.py",
+  "created_at": "2026-12-15 12:55:37",
+  "command": "tools/diagnose_v1.py --checkpoint /share_datasets/yqwang/checkpoints/TIER-CD/v1_tier/Run1_E_sysu_seed42_strict/SYSU-CD-256/SYSU-CD-256_best_F1=0.8155.pth --dataset SYSU --run Run1_E_sysu_seed42_strict --split val --device cuda --batch-size 8 --workers 4 --seed 2026 --output /home/yqwang/outputs/TIER-CD/v1_tier/Run1_E_sysu_seed42_strict/SYSU-CD-256/diagnostics_val_best.json",
+  "split": "val",
+  "checkpoint": "/share_datasets/yqwang/checkpoints/TIER-CD/v1_tier/Run1_E_sysu_seed42_strict/SYSU-CD-256/SYSU-CD-256_best_F1=0.8155.pth",
+  "checkpoint_sha256": "0ab2672688eeea9ef0e0aa8e1fa8f1de0a8ca753103e7c4a5505776561fd4d2d",
+  "checkpoint_bytes": 35296981,
+  "run": "Run1_E_sysu_seed42_strict",
+  "dataset": "SYSU-CD-256",
+  "run_version": "v1_tier",
+  "protocol": "strict",
+  "seed": 42,
+  "epoch": 24,
+  "best_f1_in_checkpoint": 0.8154568311957293,
+  "modes": {
+    "ictpd": "off",
+    "ecsr": "full"
+  },
+  "innovation_schedule": {
+    "start": 5,
+    "ramp": 5,
+    "weight_at_epoch": 1.0,
+    "ictpd_weight": 0.1,
+    "ecsr_weight": 0.1
+  },
+  "dataset_fingerprint": {
+    "root": "/share_datasets/CD",
+    "dataset": "SYSU-CD-256",
+    "splits": {
+      "train": {
+        "sha256": "3fd039fa22f1d0022551176f3da577521813b8c3b5dfaa1034de2d145ee63c7a",
+        "sha256_16": "3fd039fa22f1d002",
+        "lines": 12000
+      },
+      "val": {
+        "sha256": "7c7bea6af286cbad82ba2febc5945d09dbf9b6294266e047f7611ec65fbc9a4b",
+        "sha256_16": "7c7bea6af286cbad",
+        "lines": 4000
+      },
+      "test": {
+        "sha256": "b24e5b0750cbf3d5dea007f4e09cc7742e65c617fbbe0f377285c265b3950df6",
+        "sha256_16": "b24e5b0750cbf3d5",
+        "lines": 4000
+      }
+    }
+  },
+  "eval": {
+    "images": 4000,
+    "pixels": 262144000,
+    "tp": 45144707,
+    "fp": 9227479,
+    "tn": 196478723,
+    "fn": 11293091,
+    "f1": 0.814812986526557,
+    "iou": 0.6874973968357736,
+    "recall": 0.7999019912151781,
+    "precision": 0.830290454020002,
+    "oa": 0.9217202377319336
+  },
+  "forward_consistency_max_abs_diff": 0.0,
+  "ictpd": {
+    "available": false,
+    "reason": "ictpd_mode=off or module missing in checkpoint"
+  },
+  "ecsr": {
+    "available": true,
+    "metrics": {
+      "pixels": 262144000,
+      "pred_positive": 54372185,
+      "gt_positive": 56437798,
+      "tp": 45144706,
+      "fp": 9227479,
+      "tn": 196478723,
+      "fn": 11293092,
+      "f1": 0.814812975830887,
+      "iou": 0.687497381607025,
+      "recall": 0.7999019734965563,
+      "precision": 0.8302904508987454,
+      "oa": 0.9217202339172363,
+      "pred_fg_ratio": 0.20741342544555663,
+      "gt_fg_ratio": 0.2152931137084961
+    },
+    "structure": {
+      "fn": 11293092,
+      "fp": 9227479,
+      "fn_coverage": 0.2339544386957974,
+      "fp_coverage": 0.21857248334024926,
+      "add": 2642069,
+      "remove": 2016873,
+      "s_target": 4658942,
+      "s_target_ratio": 0.01777245330810547,
+      "correct": 241623429
+    },
+    "teacher": {
+      "available": true,
+      "mode": "full",
+      "repair_rate": 0.9555594381728727,
+      "damage_rate": 0.11030760597309461,
+      "fixed": 4451896,
+      "damaged": 26652902,
+      "s_target": 4658942,
+      "correct": 241623429,
+      "change_correct": {
+        "correct": 45144706,
+        "damaged": 19756399,
+        "damage_rate": 0.43762382681149814
+      },
+      "background_correct": {
+        "correct": 196478723,
+        "damaged": 6896503,
+        "damage_rate": 0.03510050805857487
+      },
+      "reliable": {
+        "add": 2482980,
+        "remove": 1733877,
+        "coverage": 0.9051104306514226
+      },
+      "remaining": {
+        "fp": 7210606,
+        "fn": 8651023,
+        "fp_ratio_of_original": 0.7814275166597507,
+        "fn_ratio_of_original": 0.7660455613042026
+      },
+      "boundary_band": {
+        "band_pixels": 6684070,
+        "correct": 3827403,
+        "damaged": 2492084,
+        "damage_rate": 0.6511161745967174
+      },
+      "actions_on_s": {
+        "keep": 161505,
+        "add": 2600627,
+        "remove": 1896810
+      },
+      "counterfactual": {
+        "block": 16,
+        "images": 4000,
+        "edited_pixels": 2372404,
+        "edited_fraction_of_s": 0.5092151823310958,
+        "edited_add": 1347630,
+        "edited_remove": 1024774,
+        "target_agreement": 0.8842474234584984,
+        "unaffected_agreement": 0.9852340087940809,
+        "errors": []
+      }
+    }
+  },
+  "png": {
+    "available": false,
+    "dir": null,
+    "files": [],
+    "error": null
+  },
+  "device": "cuda",
+  "timing": {
+    "started_at": "2026-12-15 12:55:37",
+    "seconds": 8.63,
+    "peak_memory_mb": 243.5771484375
+  },
+  "notes": [
+    "analysis only: non-test split, no model selection, never writes test numbers",
+    "model rebuilt by models.build.load_model with strict state_dict (ictpd/ecsr included)",
+    "intervention uses two fixed photometric strengths with fixed per-batch seeds",
+    "teacher statistics use the checkpoint's own ECSR module in eval mode (no_grad)"
+  ]
+}

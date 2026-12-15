@@ -1,0 +1,327 @@
+{
+  "script": "tools/diagnose_v1.py",
+  "created_at": "2026-12-15 12:54:48",
+  "command": "tools/diagnose_v1.py --checkpoint /share_datasets/yqwang/checkpoints/TIER-CD/v1_tier/Run1_I_sysu_seed42_strict/SYSU-CD-256/SYSU-CD-256_best_F1=0.8173.pth --dataset SYSU --run Run1_I_sysu_seed42_strict --split val --device cuda --batch-size 8 --workers 4 --seed 2026 --output /home/yqwang/outputs/TIER-CD/v1_tier/Run1_I_sysu_seed42_strict/SYSU-CD-256/diagnostics_val_best.json",
+  "split": "val",
+  "checkpoint": "/share_datasets/yqwang/checkpoints/TIER-CD/v1_tier/Run1_I_sysu_seed42_strict/SYSU-CD-256/SYSU-CD-256_best_F1=0.8173.pth",
+  "checkpoint_sha256": "81812ae163e84bd60f7b3c81444108c93414a89dcf054df5bcf3c9bc080bdd62",
+  "checkpoint_bytes": 44475593,
+  "run": "Run1_I_sysu_seed42_strict",
+  "dataset": "SYSU-CD-256",
+  "run_version": "v1_tier",
+  "protocol": "strict",
+  "seed": 42,
+  "epoch": 12,
+  "best_f1_in_checkpoint": 0.8172885153529842,
+  "modes": {
+    "ictpd": "full",
+    "ecsr": "off"
+  },
+  "innovation_schedule": {
+    "start": 5,
+    "ramp": 5,
+    "weight_at_epoch": 1.0,
+    "ictpd_weight": 0.1,
+    "ecsr_weight": 0.1
+  },
+  "dataset_fingerprint": {
+    "root": "/share_datasets/CD",
+    "dataset": "SYSU-CD-256",
+    "splits": {
+      "train": {
+        "sha256": "3fd039fa22f1d0022551176f3da577521813b8c3b5dfaa1034de2d145ee63c7a",
+        "sha256_16": "3fd039fa22f1d002",
+        "lines": 12000
+      },
+      "val": {
+        "sha256": "7c7bea6af286cbad82ba2febc5945d09dbf9b6294266e047f7611ec65fbc9a4b",
+        "sha256_16": "7c7bea6af286cbad",
+        "lines": 4000
+      },
+      "test": {
+        "sha256": "b24e5b0750cbf3d5dea007f4e09cc7742e65c617fbbe0f377285c265b3950df6",
+        "sha256_16": "b24e5b0750cbf3d5",
+        "lines": 4000
+      }
+    }
+  },
+  "eval": {
+    "images": 4000,
+    "pixels": 262144000,
+    "tp": 45039310,
+    "fp": 8712755,
+    "tn": 196993447,
+    "fn": 11398488,
+    "f1": 0.8174855431120738,
+    "iou": 0.6913112464294816,
+    "recall": 0.7980345016295639,
+    "precision": 0.8379084598889364,
+    "oa": 0.9232816963195801
+  },
+  "forward_consistency_max_abs_diff": 0.0,
+  "ictpd": {
+    "available": true,
+    "intervention": true,
+    "strengths": [
+      0.5,
+      1.0
+    ],
+    "batches": 500,
+    "scales": {
+      "0": {
+        "cell_px": 32,
+        "cells": {
+          "stable": 3138797,
+          "changed": 808310,
+          "valid": 4096000
+        },
+        "stable": {
+          "cells": 3138797,
+          "mean_e": 0.8109281515219514,
+          "std_e": 0.46915370268075407,
+          "p50_e": 0.7142857142857142,
+          "p90_e": 1.4285714285714284,
+          "frac_e_gt_1": 0.27258596207400476,
+          "frac_e_gt_2": 0.27258596207400476,
+          "mean_surprise": 0.5124279782017763,
+          "mean_change_prob": 0.3423170652192572
+        },
+        "changed": {
+          "cells": 808310,
+          "mean_e": 1.346436295722476,
+          "std_e": 0.6612555078347824,
+          "p50_e": 1.2244897959183674,
+          "p90_e": 2.2448979591836733,
+          "frac_e_gt_1": 0.6473271393401047,
+          "frac_e_gt_2": 0.6473271393401047,
+          "mean_surprise": 0.6890294063272826,
+          "mean_change_prob": 0.6728962225428557
+        },
+        "intervention": {
+          "strength_0.5": {
+            "stable_mean_reliability": 0.9885779681415986,
+            "changed_mean_reliability": 0.9833611284383805,
+            "mean_feature_response": 0.003973001812817529,
+            "p90_feature_response": 0.0
+          },
+          "strength_1": {
+            "stable_mean_reliability": 0.9776916377025029,
+            "changed_mean_reliability": 0.9681326687652312,
+            "mean_feature_response": 0.007814195279031991,
+            "p90_feature_response": 0.0
+          }
+        },
+        "prototype_q": {
+          "k": 16,
+          "cells": 8192000,
+          "mean_entropy": 1.485075702548027,
+          "mean_max_prob": 0.5133268533051014,
+          "onehot_fraction": 9.3505859375e-05,
+          "uniform_fraction": 0.0,
+          "unique_argmax_clusters": 16,
+          "cluster_usage": 1.0,
+          "cluster_counts": [
+            822644,
+            395956,
+            427120,
+            539478,
+            528912,
+            473707,
+            547522,
+            605196,
+            632951,
+            394564,
+            827063,
+            365146,
+            504579,
+            424927,
+            263677,
+            438558
+          ]
+        },
+        "feature_collapse": {
+          "p1": {
+            "channels": 96,
+            "constant_channel_ratio": 0.0,
+            "zero_value_ratio": 0.5026231408119202,
+            "mean_abs_channel_mean": 0.4011709690093994
+          },
+          "p2": {
+            "channels": 96,
+            "constant_channel_ratio": 0.0,
+            "zero_value_ratio": 0.4742666780948639,
+            "mean_abs_channel_mean": 0.44386568665504456
+          }
+        },
+        "module_forward_stats": {
+          "ictpd_pred": 0.8094955086708069,
+          "ictpd_common": 0.42268693447113037,
+          "ictpd_change": 0.4058590531349182,
+          "ictpd_inv": 5.173205863684416e-09,
+          "ictpd_surprise": 0.5455825328826904,
+          "ictpd_reliability": 1.0,
+          "ictpd_stable_cells_n": 7126.0,
+          "ictpd_cells_n": 8192.0
+        }
+      },
+      "1": {
+        "cell_px": 16,
+        "cells": {
+          "stable": 764696,
+          "changed": 183687,
+          "valid": 1024000
+        },
+        "stable": {
+          "cells": 764696,
+          "mean_e": 0.5641809255759269,
+          "std_e": 0.38434780571294697,
+          "p50_e": 0.5102040816326531,
+          "p90_e": 1.0204081632653061,
+          "frac_e_gt_1": 0.10986588134369736,
+          "frac_e_gt_2": 0.10986588134369736,
+          "mean_surprise": 0.39581299916120066,
+          "mean_change_prob": 0.29068430322325056
+        },
+        "changed": {
+          "cells": 183687,
+          "mean_e": 1.0990535435611184,
+          "std_e": 0.6779352266910664,
+          "p50_e": 0.9183673469387755,
+          "p90_e": 1.9387755102040816,
+          "frac_e_gt_1": 0.45370657694883143,
+          "frac_e_gt_2": 0.45370657694883143,
+          "mean_surprise": 0.6056526544390839,
+          "mean_change_prob": 0.7847889062384018
+        },
+        "intervention": {
+          "strength_0.5": {
+            "stable_mean_reliability": 0.9873185573668353,
+            "changed_mean_reliability": 0.9812285315241719,
+            "mean_feature_response": 0.00370056529622525,
+            "p90_feature_response": 0.0
+          },
+          "strength_1": {
+            "stable_mean_reliability": 0.975704612399898,
+            "changed_mean_reliability": 0.9646583466988105,
+            "mean_feature_response": 0.007125211889855564,
+            "p90_feature_response": 0.0
+          }
+        },
+        "prototype_q": {
+          "k": 16,
+          "cells": 2048000,
+          "mean_entropy": 1.65401911175251,
+          "mean_max_prob": 0.4726811495423317,
+          "onehot_fraction": 0.0,
+          "uniform_fraction": 0.0,
+          "unique_argmax_clusters": 16,
+          "cluster_usage": 1.0,
+          "cluster_counts": [
+            138585,
+            142089,
+            150479,
+            128216,
+            134740,
+            92557,
+            96441,
+            179645,
+            126029,
+            122958,
+            139321,
+            127079,
+            83295,
+            134872,
+            138333,
+            113361
+          ]
+        },
+        "feature_collapse": {
+          "p1": {
+            "channels": 160,
+            "constant_channel_ratio": 0.0,
+            "zero_value_ratio": 0.4998894929885864,
+            "mean_abs_channel_mean": 0.39296862483024597
+          },
+          "p2": {
+            "channels": 160,
+            "constant_channel_ratio": 0.0,
+            "zero_value_ratio": 0.4923781752586365,
+            "mean_abs_channel_mean": 0.42471474409103394
+          }
+        },
+        "module_forward_stats": {
+          "ictpd_pred": 0.49346649646759033,
+          "ictpd_common": 0.3416486382484436,
+          "ictpd_change": 0.3503264784812927,
+          "ictpd_inv": 9.19681042432785e-09,
+          "ictpd_surprise": 0.40316030383110046,
+          "ictpd_reliability": 1.0,
+          "ictpd_stable_cells_n": 1717.0,
+          "ictpd_cells_n": 2048.0
+        }
+      }
+    },
+    "errors": [],
+    "bank": {
+      "path": "/share_datasets/yqwang/checkpoints/TIER-CD/v1_tier/assets/SYSU-CD-256/ictpd_bank_k16.pth",
+      "sha256": "fbe9987cea3f0b8090d93ac1535f98e68e64e19afc9d7dcb6a425ba94b8ec44c"
+    },
+    "surprise_definition": "e = 0.5*(KL(softmax(predict(c1)/tau)||q2)+KL(softmax(predict(c2)/tau)||q1)) per cell",
+    "reliability_definition": "r = exp(-|e_intervened - e_clean|) on stable/changed cells",
+    "intervention_definition": "x_g = x + strength*(photometric(x, fixed seed) - x)",
+    "cell_target_definition": "stable: y<=0.05 and valid>=0.99; changed: y>=0.95 and valid>=0.99"
+  },
+  "ecsr": {
+    "available": true,
+    "metrics": {
+      "pixels": 262144000,
+      "pred_positive": 53752064,
+      "gt_positive": 56437798,
+      "tp": 45039310,
+      "fp": 8712754,
+      "tn": 196993448,
+      "fn": 11398488,
+      "f1": 0.8174855505309554,
+      "iou": 0.6913112570404623,
+      "recall": 0.7980345016295639,
+      "precision": 0.8379084754773324,
+      "oa": 0.9232817001342773,
+      "pred_fg_ratio": 0.2050478515625,
+      "gt_fg_ratio": 0.2152931137084961
+    },
+    "structure": {
+      "fn": 11398488,
+      "fp": 8712754,
+      "fn_coverage": 0.23061593783315823,
+      "fp_coverage": 0.220938637771708,
+      "add": 2628673,
+      "remove": 1924984,
+      "s_target": 4553657,
+      "s_target_ratio": 0.01737082290649414,
+      "correct": 242032758
+    },
+    "teacher": {
+      "available": false,
+      "mode": "off"
+    },
+    "reason": "ecsr_mode=off"
+  },
+  "png": {
+    "available": false,
+    "dir": null,
+    "files": [],
+    "error": null
+  },
+  "device": "cuda",
+  "timing": {
+    "started_at": "2026-12-15 12:54:48",
+    "seconds": 23.0,
+    "peak_memory_mb": 290.013671875
+  },
+  "notes": [
+    "analysis only: non-test split, no model selection, never writes test numbers",
+    "model rebuilt by models.build.load_model with strict state_dict (ictpd/ecsr included)",
+    "intervention uses two fixed photometric strengths with fixed per-batch seeds",
+    "teacher statistics use the checkpoint's own ECSR module in eval mode (no_grad)"
+  ]
+}

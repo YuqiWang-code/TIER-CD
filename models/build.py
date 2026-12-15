@@ -33,7 +33,7 @@ def build_deploy_model(args_dict):
 
 def load_model(path, device="cuda"):
     """Rebuild the exact architecture recorded in the checkpoint and strict-load weights."""
-    ckpt = torch.load(path, map_location="cpu")
+    ckpt = torch.load(path, map_location="cpu", weights_only=False)
     state = ckpt["model"]
     model = build_model(ckpt.get("args", {}), encoder_weights=None, pretrained=False)
     model.load_state_dict(state, strict=True)
@@ -43,7 +43,7 @@ def load_model(path, device="cuda"):
 
 def load_deploy_model(path, device="cuda"):
     """Deployment model: same architecture minus aux heads, weights filtered and strict-loaded."""
-    ckpt = torch.load(path, map_location="cpu")
+    ckpt = torch.load(path, map_location="cpu", weights_only=False)
     state = deploy_state_dict(ckpt["model"])
     model = build_deploy_model(ckpt.get("args", {}))
     model.load_state_dict(state, strict=True)

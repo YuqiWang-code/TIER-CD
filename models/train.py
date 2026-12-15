@@ -38,12 +38,22 @@ from models.engine import (  # noqa: E402
     is_main_process,
     load_checkpoint,
     remove_old_best,
+    restore_rng,
     save_checkpoint,
     seed_everything,
     train_one_epoch,
 )
 
 DEFAULT_WEIGHTS = "/share_datasets/yqwang/pretrained_weight/torchvision/mobilenet_v2-b0353104.pth"
+IMPL_VERSION = "run2-pulse-1"
+BANK_K = 16
+BANK_TEMPERATURE = 0.1
+BANK_SEED = 2026
+BANK_ALGORITHM_VERSION = "ictpd-bank-v1"
+BANK_META_REQUIRED = (
+    "dataset", "split", "train_list_sha256", "encoder_weights_sha256",
+    "seed", "k", "temperature", "algorithm_version",
+)
 
 # v1_tier freezes the C1 recipe: these are not tunables inside the version.
 V1_C1 = {
@@ -70,6 +80,26 @@ INNOV_CSV_FIELDS = [
     "ecsr_fn_n", "ecsr_fp_n", "ecsr_add_n", "ecsr_remove_n", "ecsr_reliable_add_n",
     "ecsr_reliable_remove_n", "ecsr_correct_n", "ecsr_fixed_n", "ecsr_damaged_n",
 ]
+V2_INNOV_FIELDS = [
+    "i2_pred", "i2_common", "i2_rank", "i2_inv", "i2_evidence",
+    "i2_stable_n", "i2_changed_n", "i2_gs_n", "i2_gc_n",
+    "i2_excess_stable_sum", "i2_excess_changed_sum",
+    "e2_teacher", "e2_cf", "e2_student",
+    "e2_add_n", "e2_remove_n", "e2_acc_add_n", "e2_acc_remove_n",
+    "e2_struct_fixed_n", "e2_fixed_n", "e2_damage_n",
+    "e2_correct_n", "e2_correct_fg_n", "e2_correct_bg_n",
+    "e2_damage_fg_n", "e2_damage_bg_n",
+]
+INNOV_CSV_FIELDS = INNOV_CSV_FIELDS + V2_INNOV_FIELDS
+RUN2_CSV_FIELDS = [
+    "innovation_policy", "i_weight_eff", "e_weight_eff", "e_teacher_loss",
+    "main_grad_norm", "aux_grad_norm", "peak_alloc_mb",
+    "train_graph_params_m", "trainable_params_m", "frozen_params_m",
+]
+
+
+def needs_ictpd_bank(mode):
+    return mode != "off" and mode != "v2_no_pred"
 
 
 def parse_args():
@@ -112,14 +142,28 @@ def parse_args():
     p.add_argument("--sync-bn", action="store_true")
     p.add_argument("--joint-encode", action="store_true")
     # v1_tier training-only mechanisms (defaults = off, i.e. bit-for-bit C1 recipe)
-    p.add_argument("--ictpd-mode", choices=("off", "full", "no_pred", "no_interv"), default="off")
-    p.add_argument("--ecsr-mode", choices=("off", "full", "no_cf", "weight"), default="off")
+    p.add_argument(
+        "--ictpd-mode",
+        choices=("off", "full", "no_pred", "no_interv",
+                 "v2_full", "v2_no_pred", "v2_no_interv", "v2_match"),
+        default="off",
+    )
+    p.add_argument(
+        "--ecsr-mode",
+        choices=("off", "full", "no_cf", "weight",
+                 "v2_full", "v2_no_cf", "v2_weight", "v2_match"),
+        default="off",
+    )
     p.add_argument("--ictpd-bank", default="", help="bank .pt built by tools/build_ictpd_bank.py")
     p.add_argument("--ictpd-bank-sha", default="", help="expected bank sha256 when resuming")
     p.add_argument("--ictpd-weight", type=float, default=0.10)
     p.add_argument("--ecsr-weight", type=float, default=0.10)
     p.add_argument("--innovation-start", type=int, default=5, help="0-based epoch where innovation losses start")
     p.add_argument("--innovation-ramp", type=int, default=5)
+    p.add_argument("--innovation-policy", choices=("legacy", "pulse"), default="legacy")
+    p.add_argument("--innovation-decay-start", type=int, default=30)
+    p.add_argument("--innovation-end", type=int, default=60)
+    p.add_argument("--ecsr-student-start", type=int, default=10)
     return p.parse_args()
 
 
@@ -135,25 +179,93 @@ def validate_v1(args):
         got = getattr(args, key)
         if got != want:
             raise SystemExit(f"v1_tier freezes {key}={want!r} (got {got!r}); use another --version for exploration")
-    if args.ictpd_mode != "off" and not args.ictpd_bank:
-        raise SystemExit("v1_tier: --ictpd-bank is required when --ictpd-mode != off")
+    if needs_ictpd_bank(args.ictpd_mode) and not args.ictpd_bank:
+        raise SystemExit("v1_tier: --ictpd-bank is required when ictpd_mode needs a prototype bank")
+    if (args.ictpd_mode.startswith("v2_") or args.ecsr_mode.startswith("v2_")) and args.innovation_policy != "pulse":
+        raise SystemExit("v2 innovation modes require --innovation-policy pulse")
+    if args.innovation_policy == "pulse":
+        if not (0 <= args.innovation_start < args.innovation_end):
+            raise SystemExit("pulse: require 0 <= innovation_start < innovation_end")
+        if not (args.innovation_start <= args.innovation_decay_start < args.innovation_end):
+            raise SystemExit("pulse: require innovation_start <= innovation_decay_start < innovation_end")
+        if not (0 <= args.ecsr_student_start < args.innovation_end):
+            raise SystemExit("pulse: require 0 <= ecsr_student_start < innovation_end")
+        if args.innovation_ramp < 1:
+            raise SystemExit("pulse: require innovation_ramp >= 1")
     if args.ictpd_mode == "off" and args.ecsr_mode == "off":
         print("[v1] both innovations off -> B arm (strict baseline)", flush=True)
 
 
 def load_ictpd_bank(args, model, fresh):
-    """Attach the frozen prototype bank; on resume only the hash is re-validated."""
-    if getattr(args, "ictpd_mode", "off") == "off":
+    """Attach the frozen prototype bank and verify its full provenance strictly."""
+    mode = getattr(args, "ictpd_mode", "off")
+    if not needs_ictpd_bank(mode):
+        if mode != "off" and is_main_process():
+            print(f"[ictpd] mode={mode} needs no prototype bank", flush=True)
         return None
     if not os.path.isfile(args.ictpd_bank):
         raise SystemExit(f"ICTPD bank not found: {args.ictpd_bank}")
     digest = _sha256(args.ictpd_bank)
-    if not fresh and args.ictpd_bank_sha and digest != args.ictpd_bank_sha:
-        raise SystemExit(f"ICTPD bank hash changed: {digest} != {args.ictpd_bank_sha}")
-    payload = torch.load(args.ictpd_bank, map_location="cpu")
-    meta = payload.get("meta", {})
-    if meta.get("dataset") and meta["dataset"] != args.dataset:
+    caller_sha = (args.ictpd_bank_sha or "").strip()
+    if fresh:
+        if caller_sha and caller_sha != digest:
+            raise SystemExit(
+                f"ICTPD bank hash mismatch: actual {digest} != --ictpd-bank-sha {caller_sha}"
+            )
+        # The measured hash becomes part of the checkpoint args/config from now on.
+        args.ictpd_bank_sha = digest
+    else:
+        if not caller_sha:
+            raise SystemExit("resume: missing ictpd_bank_sha from checkpoint/config; refusing unverified bank")
+        if digest != caller_sha:
+            raise SystemExit(f"ICTPD bank hash changed: actual {digest} != checkpoint/config {caller_sha}")
+    payload = torch.load(args.ictpd_bank, map_location="cpu", weights_only=False)
+    if not isinstance(payload, dict):
+        raise SystemExit("ICTPD bank payload must be a dict")
+    meta = payload.get("meta")
+    if not isinstance(meta, dict):
+        raise SystemExit("ICTPD bank has no provenance meta")
+    missing = [key for key in BANK_META_REQUIRED if key not in meta]
+    if missing:
+        raise SystemExit(f"ICTPD bank meta missing fields: {missing}")
+    if meta["dataset"] != args.dataset:
         raise SystemExit(f"ICTPD bank dataset {meta['dataset']!r} != {args.dataset!r}")
+    if meta["split"] != "train":
+        raise SystemExit(f"ICTPD bank split {meta['split']!r} != 'train' (bank must be train-only)")
+    if meta["k"] != BANK_K:
+        raise SystemExit(f"ICTPD bank k {meta['k']!r} != {BANK_K}")
+    if meta["seed"] != BANK_SEED:
+        raise SystemExit(f"ICTPD bank seed {meta['seed']!r} != {BANK_SEED}")
+    try:
+        temperature = float(meta["temperature"])
+    except (TypeError, ValueError):
+        raise SystemExit(f"ICTPD bank temperature invalid: {meta['temperature']!r}")
+    if abs(temperature - BANK_TEMPERATURE) > 1e-6:
+        raise SystemExit(f"ICTPD bank temperature {temperature!r} != {BANK_TEMPERATURE}")
+    if meta["algorithm_version"] != BANK_ALGORITHM_VERSION:
+        raise SystemExit(
+            f"ICTPD bank algorithm_version {meta['algorithm_version']!r} != {BANK_ALGORITHM_VERSION}"
+        )
+    train_list = os.path.join(args.data_root, args.dataset, "list", "train.txt")
+    if not os.path.isfile(train_list):
+        raise SystemExit(f"ICTPD bank check: train list not found: {train_list}")
+    if _sha256(train_list) != meta["train_list_sha256"]:
+        raise SystemExit(f"ICTPD bank train_list_sha256 does not match {train_list}")
+    if not os.path.isfile(args.encoder_weights):
+        raise SystemExit(f"ICTPD bank check: encoder weights not found: {args.encoder_weights}")
+    if _sha256(args.encoder_weights) != meta["encoder_weights_sha256"]:
+        raise SystemExit(f"ICTPD bank encoder_weights_sha256 does not match {args.encoder_weights}")
+    for name, channels in (("bank2", 32), ("bank3", 96)):
+        tensor = payload.get(name)
+        if not torch.is_tensor(tensor):
+            raise SystemExit(f"ICTPD bank {name} missing/not a tensor")
+        if tuple(tensor.shape) != (BANK_K, channels):
+            raise SystemExit(f"ICTPD bank {name} shape {tuple(tensor.shape)} != ({BANK_K}, {channels})")
+        if not torch.isfinite(tensor).all():
+            raise SystemExit(f"ICTPD bank {name} contains NaN/Inf")
+        norms = tensor.float().norm(dim=1)
+        if not torch.isfinite(norms).all() or (norms <= 0).any():
+            raise SystemExit(f"ICTPD bank {name} has zero/non-finite row norms")
     if fresh:
         model.ictpd.init_from_student(model.encoder.state_dict(), payload)
     if is_main_process():
@@ -223,21 +335,112 @@ def git_commit():
         return None
 
 
-def core_config(args):
+def core_config(args, world_size=1):
     return {
         "dataset": args.dataset,
         "version": args.version,
         "run": args.run,
         "protocol": args.protocol,
         "seed": args.seed,
-        "loss_type": args.loss_type,
+        "world_size": world_size,
+        "epochs": args.epochs,
+        "batch_size": args.batch_size,
+        "crop_size": args.crop_size,
+        "data_root": args.data_root,
+        "encoder_weights": args.encoder_weights,
+        "encoder_weights_sha256": _sha256(args.encoder_weights) if os.path.isfile(args.encoder_weights) else None,
+        "split_fingerprints": split_fingerprints(args.data_root, args.dataset),
+        "lr_backbone": args.lr_backbone,
+        "lr_head": args.lr_head,
+        "weight_decay": args.weight_decay,
+        "min_lr": args.min_lr,
+        "warmup_epochs": args.warmup_epochs,
+        "clip_grad": args.clip_grad,
+        "no_amp": bool(args.no_amp),
+        "eval_every": args.eval_every,
         "aug": args.aug,
+        "loss_type": args.loss_type,
+        "lovasz_weight": args.lovasz_weight,
         "tfm_mode": args.tfm_mode,
-        "deep_supervision": args.deep_supervision,
-        "joint_encode": args.joint_encode,
+        "sync_bn": bool(args.sync_bn),
+        "joint_encode": bool(args.joint_encode),
+        "deep_supervision": bool(args.deep_supervision),
+        "cutmix_prob": args.cutmix_prob,
         "ictpd_mode": args.ictpd_mode,
         "ecsr_mode": args.ecsr_mode,
+        "innovation_policy": args.innovation_policy,
+        "innovation_start": args.innovation_start,
+        "innovation_ramp": args.innovation_ramp,
+        "innovation_decay_start": args.innovation_decay_start,
+        "innovation_end": args.innovation_end,
+        "ecsr_student_start": args.ecsr_student_start,
+        "ictpd_weight": args.ictpd_weight,
+        "ecsr_weight": args.ecsr_weight,
+        "ictpd_bank_sha": (args.ictpd_bank_sha or "").strip(),
+        "git_commit": git_commit(),
+        "impl_version": IMPL_VERSION,
     }
+
+
+def diff_config(old, new, strict_keys=()):
+    mismatch = []
+    for key, value in new.items():
+        if key in old:
+            if old[key] != value:
+                mismatch.append((key, old[key], value))
+        elif key in strict_keys:
+            mismatch.append((key, "<missing>", value))
+    return mismatch
+
+
+def resolve_resume(args, run_dir, ckpt_dir):
+    """Resolve the resume source before any output directory/file is created or overwritten."""
+    def _nonempty(path):
+        return os.path.exists(path) and (not os.path.isdir(path) or bool(os.listdir(path)))
+
+    if args.resume == "none":
+        for path in (run_dir, ckpt_dir):
+            if _nonempty(path):
+                raise SystemExit(f"resume=none refuses existing outputs: {path}")
+        return ""
+    if args.resume == "auto":
+        last = os.path.join(ckpt_dir, "last.pth")
+        required = (last, os.path.join(run_dir, "config.json"), os.path.join(run_dir, "train_log.csv"))
+        missing = [path for path in required if not os.path.isfile(path)]
+        if missing:
+            raise SystemExit(
+                "resume=auto requires existing " + ", ".join(missing)
+                + "; pass --resume none only for a genuinely new run"
+            )
+        return last
+    if not os.path.isfile(args.resume):
+        raise SystemExit(f"resume checkpoint not found: {args.resume}")
+    for name in ("config.json", "train_log.csv"):
+        path = os.path.join(run_dir, name)
+        if not os.path.isfile(path):
+            raise SystemExit(f"explicit resume requires existing {path}")
+    return args.resume
+
+
+def param_breakdown(model):
+    total = sum(p.numel() for p in model.parameters())
+    trainable = sum(p.numel() for p in model.parameters() if p.requires_grad)
+    return {
+        "train_graph_params": int(total),
+        "trainable_params": int(trainable),
+        "frozen_params": int(total - trainable),
+        "train_graph_params_m": total / 1e6,
+        "trainable_params_m": trainable / 1e6,
+        "frozen_params_m": (total - trainable) / 1e6,
+    }
+
+
+def fmt_innov_value(key, value):
+    if value is None:
+        return ""
+    if key.endswith("_n"):
+        return f"{int(value)}"
+    return f"{float(value):.6f}"
 
 
 def main():
@@ -256,43 +459,89 @@ def main():
         torch.cuda.set_device(local_rank)
     else:
         rank, local_rank, world = 0, 0, 1
+    if args.innovation_policy == "pulse" and world > 1:
+        raise SystemExit("innovation-policy=pulse is single-GPU only (world_size must be 1)")
     device = torch.device("cuda", local_rank)
 
     seed_everything(args.seed)
-    train_set, eval_set, train_loader, train_sampler, eval_split = build_loaders(args, world)
+    run_dir = os.path.join(args.output_root, args.version, args.run, args.dataset)
+    ckpt_dir = os.path.join(args.ckpt_root, args.version, args.run, args.dataset)
+
+    # ---- resume validation happens BEFORE any output is created or overwritten ----
+    resume_path = resolve_resume(args, run_dir, ckpt_dir)
+    caller_bank_sha = (args.ictpd_bank_sha or "").strip()
+    resume_cfg = None
+    resume_ckpt = None
+    if resume_path:
+        with open(os.path.join(run_dir, "config.json"), encoding="utf-8") as fh:
+            resume_cfg = json.load(fh)
+        resume_ckpt = torch.load(resume_path, map_location="cpu", weights_only=False)
+        if not isinstance(resume_ckpt, dict) or "model" not in resume_ckpt:
+            raise SystemExit(f"resume checkpoint malformed: {resume_path}")
+        old_args = dict(resume_ckpt.get("args", {}))
+        strict_resume = (
+            args.innovation_policy != "legacy"
+            or args.ictpd_mode.startswith("v2_")
+            or args.ecsr_mode.startswith("v2_")
+        )
+        # The checkpoint/config hash is authoritative; a CLI hash must agree with it.
+        old_bank_sha = (
+            old_args.get("ictpd_bank_sha")
+            or (resume_cfg or {}).get("ictpd_bank_sha")
+            or ((resume_cfg or {}).get("ictpd_bank") or {}).get("sha256")
+            or ""
+        ).strip()
+        if needs_ictpd_bank(args.ictpd_mode):
+            if not old_bank_sha:
+                if strict_resume:
+                    raise SystemExit("resume: checkpoint/config has no ictpd_bank_sha; refusing unverified bank")
+            else:
+                if caller_bank_sha and caller_bank_sha != old_bank_sha:
+                    raise SystemExit(
+                        f"--ictpd-bank-sha {caller_bank_sha} != checkpoint/config hash {old_bank_sha}"
+                    )
+        args.ictpd_bank_sha = old_bank_sha
+        core = core_config(args, world)
+        core_compare = core
+        if not strict_resume:
+            core_compare = {k: v for k, v in core.items() if k not in ("git_commit", "impl_version")}
+        mism = diff_config(resume_cfg or {}, core_compare, strict_keys=tuple(core_compare) if strict_resume else ())
+        if mism:
+            details = "; ".join(f"{k}: config={a!r} args={b!r}" for k, a, b in mism)
+            raise RuntimeError(f"resume config mismatch vs config.json: {details}")
+        ckpt_keys = (
+            tuple(k for k in core_compare
+                  if k not in ("world_size", "split_fingerprints", "encoder_weights_sha256",
+                               "git_commit", "impl_version"))
+            if strict_resume else ()
+        )
+        mism = diff_config(old_args, core_compare, strict_keys=ckpt_keys)
+        if mism:
+            details = "; ".join(f"{k}: ckpt={a!r} args={b!r}" for k, a, b in mism)
+            raise RuntimeError(f"resume config mismatch vs checkpoint args: {details}")
+
+    train_generator = torch.Generator().manual_seed(args.seed)
+    train_set, eval_set, train_loader, train_sampler, eval_split = build_loaders(
+        args, world, generator=train_generator
+    )
     steps_per_epoch = len(train_loader)
     total_steps = steps_per_epoch * args.epochs
     args.warmup_steps = int(args.warmup_epochs * steps_per_epoch)
     args.eval_split = eval_split
 
-    run_dir = os.path.join(args.output_root, args.version, args.run, args.dataset)
-    ckpt_dir = os.path.join(args.ckpt_root, args.version, args.run, args.dataset)
-    if is_main_process():
-        os.makedirs(run_dir, exist_ok=True)
-        os.makedirs(ckpt_dir, exist_ok=True)
-    if distributed:
-        dist.barrier()
-
     model = build_model(vars(args), encoder_weights=args.encoder_weights, pretrained=True).to(device)
     if args.sync_bn and distributed:
         model = nn.SyncBatchNorm.convert_sync_batchnorm(model)
-
-    if args.resume == "auto":
-        cand = os.path.join(ckpt_dir, "last.pth")
-        resume_will_load = os.path.exists(cand)
-    else:
-        resume_will_load = args.resume != "none"
-    # Fresh runs fit the frozen bank from the just-initialized student; resumes get it back
-    # from the checkpoint and only re-validate the bank file hash.
-    bank_info = load_ictpd_bank(args, model, fresh=not resume_will_load)
+    # Fresh runs fit the frozen bank from the just-initialized student; resumes verify the
+    # bank provenance and hash against the checkpoint config before loading optimizer state.
+    bank_info = load_ictpd_bank(args, model, fresh=not resume_path)
 
     complexity = {}
     if is_main_process():
-        deploy = build_deploy_model(vars(args)).to(device)
         with torch.random.fork_rng(devices=list(range(torch.cuda.device_count())) if torch.cuda.is_available() else []):
+            deploy = build_deploy_model(vars(args)).to(device)
             complexity = model_complexity(model, input_size=args.crop_size, device=device, deploy_model=deploy)
-        with open(os.path.join(run_dir, "complexity.json"), "w") as f:
-            json.dump(complexity, f, indent=2)
+        complexity.update(param_breakdown(model))
         if args.version == "v1_tier":
             got_params, got_flops = complexity["deploy_params_m"], complexity["flops_g"]
             if abs(got_params - V1_DEPLOY_PARAMS_M) > 1e-9 or abs(got_flops - V1_FLOPS_G) > 1e-5 * V1_FLOPS_G:
@@ -300,31 +549,41 @@ def main():
                     f"v1_tier deployment graph drifted: params={got_params:.6f}M flops={got_flops:.6f}G "
                     f"(expected {V1_DEPLOY_PARAMS_M}M / {V1_FLOPS_G}G)"
                 )
-        config = {
-            **vars(args),
-            "world_size": world,
-            "steps_per_epoch": steps_per_epoch,
-            "git_commit": git_commit(),
-            "environment": environment_info(),
-            "split_fingerprints": split_fingerprints(args.data_root, args.dataset),
-            "ictpd_bank": bank_info,
-            "innovation": {
-                "ictpd_mode": args.ictpd_mode,
-                "ecsr_mode": args.ecsr_mode,
-                "ictpd_weight": args.ictpd_weight,
-                "ecsr_weight": args.ecsr_weight,
-                "start": args.innovation_start,
-                "ramp": args.innovation_ramp,
-            },
-            "hash_note": "split_fingerprints.sha256 is full SHA256; sha256_16 is the legacy truncated form",
-        }
-        with open(os.path.join(run_dir, "config.json"), "w") as f:
-            json.dump(config, f, indent=2)
+        if not resume_path:
+            os.makedirs(run_dir, exist_ok=True)
+            os.makedirs(ckpt_dir, exist_ok=True)
+            config = {
+                **core_config(args, world),
+                **vars(args),
+                "world_size": world,
+                "steps_per_epoch": steps_per_epoch,
+                "environment": environment_info(),
+                "ictpd_bank": bank_info,
+                "innovation": {
+                    "ictpd_mode": args.ictpd_mode,
+                    "ecsr_mode": args.ecsr_mode,
+                    "policy": args.innovation_policy,
+                    "ictpd_weight": args.ictpd_weight,
+                    "ecsr_weight": args.ecsr_weight,
+                    "start": args.innovation_start,
+                    "ramp": args.innovation_ramp,
+                    "decay_start": args.innovation_decay_start,
+                    "end": args.innovation_end,
+                    "ecsr_student_start": args.ecsr_student_start,
+                },
+                "hash_note": "split_fingerprints.sha256 is full SHA256; sha256_16 is the legacy truncated form",
+            }
+            with open(os.path.join(run_dir, "complexity.json"), "w") as f:
+                json.dump(complexity, f, indent=2)
+            with open(os.path.join(run_dir, "config.json"), "w") as f:
+                json.dump(config, f, indent=2)
         print(
             f"[model] deploy={complexity['deploy_params_m']:.3f}M train={complexity['train_params_m']:.3f}M "
             f"flops={complexity['flops_g']:.3f}G @ {args.crop_size}",
             flush=True,
         )
+    if distributed:
+        dist.barrier()
 
     if distributed:
         # During the warm-up epochs the innovation terms are scaled by ramp=0, so the
@@ -344,27 +603,34 @@ def main():
 
     start_epoch = 0
     best_f1 = 0.0
-    if args.resume != "none":
-        resume_path = args.resume
-        if resume_path == "auto":
-            candidate = os.path.join(ckpt_dir, "last.pth")
-            resume_path = candidate if os.path.exists(candidate) else ""
-        if resume_path:
-            ckpt = load_checkpoint(resume_path, ddp_model, optimizer, device=device)
-            old = ckpt.get("args", {})
-            for key, value in core_config(args).items():
-                if key in old and old[key] != value:
-                    raise RuntimeError(f"resume config mismatch {key}: ckpt={old[key]!r} args={value!r}")
-            start_epoch = int(ckpt.get("epoch", -1)) + 1
-            best_f1 = float(ckpt.get("best_f1", 0.0))
-            csv_path = os.path.join(run_dir, "train_log.csv")
-            if os.path.exists(csv_path):
-                with open(csv_path, newline="") as fh:
-                    rows = list(csv.DictReader(fh))
-                if rows and int(rows[-1]["epoch"]) != start_epoch - 1:
-                    raise RuntimeError("resume: last csv epoch does not match checkpoint epoch")
-            if is_main_process():
-                print(f"[resume] {resume_path} -> epoch {start_epoch}, best_f1={best_f1:.4f}", flush=True)
+    if resume_path:
+        ckpt = load_checkpoint(resume_path, ddp_model, optimizer, device=device)
+        start_epoch = int(ckpt.get("epoch", -1)) + 1
+        best_f1 = float(ckpt.get("best_f1", 0.0))
+        restore_rng(ckpt, train_generator)
+        csv_path = os.path.join(run_dir, "train_log.csv")
+        with open(csv_path, newline="") as fh:
+            rows = list(csv.DictReader(fh))
+        if not rows or int(rows[-1]["epoch"]) != start_epoch - 1:
+            raise RuntimeError(
+                "resume: last csv epoch does not match checkpoint epoch; resolve manually (no auto-pick)"
+            )
+        if start_epoch > args.epochs:
+            raise SystemExit(f"resume: checkpoint epoch {start_epoch - 1} is beyond epochs={args.epochs}")
+        if is_main_process():
+            history = {
+                "time": time.strftime("%Y-%m-%d %H:%M:%S"),
+                "resume_path": os.path.abspath(resume_path),
+                "start_epoch": start_epoch,
+                "best_f1": best_f1,
+                "git_commit": git_commit(),
+                "impl_version": IMPL_VERSION,
+                "argv": list(sys.argv),
+                "environment": environment_info(),
+            }
+            with open(os.path.join(run_dir, "resume_history.jsonl"), "a") as fh:
+                fh.write(json.dumps(history) + "\n")
+            print(f"[resume] {resume_path} -> epoch {start_epoch}, best_f1={best_f1:.4f}", flush=True)
 
     csv_path = os.path.join(run_dir, "train_log.csv")
     csv_fields = [
@@ -374,8 +640,11 @@ def main():
         "eval_split", "protocol", "tp", "fp", "tn", "fn", "pred_fg_ratio", "gt_fg_ratio",
         "main_loss", "aux2_loss", "aux3_loss", "train_params_m",
     ]
-    if args.version == "v1_tier" or args.ictpd_mode != "off" or args.ecsr_mode != "off":
+    innovation_on = args.ictpd_mode != "off" or args.ecsr_mode != "off"
+    if args.version == "v1_tier" or innovation_on:
         csv_fields = csv_fields + INNOV_CSV_FIELDS
+    if args.innovation_policy == "pulse":
+        csv_fields = csv_fields + RUN2_CSV_FIELDS
     header = csv_fields
     if is_main_process():
         if not os.path.exists(csv_path):
@@ -384,6 +653,9 @@ def main():
         else:
             with open(csv_path, newline="") as fh:
                 header = next(csv.reader(fh))
+            missing_cols = [col for col in csv_fields if col not in header]
+            if missing_cols:
+                raise RuntimeError(f"resume: existing CSV header lacks columns: {missing_cols}")
 
     for epoch in range(start_epoch, args.epochs):
         t0 = time.time()
@@ -392,6 +664,7 @@ def main():
         losses = train_one_epoch(
             ddp_model, train_loader, optimizer, device, epoch, steps_per_epoch, total_steps, args, print_fn=print
         )
+        grad_diag = losses.pop("_grad_diag", None)
         metrics = None
         if args.eval_every > 0 and ((epoch + 1) % args.eval_every == 0 or epoch == args.epochs - 1):
             metrics = evaluate(
@@ -406,19 +679,29 @@ def main():
             if improved:
                 best_f1 = f1
             last_path = os.path.join(ckpt_dir, "last.pth")
-            save_checkpoint(last_path, ddp_model, optimizer, epoch, best_f1, args, metrics)
+            save_checkpoint(last_path, ddp_model, optimizer, epoch, best_f1, args, metrics, train_generator)
             if improved:
                 best_path = os.path.join(ckpt_dir, f"{args.dataset}_best_F1={best_f1:.4f}.pth")
-                save_checkpoint(best_path, ddp_model, optimizer, epoch, best_f1, args, metrics)
+                save_checkpoint(best_path, ddp_model, optimizer, epoch, best_f1, args, metrics, train_generator)
                 remove_old_best(ckpt_dir, best_path)
                 with open(os.path.join(run_dir, "summary.json"), "w") as f:
                     json.dump({
                         "dataset": args.dataset, "run": args.run, "protocol": args.protocol,
                         "eval_split": eval_split, "best_f1": best_f1, "best_epoch": epoch,
-                        "best_checkpoint": best_path, "epochs_planned": args.epochs,
+                        "best_checkpoint": best_path,
+                        "best_checkpoint_sha256": _sha256(best_path),
+                        "seed": args.seed, "epochs_planned": args.epochs,
                         "params_m": complexity.get("deploy_params_m"),
                         "train_params_m": complexity.get("train_params_m"),
                         "flops_g": complexity.get("flops_g"),
+                        "innovation": {
+                            "ictpd_mode": args.ictpd_mode, "ecsr_mode": args.ecsr_mode,
+                            "policy": args.innovation_policy,
+                            "start": args.innovation_start, "ramp": args.innovation_ramp,
+                            "decay_start": args.innovation_decay_start, "end": args.innovation_end,
+                            "ecsr_student_start": args.ecsr_student_start,
+                            "ictpd_weight": args.ictpd_weight, "ecsr_weight": args.ecsr_weight,
+                        },
                     }, f, indent=2)
 
             row = {
@@ -452,15 +735,51 @@ def main():
                 "aux3_loss": f"{losses['aux3']:.6f}" if args.deep_supervision else "",
                 "train_params_m": f"{complexity.get('train_params_m', 0):.4f}",
             }
+            for key in RUN2_CSV_FIELDS:
+                if key in ("train_graph_params_m", "trainable_params_m", "frozen_params_m"):
+                    row[key] = f"{complexity.get(key, 0):.6f}"
+                elif key == "innovation_policy":
+                    row[key] = args.innovation_policy
+                elif key in ("i_weight_eff", "e_weight_eff", "e_teacher_loss",
+                             "main_grad_norm", "aux_grad_norm", "peak_alloc_mb"):
+                    value = losses.get(key)
+                    row[key] = "" if value is None else f"{float(value):.6f}"
             innovation_keys = [k for k in INNOV_CSV_FIELDS if k in losses]
             for key in innovation_keys:
-                row[key] = f"{losses[key]:.6f}" if not key.endswith("_n") else f"{int(losses[key])}"
+                row[key] = fmt_innov_value(key, losses[key])
             with open(csv_path, "a", newline="") as f:
                 writer = csv.DictWriter(f, fieldnames=header)
                 writer.writerow({k: row.get(k, "") for k in header})
-            if innovation_keys:
+            if args.innovation_policy == "pulse":
+                entry = {
+                    "epoch": epoch,
+                    "innovation_policy": args.innovation_policy,
+                    "innovation_ramp": float(losses.get("innovation_ramp", 0.0)),
+                    "i_weight_eff": float(losses.get("i_weight_eff", 0.0)),
+                    "e_weight_eff": float(losses.get("e_weight_eff", 0.0)),
+                    "e_teacher_loss": losses.get("e_teacher_loss"),
+                    "main_loss": float(losses.get("main", 0.0)),
+                    "total_loss": float(losses.get("loss", 0.0)),
+                    "i2_active": bool(losses.get("i_weight_eff", 0.0) > 0),
+                    "e2_student_active": bool(losses.get("e_weight_eff", 0.0) > 0),
+                }
+                for key in INNOV_CSV_FIELDS:
+                    value = losses.get(key)
+                    if value is None:
+                        entry[key] = 0 if key.endswith("_n") else None
+                    elif key.endswith("_n"):
+                        entry[key] = int(value)
+                    else:
+                        entry[key] = float(value)
+                with open(os.path.join(run_dir, "innovation_stats.jsonl"), "a") as f:
+                    f.write(json.dumps(entry) + "\n")
+            elif innovation_keys:
                 with open(os.path.join(run_dir, "innovation_stats.jsonl"), "a") as f:
                     f.write(json.dumps({"epoch": epoch, **{k: losses[k] for k in innovation_keys}}) + "\n")
+            if grad_diag:
+                with open(os.path.join(run_dir, "grad_diag.jsonl"), "a") as f:
+                    for item in grad_diag:
+                        f.write(json.dumps({"epoch": epoch, **item}) + "\n")
             if metrics:
                 print(
                     f"[epoch {epoch}] loss={losses['loss']:.4f} F1={metrics['f1']:.4f} "
@@ -473,7 +792,7 @@ def main():
                             f"{k}={losses[k]:.4f}" for k in ("ictpd_loss", "ecsr_loss", "innovation_ramp")
                             if k in losses
                         )
-                        if args.ictpd_mode != "off" or args.ecsr_mode != "off" else ""
+                        if innovation_on else ""
                     ),
                     flush=True,
                 )
@@ -483,12 +802,16 @@ def main():
     if is_main_process():
         summary_path = os.path.join(run_dir, "summary.json")
         summary = json.loads(open(summary_path).read()) if os.path.exists(summary_path) else {}
+        best_path = summary.get("best_checkpoint")
+        if best_path and os.path.exists(best_path):
+            summary["best_checkpoint_sha256"] = _sha256(best_path)
         summary.update({
             "dataset": args.dataset,
             "run": args.run,
             "protocol": args.protocol,
             "eval_split": eval_split,
             "best_f1": best_f1,
+            "seed": args.seed,
             "epochs": args.epochs,
             "params_m": complexity.get("deploy_params_m"),
             "train_params_m": complexity.get("train_params_m"),
@@ -498,8 +821,14 @@ def main():
             "innovation": {
                 "ictpd_mode": args.ictpd_mode,
                 "ecsr_mode": args.ecsr_mode,
+                "policy": args.innovation_policy,
                 "start": args.innovation_start,
                 "ramp": args.innovation_ramp,
+                "decay_start": args.innovation_decay_start,
+                "end": args.innovation_end,
+                "ecsr_student_start": args.ecsr_student_start,
+                "ictpd_weight": args.ictpd_weight,
+                "ecsr_weight": args.ecsr_weight,
             },
             "test_pending": args.protocol == "strict",
             "finished": time.strftime("%Y-%m-%d %H:%M:%S"),

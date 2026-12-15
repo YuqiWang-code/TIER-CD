@@ -24,13 +24,15 @@ from .backbones import MobileNetV2Encoder
 from .backbones.mobilenetv2 import DEFAULT_WEIGHTS
 from .innovations.common import freeze_bn_stats
 from .innovations.ecsr import ECSR, error_weight_control
+from .innovations.ecsr_v2 import ECSRV2
 from .innovations.ictpd import ICTPD, photometric
+from .innovations.ictpd_v2 import ICTPDV2
 
 DEFAULT_CHANNELS = (64, 96, 160, 256)
 TFM_MODES = ("concat", "diff_mean")
 AUX_PREFIXES = ("aux2.", "aux3.", "ictpd.", "ecsr.")
-ICTPD_MODES = ("off", "full", "no_pred", "no_interv")
-ECSR_MODES = ("off", "full", "no_cf", "weight")
+ICTPD_MODES = ("off", "full", "no_pred", "no_interv", "v2_full", "v2_no_pred", "v2_no_interv", "v2_match")
+ECSR_MODES = ("off", "full", "no_cf", "weight", "v2_full", "v2_no_cf", "v2_weight", "v2_match")
 
 
 class TFM(nn.Module):
@@ -127,8 +129,13 @@ class TIERBaseline(nn.Module):
         # the initialization of the main graph (B/I/E stay weight-identical at epoch 0).
         with torch.random.fork_rng(devices=[]):
             if ictpd_mode != "off":
-                self.ictpd = ICTPD(scales=(channels[1], channels[2]))
-            if ecsr_mode in ("full", "no_cf"):
+                if ictpd_mode.startswith("v2_"):
+                    self.ictpd = ICTPDV2(scales=(channels[1], channels[2]), k=16, mode=ictpd_mode)
+                else:
+                    self.ictpd = ICTPD(scales=(channels[1], channels[2]))
+            if ecsr_mode.startswith("v2_"):
+                self.ecsr = ECSRV2(mode=ecsr_mode)
+            elif ecsr_mode in ("full", "no_cf"):
                 self.ecsr = ECSR()
 
     def encode(self, t1, t2):
@@ -138,7 +145,15 @@ class TIERBaseline(nn.Module):
             return [f[:b] for f in feats], [f[b:] for f in feats]
         return self.encoder(t1), self.encoder(t2)
 
-    def forward(self, t1, t2, mask=None, aux_generator=None):
+    def project_until3(self, t1, t2):
+        """Projected features for stages 1..3 only (Run2 eval views stop before stage 4)."""
+        f1 = self.encoder.forward_until(t1, 3)
+        f2 = self.encoder.forward_until(t2, 3)
+        p1 = [proj(f) for proj, f in zip(self.proj, f1)]
+        p2 = [proj(f) for proj, f in zip(self.proj, f2)]
+        return p1, p2
+
+    def forward(self, t1, t2, mask=None, aux_generator=None, innovation_active=True, student_active=True):
         f1, f2 = self.encode(t1, t2)
         p1 = [proj(f) for proj, f in zip(self.proj, f1)]
         p2 = [proj(f) for proj, f in zip(self.proj, f2)]
@@ -150,32 +165,69 @@ class TIERBaseline(nn.Module):
         d1 = self.dec1(d2, feats[0])
         logits = self.head(d1)
         main = F.interpolate(logits, size=t1.shape[-2:], mode="bilinear", align_corners=False)
-        if self.training and (self.ictpd_mode != "off" or self.ecsr_mode != "off"):
+        innovations_on = self.ictpd_mode != "off" or self.ecsr_mode != "off"
+        if self.training and innovations_on and innovation_active:
             if mask is None or aux_generator is None:
                 raise ValueError("innovation modes require mask= and aux_generator=")
             gens = aux_generator if isinstance(aux_generator, dict) else {"ictpd": aux_generator, "ecsr": aux_generator}
-            losses, stats = {}, {}
+            losses, teacher_losses, stats = {}, {}, {}
             if self.ictpd_mode != "off":
-                # Intervention pass: same encoder/proj, gradients flow, BN stats frozen.
-                with freeze_bn_stats(self.encoder, self.proj):
-                    fg1, fg2 = self.encode(
-                        photometric(t1, gens["ictpd"]), photometric(t2, gens["ictpd"])
+                view_gen = gens.get("ictpd_view", gens.get("ictpd"))
+                gate_gen = gens.get("ictpd_gate")
+                if self.ictpd_mode.startswith("v2_"):
+                    # Both views must share the eval BN mode: clean_eval is no-grad,
+                    # aug_eval keeps gradients, and neither may update running stats.
+                    with freeze_bn_stats(self.encoder, self.proj):
+                        with torch.no_grad():
+                            ev1, ev2 = self.project_until3(t1, t2)
+                        if self.ictpd_mode == "v2_no_interv":
+                            g1, g2 = ev1, ev2
+                        else:
+                            g1, g2 = self.project_until3(photometric(t1, view_gen), photometric(t2, view_gen))
+                    with torch.autocast(device_type=t1.device.type, enabled=False):
+                        losses["ictpd"], s = self.ictpd(
+                            t1, t2, p1, p2, ev1, ev2, g1, g2, mask, main,
+                            mode=self.ictpd_mode, generator=gate_gen,
+                        )
+                    stats.update(s)
+                else:
+                    # Intervention pass: same encoder/proj, gradients flow, BN stats frozen.
+                    with freeze_bn_stats(self.encoder, self.proj):
+                        fg1, fg2 = self.encode(
+                            photometric(t1, view_gen), photometric(t2, view_gen)
+                        )
+                        pg1 = [proj(f) for proj, f in zip(self.proj, fg1)]
+                        pg2 = [proj(f) for proj, f in zip(self.proj, fg2)]
+                    with torch.autocast(device_type=t1.device.type, enabled=False):
+                        losses["ictpd"], s = self.ictpd(
+                            t1.float(), t2.float(), p1, p2, pg1, pg2, mask, mode=self.ictpd_mode
+                        )
+                    stats.update(s)
+            if self.ecsr_mode != "off":
+                if self.ecsr_mode.startswith("v2_"):
+                    cf_gen = gens.get("ecsr_cf", gens.get("ecsr"))
+                    match_gen = gens.get("ecsr_gate", cf_gen)
+                    with torch.autocast(device_type=t1.device.type, enabled=False):
+                        s_loss, t_loss, s = self.ecsr(
+                            d1.float(), d2.float(), main.float(), mask, cf_gen,
+                            mode=self.ecsr_mode, match_generator=match_gen,
+                        )
+                    if student_active:
+                        losses["ecsr"] = s_loss
+                    teacher_losses["ecsr"] = t_loss
+                    stats.update(s)
+                elif self.ecsr_mode in ("full", "no_cf"):
+                    losses["ecsr"], s = self.ecsr(
+                        d1, d2, main, mask, gens["ecsr"], mode=self.ecsr_mode
                     )
-                    pg1 = [proj(f) for proj, f in zip(self.proj, fg1)]
-                    pg2 = [proj(f) for proj, f in zip(self.proj, fg2)]
-                with torch.autocast(device_type=t1.device.type, enabled=False):
-                    losses["ictpd"], s = self.ictpd(
-                        t1.float(), t2.float(), p1, p2, pg1, pg2, mask, mode=self.ictpd_mode
-                    )
-                stats.update(s)
-            if self.ecsr_mode in ("full", "no_cf"):
-                losses["ecsr"], s = self.ecsr(
-                    d1, d2, main, mask, gens["ecsr"], mode=self.ecsr_mode
-                )
-                stats.update(s)
-            elif self.ecsr_mode == "weight":
-                losses["ecsr"] = error_weight_control(main, mask)
-            return main, {"innovation_losses": losses, "innovation_stats": stats}
+                    stats.update(s)
+                elif self.ecsr_mode == "weight":
+                    losses["ecsr"] = error_weight_control(main, mask)
+            return main, {
+                "innovation_losses": losses,
+                "teacher_losses": teacher_losses,
+                "innovation_stats": stats,
+            }
         if self.training and self.deep_supervision:
             return main, (self.aux2(d2), self.aux3(d3))
         return main

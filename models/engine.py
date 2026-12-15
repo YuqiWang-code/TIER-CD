@@ -12,7 +12,7 @@ import torch.nn.functional as F
 from torch.utils.data import DataLoader, DistributedSampler, Subset
 
 from .data import ChangeDetectionDataset
-from .innovations.common import InnovationStats, make_generator
+from .innovations.common import InnovationStats, make_generator, pulse_schedule, stream_generator
 from .losses import binary_lovasz_loss, binary_lovasz_softmax_loss, native_aux_ce
 from .metrics import ConfusionMatrix
 from .model import unwrap_inference
@@ -52,18 +52,24 @@ def unwrap(model):
 
 
 def build_optimizer(model, lr_backbone, lr_head, weight_decay):
-    backbone_params, head_params = [], []
+    backbone_params, head_params, aux_params = [], [], []
     for name, param in model.named_parameters():
         if not param.requires_grad:
             continue
         if name.startswith("encoder."):
             backbone_params.append(param)
+        elif name.startswith(("ictpd.", "ecsr.")):
+            aux_params.append(param)
         else:
             head_params.append(param)
     groups = [
         {"params": backbone_params, "lr": lr_backbone, "base_lr": lr_backbone, "name": "backbone"},
         {"params": head_params, "lr": lr_head, "base_lr": lr_head, "name": "head"},
     ]
+    if aux_params:
+        # Run2: auxiliary parameters (ICTPD predictor / ECSR teacher) get their own group
+        # after the two main groups so the main parameter order matches B exactly.
+        groups.append({"params": aux_params, "lr": lr_head, "base_lr": lr_head, "name": "aux"})
     return torch.optim.AdamW(groups, weight_decay=weight_decay)
 
 
@@ -84,7 +90,7 @@ def set_lrs(optimizer, step, total_steps, warmup_steps, min_lr):
     return lrs
 
 
-def build_loaders(args, world_size):
+def build_loaders(args, world_size, generator=None):
     train_set = ChangeDetectionDataset(
         args.data_root,
         args.dataset,
@@ -118,6 +124,7 @@ def build_loaders(args, world_size):
         drop_last=True,
         worker_init_fn=worker_init_fn,
         persistent_workers=args.workers > 0,
+        generator=generator,
     )
     return train_set, eval_set, train_loader, train_sampler, eval_split
 
@@ -217,18 +224,88 @@ def innovation_ramp(epoch, start, ramp):
     return min(1.0, max(0.0, (int(epoch) - int(start) + 1) / ramp))
 
 
+def _innovation_grad_diag(model, main_loss, innovation_losses, i_weight_eff, e_weight_eff, epoch):
+    """Pre-backward gradient norm / cosine between main_loss and weighted innovation loss.
+
+    Uses ``torch.autograd.grad`` (never writes ``.grad``) with ``retain_graph=True`` so the
+    normal ``loss.backward()`` afterwards is unaffected. Only called on a few probe epochs.
+    """
+    base_model = model.module if hasattr(model, "module") else model
+    named = [
+        (name, p) for name, p in base_model.named_parameters()
+        if p.requires_grad and not name.startswith(("ictpd.", "ecsr."))
+    ]
+    weighted = []
+    if "ictpd" in innovation_losses and i_weight_eff > 0:
+        weighted.append(i_weight_eff * innovation_losses["ictpd"].float())
+    if "ecsr" in innovation_losses and e_weight_eff > 0:
+        weighted.append(e_weight_eff * innovation_losses["ecsr"].float())
+    if not weighted or not named:
+        return None
+    innov = sum(weighted)
+    params = [p for _, p in named]
+    g_main = torch.autograd.grad(main_loss, params, retain_graph=True, allow_unused=True)
+    g_innov = torch.autograd.grad(innov, params, retain_graph=True, allow_unused=True)
+
+    def flat(grads):
+        return torch.cat([
+            (g if g is not None else torch.zeros_like(p)).reshape(-1)
+            for g, (_, p) in zip(grads, named)
+        ])
+
+    gm, gi = flat(g_main), flat(g_innov)
+    main_norm, innov_norm = float(gm.norm()), float(gi.norm())
+    if main_norm > 0 and innov_norm > 0:
+        cos = float(torch.dot(gm, gi) / (gm.norm() * gi.norm()))
+    else:
+        cos = 0.0
+    return {
+        "epoch": int(epoch),
+        "main_grad_norm": main_norm,
+        "innovation_grad_norm": innov_norm,
+        "cos": cos,
+    }
+
+
 def train_one_epoch(model, loader, optimizer, device, epoch, steps_per_epoch, total_steps, args, print_fn=None):
     model.train()
     amp = not args.no_amp
-    sums = {"loss": 0.0, "ce": 0.0, "lovasz": 0.0, "main": 0.0, "aux2": 0.0, "aux3": 0.0}
+    policy = getattr(args, "innovation_policy", "legacy")
     ictpd_mode = getattr(args, "ictpd_mode", "off")
     ecsr_mode = getattr(args, "ecsr_mode", "off")
     innovation_on = ictpd_mode != "off" or ecsr_mode != "off"
-    ramp = innovation_ramp(epoch, getattr(args, "innovation_start", 0), getattr(args, "innovation_ramp", 1)) if innovation_on else 0.0
-    weights = (float(getattr(args, "ictpd_weight", 0.5)), float(getattr(args, "ecsr_weight", 0.5)))
+    start = int(getattr(args, "innovation_start", 0))
+    ramp_epochs = int(getattr(args, "innovation_ramp", 1))
+    decay_start = int(getattr(args, "innovation_decay_start", 30))
+    end = int(getattr(args, "innovation_end", 60))
+    ecsr_student_start = int(getattr(args, "ecsr_student_start", 10))
+    wi = float(getattr(args, "ictpd_weight", 0.5))
+    we = float(getattr(args, "ecsr_weight", 0.5))
+
+    if innovation_on and policy == "pulse":
+        i_pulse = pulse_schedule(epoch, start, ramp_epochs, decay_start, end) if ictpd_mode != "off" else 0.0
+        e_pulse = pulse_schedule(epoch, ecsr_student_start, ramp_epochs, decay_start, end) if ecsr_mode != "off" else 0.0
+        teacher_active = bool(ecsr_mode in ("v2_full", "v2_no_cf", "v2_match") and start <= epoch < end)
+        innovation_active = bool(i_pulse > 0 or e_pulse > 0 or teacher_active)
+        student_active = bool(i_pulse > 0 or e_pulse > 0)
+        i_weight_eff = wi * i_pulse
+        e_weight_eff = we * e_pulse
+        ramp = i_pulse if ictpd_mode != "off" else e_pulse
+    else:
+        innovation_active = innovation_on
+        student_active = innovation_on
+        teacher_active = False
+        ramp = innovation_ramp(epoch, start, ramp_epochs) if innovation_on else 0.0
+        i_weight_eff = wi * ramp
+        e_weight_eff = we * ramp
+
+    sums = {"loss": 0.0, "ce": 0.0, "lovasz": 0.0, "main": 0.0, "aux2": 0.0, "aux3": 0.0,
+            "i_weight_eff": 0.0, "e_weight_eff": 0.0, "e_teacher_loss": 0.0,
+            "main_grad_norm": 0.0, "aux_grad_norm": 0.0}
     stats = InnovationStats() if innovation_on else None
-    # Per-step generators: seed/epoch/step/rank/salt, independent of the DataLoader RNG and of
-    # each other, so joint arms cannot shift the I or E random stream.
+    grad_diag = []
+    # Per-step generators: seed/epoch/step/rank/stream, independent of the DataLoader RNG and
+    # of each other, so joint arms cannot shift the I or E random stream.
     rank = dist.get_rank() if dist.is_available() and dist.is_initialized() else 0
     seed0 = int(getattr(args, "seed", 2026))
     n = 0
@@ -242,15 +319,25 @@ def train_one_epoch(model, loader, optimizer, device, epoch, steps_per_epoch, to
             t1, t2, mask = cutmix_batch(t1, t2, mask, args.cutmix_prob)
 
         gens = None
-        if innovation_on:
+        if innovation_on and innovation_active:
             gens = {}
-            for name, salt in (("ictpd", 101), ("ecsr", 203)):
-                value = (seed0 * 1000003 + epoch * 100003 + step * 101 + rank * 17 + salt) % (2 ** 63 - 1)
-                gens[name] = make_generator(device, value)
+            if policy == "pulse":
+                for stream in ("ictpd_view", "ictpd_gate", "ecsr_cf", "ecsr_gate"):
+                    gens[stream] = stream_generator(device, seed0, epoch, step, rank, stream)
+                gens["ictpd"] = gens["ictpd_view"]
+                gens["ecsr"] = gens["ecsr_cf"]
+            else:
+                for name, salt in (("ictpd", 101), ("ecsr", 203)):
+                    value = (seed0 * 1000003 + epoch * 100003 + step * 101 + rank * 17 + salt) % (2 ** 63 - 1)
+                    gens[name] = make_generator(device, value)
 
         optimizer.zero_grad(set_to_none=True)
         with torch.autocast(device_type="cuda", dtype=torch.bfloat16, enabled=amp):
-            out = model(t1, t2, mask=mask, aux_generator=gens) if innovation_on else model(t1, t2)
+            if innovation_on and innovation_active:
+                out = model(t1, t2, mask=mask, aux_generator=gens,
+                            innovation_active=True, student_active=student_active)
+            else:
+                out = model(t1, t2)
         if isinstance(out, (tuple, list)):
             logits, aux = out[0], out[1]
         else:
@@ -265,12 +352,25 @@ def train_one_epoch(model, loader, optimizer, device, epoch, steps_per_epoch, to
         loss = main_loss
         aux2 = aux3 = logits.sum() * 0.0
         innovation_losses = {}
+        teacher_loss = None
         if isinstance(aux, dict):
             innovation_losses = dict(aux.get("innovation_losses", {}))
-            for name, weight in (("ictpd", weights[0]), ("ecsr", weights[1])):
-                term = innovation_losses.get(name)
-                if term is not None:
-                    loss = loss + ramp * weight * term
+            if policy == "pulse":
+                term_i = innovation_losses.get("ictpd")
+                term_e = innovation_losses.get("ecsr")
+                if term_i is not None and i_weight_eff > 0:
+                    loss = loss + i_weight_eff * term_i
+                if term_e is not None and e_weight_eff > 0:
+                    loss = loss + e_weight_eff * term_e
+                t_losses = aux.get("teacher_losses", {})
+                if teacher_active and t_losses.get("ecsr") is not None:
+                    teacher_loss = t_losses["ecsr"]
+                    loss = loss + teacher_loss
+            else:
+                for name, weight in (("ictpd", wi), ("ecsr", we)):
+                    term = innovation_losses.get(name)
+                    if term is not None:
+                        loss = loss + ramp * weight * term
             if stats is not None:
                 stats.update(aux.get("innovation_stats", {}))
         elif aux is not None:
@@ -284,6 +384,18 @@ def train_one_epoch(model, loader, optimizer, device, epoch, steps_per_epoch, to
                 f"loss={float(loss.detach())} main={float(main_loss.detach())} "
                 f"innov={ {k: float(v.detach()) for k, v in innovation_losses.items()} }"
             )
+
+        if policy == "pulse" and innovation_active and step == 0 and epoch in (5, 10, 30, 59, 60):
+            diag = _innovation_grad_diag(model, main_loss, innovation_losses, i_weight_eff, e_weight_eff, epoch)
+            if diag is not None:
+                grad_diag.append(diag)
+                if print_fn and is_main_process():
+                    print_fn(
+                        f"[grad-diag] epoch={epoch} main_norm={diag['main_grad_norm']:.4f} "
+                        f"innov_norm={diag['innovation_grad_norm']:.4f} cos={diag['cos']:.4f}",
+                        flush=True,
+                    )
+
         loss.backward()
         if innovation_on and step % max(args.print_freq, 1) == 0:
             base_model = model.module if hasattr(model, "module") else model
@@ -293,7 +405,20 @@ def train_one_epoch(model, loader, optimizer, device, epoch, steps_per_epoch, to
                         raise RuntimeError(
                             f"non-finite innovation grad {name} rank={rank} epoch={epoch} step={step}"
                         )
-        if args.clip_grad > 0:
+        base_model = model.module if hasattr(model, "module") else model
+        if policy == "pulse":
+            main_params = [p for name, p in base_model.named_parameters()
+                           if p.requires_grad and not name.startswith(("ictpd.", "ecsr."))]
+            aux_params = [p for name, p in base_model.named_parameters()
+                          if p.requires_grad and name.startswith(("ictpd.", "ecsr."))]
+            main_norm = aux_norm = 0.0
+            if args.clip_grad > 0 and main_params:
+                main_norm = float(torch.nn.utils.clip_grad_norm_(main_params, args.clip_grad))
+            if args.clip_grad > 0 and aux_params:
+                aux_norm = float(torch.nn.utils.clip_grad_norm_(aux_params, args.clip_grad))
+            sums["main_grad_norm"] += main_norm
+            sums["aux_grad_norm"] += aux_norm
+        elif args.clip_grad > 0:
             torch.nn.utils.clip_grad_norm_(model.parameters(), args.clip_grad)
         optimizer.step()
 
@@ -303,6 +428,10 @@ def train_one_epoch(model, loader, optimizer, device, epoch, steps_per_epoch, to
         sums["main"] += main_loss.item()
         sums["aux2"] += float(aux2.detach())
         sums["aux3"] += float(aux3.detach())
+        sums["i_weight_eff"] += i_weight_eff
+        sums["e_weight_eff"] += e_weight_eff
+        if teacher_loss is not None:
+            sums["e_teacher_loss"] += float(teacher_loss.detach())
         for name, term in innovation_losses.items():
             key = f"{name}_loss"
             sums[key] = sums.get(key, 0.0) + float(term.detach())
@@ -313,7 +442,9 @@ def train_one_epoch(model, loader, optimizer, device, epoch, steps_per_epoch, to
                 cur = stats.as_dict()
                 extra = " ".join(
                     f"{k}={cur[k]:.4f}" for k in ("ictpd_pred", "ictpd_common", "ictpd_change", "ictpd_inv",
-                                                   "ecsr_action", "ecsr_fixed_rate", "ecsr_damage_rate")
+                                                   "i2_pred", "i2_common", "i2_rank", "i2_inv", "i2_evidence",
+                                                   "ecsr_action", "ecsr_fixed_rate", "ecsr_damage_rate",
+                                                   "e2_teacher", "e2_student")
                     if k in cur
                 )
             print_fn(
@@ -329,10 +460,17 @@ def train_one_epoch(model, loader, optimizer, device, epoch, steps_per_epoch, to
     if stats is not None:
         out.update(stats.as_dict())
         out["innovation_ramp"] = ramp
+    if innovation_on:
+        out["i_weight_eff"] = i_weight_eff
+        out["e_weight_eff"] = e_weight_eff
+    if torch.cuda.is_available():
+        out["peak_alloc_mb"] = float(torch.cuda.max_memory_allocated(device) / (1024 ** 2))
+    if grad_diag:
+        out["_grad_diag"] = grad_diag
     return out
 
 
-def save_checkpoint(path, model, optimizer, epoch, best_f1, args, metrics=None):
+def save_checkpoint(path, model, optimizer, epoch, best_f1, args, metrics=None, generator=None):
     state = {
         "model": unwrap(model).state_dict(),
         "optimizer": optimizer.state_dict(),
@@ -340,16 +478,47 @@ def save_checkpoint(path, model, optimizer, epoch, best_f1, args, metrics=None):
         "best_f1": best_f1,
         "args": vars(args),
         "metrics": metrics or {},
+        "rng": {
+            "python": random.getstate(),
+            "numpy": np.random.get_state(),
+            "torch": torch.get_rng_state(),
+            "cuda": torch.cuda.get_rng_state_all() if torch.cuda.is_available() else [],
+        },
     }
-    torch.save(state, path)
+    if generator is not None:
+        state["train_generator"] = generator.get_state()
+    tmp = path + ".tmp"
+    torch.save(state, tmp)
+    os.replace(tmp, path)
 
 
 def load_checkpoint(path, model, optimizer=None, device="cuda", strict=True):
-    ckpt = torch.load(path, map_location=device)
+    # Checkpoints carry numpy/python RNG state and args metadata, which are not
+    # weights_only-safe objects; the files are trusted training outputs.
+    ckpt = torch.load(path, map_location=device, weights_only=False)
     unwrap(model).load_state_dict(ckpt["model"], strict=strict)
     if optimizer is not None and "optimizer" in ckpt:
         optimizer.load_state_dict(ckpt["optimizer"])
     return ckpt
+
+
+def restore_rng(ckpt, generator=None):
+    """Restore RNG state saved by ``save_checkpoint`` (best effort for older checkpoints)."""
+    rng = ckpt.get("rng")
+    if rng:
+        try:
+            if "python" in rng:
+                random.setstate(rng["python"])
+            if "numpy" in rng:
+                np.random.set_state(rng["numpy"])
+            if "torch" in rng:
+                torch.set_rng_state(rng["torch"])
+            if "cuda" in rng and torch.cuda.is_available() and len(rng["cuda"]) == torch.cuda.device_count():
+                torch.cuda.set_rng_state_all(rng["cuda"])
+        except Exception:
+            pass
+    if generator is not None and "train_generator" in ckpt:
+        generator.set_state(ckpt["train_generator"])
 
 
 def remove_old_best(ckpt_dir, keep_path):

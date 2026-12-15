@@ -4,6 +4,7 @@ Everything here is training-only: deployment strips ``ictpd.*`` / ``ecsr.*`` and
 runs the exact C1 graph. Inputs are assumed to be 256x256 two-temporal pairs.
 """
 
+import hashlib
 from contextlib import contextmanager
 
 import torch
@@ -54,6 +55,33 @@ def make_generator(device, seed):
     gen = torch.Generator(device=device)
     gen.manual_seed(int(seed) % (2 ** 63 - 1))
     return gen
+
+
+def stream_seed(seed, epoch, step, rank, stream):
+    """Independent per-stream seed (Run2): sha256 of ``seed:epoch:step:rank:stream``.
+
+    Never use Python's built-in ``hash`` (randomized per process) and never re-seed
+    the global torch RNG; streams are fixed strings like ``ictpd_view``, ``ictpd_gate``,
+    ``ecsr_cf``, ``ecsr_gate``.
+    """
+    payload = f"{int(seed)}:{int(epoch)}:{int(step)}:{int(rank)}:{stream}".encode()
+    return int.from_bytes(hashlib.sha256(payload).digest()[:8], "big") % (2 ** 63 - 1)
+
+
+def stream_generator(device, seed, epoch, step, rank, stream):
+    return make_generator(device, stream_seed(seed, epoch, step, rank, stream))
+
+
+def pulse_schedule(epoch, start, ramp, decay_start=30, end=60):
+    """Run2 finite-window innovation schedule (0 outside [start, end))."""
+    if epoch < start or epoch >= end:
+        return 0.0
+    rise = min(1.0, (epoch - start + 1) / max(ramp, 1))
+    fade = 1.0 if epoch < decay_start else (end - epoch) / (end - decay_start)
+    return rise * fade
+
+
+STREAM_NAMES = ("ictpd_view", "ictpd_gate", "ecsr_cf", "ecsr_gate")
 
 
 class InnovationStats:

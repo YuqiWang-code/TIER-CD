@@ -61,3 +61,17 @@ class MobileNetV2Encoder(nn.Module):
             x = self.features[start:end](x)
             feats.append(x)
         return feats
+
+    def forward_until(self, x, stage=3):
+        """Run only the first ``stage`` feature taps (Run2 eval views stop at stage 3).
+
+        Shared weights/BN with ``forward``; calling this does not alter the main path.
+        """
+        stage = int(stage)
+        if stage < 1 or stage > len(TAPS):
+            raise ValueError(f"stage must be in 1..{len(TAPS)}, got {stage}")
+        feats = []
+        for start, end in TAPS[:stage]:
+            x = self.features[start:end](x)
+            feats.append(x)
+        return feats
