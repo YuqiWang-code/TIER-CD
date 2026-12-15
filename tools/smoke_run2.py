@@ -416,8 +416,8 @@ def check_resume_and_ckpt(args):
         raise RuntimeError("checkpoint metadata mismatch")
     m.eval(); m2.eval()
     gg = torch.Generator().manual_seed(5)
-    a = torch.rand(1, 3, 128, 128, generator=gg)
-    b = torch.rand(1, 3, 128, 128, generator=gg)
+    a = torch.rand(1, 3, 128, 128, generator=gg).to(dev)
+    b = torch.rand(1, 3, 128, 128, generator=gg).to(dev)
     with torch.no_grad():
         d0 = m(a, b)
         d1 = m2(a, b)
