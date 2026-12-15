@@ -1,6 +1,6 @@
 # v1_tier Run1 设计与执行记录
 
-状态：**设计已冻结，运行尚未开始**。本文件的结构、假设与通过规则在第一次正式训练前确定；
+状态：**阶段 A（SYSU seed42 的 B/I/E）已完成，§4.1 阶段 A 门未通过**。本文件的结构、假设与通过规则在第一次正式训练前确定；
 运行索引、诊断摘要与决策日志在结果出现后追加，任何数字都必须来自实际产物（`summary.json`、
 `train_log.csv`、`test_metrics.json`、`diagnostics_val.json`），不得预填或事后补写。
 
@@ -83,9 +83,9 @@
 
 | 阶段 | 臂 | 数据集 | 种子 | 运行名 | 状态 | best val F1 | tail-20 | 备注 |
 |---|---|---|---|---|---|---|---|---|
-| A | B  | SYSU | 42 | `Run1_B_sysu_seed42_strict`  | 未启动 | — | — | 严格基线 |
-| A | I  | SYSU | 42 | `Run1_I_sysu_seed42_strict`  | 未启动 | — | — | ICTPD |
-| A | E  | SYSU | 42 | `Run1_E_sysu_seed42_strict`  | 未启动 | — | — | ECSR |
+| A | B  | SYSU | 42 | `Run1_B_sysu_seed42_strict`  | 已训练 | 81.41 | 80.12 | H1 未支持：比 v0 T1 81.86 低 0.45 pp（world_size 2→1，见 §8）；best@9，IoU 68.65 |
+| A | I  | SYSU | 42 | `Run1_I_sysu_seed42_strict`  | 已训练 | 81.73 | 79.43 | H2 未过：ΔF1 +0.32 / ΔIoU +0.45；tail-20 跌幅 2.30（B 为 1.30）；best@12 |
+| A | E  | SYSU | 42 | `Run1_E_sysu_seed42_strict`  | 已训练 | 81.55 | 79.89 | H4 未过：ΔF1 +0.13 / ΔIoU +0.19；tail-20 跌幅 1.66（B 为 1.30）；best@24 |
 | A | IE | SYSU | 42 | `Run1_IE_sysu_seed42_strict` | 未启动 | — | — | 仅在 I/E 有正向信号后 |
 | B | B  | SYSU | 43 | `Run1_B_sysu_seed43_strict`  | 未启动 | — | — | 需 `APPROVED=1` |
 | B | I  | SYSU | 43 | `Run1_I_sysu_seed43_strict`  | 未启动 | — | — | 需 `APPROVED=1` |
@@ -177,6 +177,8 @@ GPUS=0 bash train_scripts/v1_tier/Run1/test_all.sh
 | 设计期 | 通过规则按 §7.2 数值预注册（+0.5 / −0.3 / +0.2 / 2-of-3） | 避免看到结果后调整判据 | 任何调整需在本表登记 |
 | 设计期 | 测试集只允许 `Run1_freeze.json` 登记臂，结果不可用于选型 | 防止测试集泄露 | 清单生成前不得运行 `test_all.sh` |
 | 设计期 | 创新损失固定 `start=5, ramp=5, weight=.10`，不参与调参 | 初版只验证机制方向，不做预算内调参 | 若方向为正，权重留给后续 Run 调整 |
+| 2026-12-15 | 记录阶段 A 结果：I best val F1 +0.32 pp、E +0.13 pp（相对同环境 B），均 < +0.5 pp；IoU 同向（+0.45 / +0.19）；tail-20 平均 F1 相对 B 的跌幅差 I +1.00 pp、E +0.36 pp（均 >0.3 pp） | 按 §4.1 预注册规则判定 | 阶段 A 门未通过：停止 I/E 机制；不进入 stage B（seeds 43/44 与跨数据集），不启动 IE，不运行测试（test_pending 保持 true） |
+| 2026-12-15 | 记录 H1 未支持：B 81.41 vs v0 T1 81.86 = −0.45 pp（>0.3 pp） | config 逐项核对：唯一影响训练的差异是 `world_size`（v0 T1=2，DDP 2 卡每 rank batch 8；v1 B=1，单卡 batch 16），其余 C1 配方一致；同 seed 下 epoch 0 起 f1 即不同（−1.65 pp，200 epoch 内最大 2.16 pp），属 BN 统计量/梯度平均方式随并行度改变，不是实现回归 | 臂内比较继续以同环境 B 为基准；不再声明 B 与 v0 T1 数值逐点相等；若要做跨版本对比需统一 world_size 重跑 B |
 
 > 运行开始后，本表只追加、不删除；被后续决策推翻的条目保留并注明“已由 <日期> 条目取代”。
 
@@ -184,6 +186,8 @@ GPUS=0 bash train_scripts/v1_tier/Run1/test_all.sh
 
 - 本文件与配套脚本由代码代理生成，尚未在服务器 conda 环境下执行过任何训练；首次运行前需按 §10 检查。
 - 服务器脚本需手工 `chmod +x train_scripts/v1_tier/Run1/*.sh`（仓库未记录可执行位）。
+- v1 首轮 B/I/E 为单卡（`world_size=1`），与 v0 Run1 T1（`world_size=2`）不同，H1 因此未支持（见 §8）。
+- 阶段 A 三臂均未见 H2/H4 要求的 +0.5 pp 增益，且后期稳定性（tail-20 跌幅）均差于 B；在获得用户明确指示前不追加任何 v1 训练臂，测试集不触碰。
 - 诊断中的固定随机种子（干预 0.5/1.0、反事实）只保证单机复现；不同 GPU/驱动下浮点运算可能有微小差异，
   因此诊断只比较同一批运行的相对大小，不跨机器比较绝对值。
 - ICTPD bank 由 `prepare_bank.sh` 在训练集上拟合一次，多 arm/多 seed 复用；若更换 encoder 权重或

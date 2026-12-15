@@ -1,0 +1,12 @@
+{
+  "params": 2894018,
+  "params_m": 2.894018,
+  "deploy_params": 2894018,
+  "deploy_params_m": 2.894018,
+  "train_params": 5124516,
+  "train_params_m": 5.124516,
+  "input_size": 256,
+  "flops": 1062109184,
+  "flops_g": 1.062109184,
+  "unsupported_ops": []
+}

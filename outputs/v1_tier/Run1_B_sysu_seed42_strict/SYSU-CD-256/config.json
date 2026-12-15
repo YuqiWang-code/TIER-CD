@@ -1,0 +1,90 @@
+{
+  "dataset": "SYSU-CD-256",
+  "data_root": "/share_datasets/CD",
+  "output_root": "/home/yqwang/outputs/TIER-CD",
+  "ckpt_root": "/share_datasets/yqwang/checkpoints/TIER-CD",
+  "version": "v1_tier",
+  "run": "Run1_B_sysu_seed42_strict",
+  "protocol": "strict",
+  "seed": 42,
+  "encoder_weights": "/share_datasets/yqwang/pretrained_weight/torchvision/mobilenet_v2-b0353104.pth",
+  "epochs": 200,
+  "batch_size": 16,
+  "crop_size": 256,
+  "workers": 8,
+  "eval_workers": 4,
+  "lr_backbone": 0.0001,
+  "lr_head": 0.0003,
+  "weight_decay": 0.0005,
+  "warmup_epochs": 5.0,
+  "min_lr": 1e-06,
+  "clip_grad": 1.0,
+  "no_amp": false,
+  "eval_every": 1,
+  "eval_batch_size": 8,
+  "resume": "none",
+  "limit_train": 0,
+  "limit_test": 0,
+  "print_freq": 50,
+  "master_port": 29501,
+  "loss_type": "hinge",
+  "lovasz_weight": 2.0,
+  "aug": "basic",
+  "cutmix_prob": 0.0,
+  "tfm_mode": "diff_mean",
+  "deep_supervision": false,
+  "sync_bn": false,
+  "joint_encode": false,
+  "ictpd_mode": "off",
+  "ecsr_mode": "off",
+  "ictpd_bank": null,
+  "ictpd_bank_sha": "",
+  "ictpd_weight": 0.1,
+  "ecsr_weight": 0.1,
+  "innovation_start": 5,
+  "innovation_ramp": 5,
+  "warmup_steps": 3750,
+  "eval_split": "val",
+  "world_size": 1,
+  "steps_per_epoch": 750,
+  "git_commit": "754857317be4e8b7bf44947952d0890e3006b398",
+  "environment": {
+    "hostname": "RSML-3",
+    "platform": "Linux-6.8.0-138-generic-x86_64-with-glibc2.35",
+    "python": "3.10.21",
+    "torch": "2.14.0+cu132",
+    "cuda": "13.2",
+    "cudnn": 92400,
+    "cudnn_deterministic": false,
+    "gpu_names": [
+      "NVIDIA GeForce RTX 5090"
+    ],
+    "gpu_count": 1
+  },
+  "split_fingerprints": {
+    "train": {
+      "sha256": "3fd039fa22f1d0022551176f3da577521813b8c3b5dfaa1034de2d145ee63c7a",
+      "sha256_16": "3fd039fa22f1d002",
+      "lines": 12000
+    },
+    "val": {
+      "sha256": "7c7bea6af286cbad82ba2febc5945d09dbf9b6294266e047f7611ec65fbc9a4b",
+      "sha256_16": "7c7bea6af286cbad",
+      "lines": 4000
+    },
+    "test": {
+      "sha256": "b24e5b0750cbf3d5dea007f4e09cc7742e65c617fbbe0f377285c265b3950df6",
+      "sha256_16": "b24e5b0750cbf3d5",
+      "lines": 4000
+    }
+  },
+  "innovation": {
+    "ictpd_mode": "off",
+    "ecsr_mode": "off",
+    "ictpd_weight": 0.1,
+    "ecsr_weight": 0.1,
+    "start": 5,
+    "ramp": 5
+  },
+  "hash_note": "split_fingerprints.sha256 is full SHA256; sha256_16 is the legacy truncated form"
+}
