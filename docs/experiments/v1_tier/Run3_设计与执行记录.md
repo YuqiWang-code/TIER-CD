@@ -58,6 +58,7 @@ Run2（ICTPD v2 原型预测 + ECSR v2 证据监督）在 SYSU seed42 上未过�
 - **修复（提交 `86beebc`，已推送并上传）**：`models/engine.py` 峰值显存读取增加 `torch.device(device).type == "cuda"` 守卫；`tools/diagnose_v2.py` 改用 `weights_only=False`；`tools/smoke_run3.py` 的 RNG 检查显式传 `device=device`。修复后本地 `tests/test_innovations_v3.py + tests/test_tools_v3.py` 46 passed。
 - **服务器手动 GPU1 冒烟（07:03，`GPUS=1 bash train_scripts/v1_tier/Run3/smoke.sh`）**：GPU pytest `tests/test_innovations_v3_ecsr.py tests/test_innovations_v3.py tests/test_tools_v3.py` **89 passed in 12.21s**；`smoke_run3` **19/19 PASSED，0 failed，0 skipped**（含 `bf16_small_batch` 1.3s、`deploy_complexity` B/E3_WEIGHT flops=1.062109184G、I3_ARCH flops=1.066586112G delta=4,476,928、`rng_stream_determinism` 覆盖 cpu+cuda、`deploy_consistency` logits_diff=0）；报告 `/home/yqwang/outputs/TIER-CD/_smoke/v1_tier/Run3_20261215T230323Z/smoke_report.json`。
 - **第二轮队列（attempt2，2026-12-16 07:04:11 启动，server PID 699227）**：`APPROVED=1 GPUS=1 setsid nohup bash train_scripts/v1_tier/Run3/queue_gpu1.sh`，持有共享 GPU1 锁。07:04:56 同时启动 `run2_diag`(pid 706628) 与 `run3_smoke`(pid 706629)；07:05:56 `run3_smoke` done（19/19）；07:06:41 `run3_peak`(pid 760008) 启动（此时 GPU1 1,122/32,607 MiB used）。`run2_diag` 日志显示 `Run2_I2_sysu_seed42_strict` 的 `diagnostics_val_last`（epoch199，images=4000，errors=0）valid。后续按计划由控制器自动执行 5 个臂与 screen report。
+- **并发端口冲突（07:08–07:10）**：`run2_diag` done（`Run2_screen_report.json` emitted，verdict=fail）与 `run3_peak` done（实测 peak_reserved_mb：B 2082 / I3_ARCH 2128 / E3_WEIGHT 2118 / I3 2392 / E3 2412）。07:08:26 控制器同时启动 B 与 I3_ARCH，但 `Run3/train_one.sh` 的 `PORT` 默认 29731，两个 torchrun 并发绑定同一端口：B `DistNetworkError: EADDRINUSE port 29731`（attempt1 failed），随后 E3_WEIGHT 也因同因失败；I3_ARCH 正常训练。**修复（提交 `a5098f5`，已推并上传）**：`tools/queue_gpu1.py` 为每次启动的 queued worker 绑定一个 `free_local_port()`（`127.0.0.1:0` 临时探测）并写入 `env["PORT"]`；`train_one.sh` 已读取 `PORT` 变量，无需改动。旧控制器（pid 699227）在 SIGTERM 后等待运行中任务未退出，`kill -9` 后于 07:11:13 用新代码重启（server PID 806375），reattach 正在训练的 I3_ARCH（pid 777713）；07:11:58 B 以 attempt 2 启动（pid 814144）；E3_WEIGHT 待并发槽位释放后自动启动。GPU1 07:12:37 快照：5,715/32,607 MiB used，26,397 free，99% util。
 - 服务器 GPU1 冒烟/峰值/screen 实跑结果：`outputs/_smoke/v1_tier/Run3_*/smoke_report.json`、`peak_probe.json`、`docs/experiments/v1_tier/Run3_screen_report.json`。
 - Run3 训练/诊断/冻结/测试结果（待填）：见 `Run3_screen_report.json`、`Run3_freeze.json` 与各 run 的 `summary.json`/`diagnostics_val_*.json`。
 
@@ -81,6 +82,7 @@ Run2（ICTPD v2 原型预测 + ECSR v2 证据监督）在 SYSU seed42 上未过�
 6. 首轮 screen 仅 5 臂 SYSU seed42（B/I3_ARCH/E3_WEIGHT/I3/E3），不自动扩展 controls/seeds/joint/cross/freeze；GPU0 禁止使用。
 7. 服务器首轮队列失败均为环境相关 bug（CPU 设备上调用 CUDA 显存 API、torch 2.14 `torch.load` `weights_only` 默认值、CUDA generator 未传 device），与算法无关；修复以独立提交 `86beebc` 记录，已上传 `.commit 86beebc90e7f`，在 GPU1 重新冒烟 19/19 通过后用全新 queue 目录重启，避免旧 `failed/skipped` 状态阻止重试。
 8. `run3_smoke` 的 `pytest_v3` 自身在 CPU-only 子进程运行（`smoke_run3.py` 内 89 passed），而 `smoke.sh` 先跑 GPU-visible pytest；本次修复后两者均为 89 passed。
+9. 并发臂共用一个默认 torchrun master port 是队列级缺陷（单卡跑多臂时必然偶发 EADDRINUSE），在 queue 控制器逐 worker 分配空闲端口修复（`a5098f5`）；旧控制器对 SIGTERM 的 drain 行为不适用于此场景，采用 `kill -9` 后 reattach 运行中 worker、failed 臂按 retry 策略重新启动，未丢失 I3_ARCH 进度。
 
 ## 8. 风险与注意
 
