@@ -78,17 +78,19 @@
 
 - 启动时间：2026-12-15 13:59:37（服务器）；PID 1859846；日志 `/tmp/v1_run2_screen.log`；GPU0 空闲（166 MiB）后启动，GPU1 由 CASA 占用未触碰。
 - 命令：`APPROVED=1 GPUS=0 bash train_scripts/v1_tier/Run2/train_screen.sh`（setsid nohup）。
-- 流程：prepare_bank.sh 校验并复用 bank（sha256 `fbe9987cea3f0b8090d93ac1535f98e68e64e19afc9d7dcb6a425ba94b8ec44c`，SYSU-CD-256，k=16，bank2/bank3 各 16×32 / 16×96，train_list_sha256 `3fd039fa…`）→ 串行 `B → I2 → E2`（每条 200 epoch，单卡 batch16，pulse policy，随即有 `diagnose_one.sh` best/last）→ `summarize_v2_val.py --stage screen` 输出 `Run2_screen_report.json`。
+- 流程：prepare_bank.sh 校验并复用 bank（sha256 `fbe9987cea3f0b8090d93ac1535f98e68e64e19afc9d7dcb6a425ba94b8ec44c`，SYSU-CD-256，k=16，bank2/bank3 各 16×32 / 16×96，train_list_sha256 `3fd039fa…`）→ `B → I2 → E2`（每条 200 epoch，单卡 batch16，pulse policy，随即有 `diagnose_one.sh` best/last）→ `summarize_v2_val.py --stage screen` 输出 `Run2_screen_report.json`。
+- 2026-12-15 14:45 用户指示：“gpu卡0还有很多显存，I2 和 E2能并行跑上去。” 因此 screen 由串行改为 **GPU0 三进程并行**：B 保持 13:59 启动（PID 1859846，`train_screen.sh` 驱动，端口 29681）；I2/E2 于 14:51 分别以 `ALLOW_CONCURRENT=1 GPUS=0 PORT=29682/29683 train_one.sh I2/E2 SYSU 42` 启动（PID 2429451 / 2429452，日志 `/tmp/v1_run2_I2.log`、`/tmp/v1_run2_E2.log`）。`common.sh` 增加 `ALLOW_CONCURRENT=1` 时跳过 GPU flock（提交 `f8c2525`），其余目录/参数校验不变；该开关仅用于用户确认共享 GPU 的并发场景。首次并行启动失败于 `common.sh` 被 Windows 写入 UTF-8 BOM（提交 `0413561` 修复）；随后 I2/E2 在 epoch0 因 `models/engine.py` pulse ramp=0 分支调用 `model(t1,t2)` 缺少 `innovation_active=False` 触发 `ValueError: innovation modes require mask= and aux_generator=`，修复为纯主路径并补回归测试（提交 `434d50f`，本地 46 passed），清理 I2/E2 失败残留目录后 14:51 重新并行启动成功（B epoch≈78 时，GPU0 全部 3 进程 seq 共 8.6 GiB / 32.6 GiB，98% 利用率）。
+- 注意：`train_screen.sh` 驱动在 B 完成并跑完 B 的 diagnose 后，会尝试串行启动 I2 但因目录已存在而退出（exit 3），不会影响已在运行的 I2/E2；因此 I2/E2 的 `diagnose_one.sh best/last` 与最终 `summarize_v2_val.py --stage screen` 需在两者训练结束后手动执行（命令见 §6）。
 
 ### 4.1 运行索引（待训练完成后回填）
 
 | Run | seed | arm | status | best epoch/F1 | tail20 F1 | best ckpt sha256 | config/summary |
 |---|---|---|---|---|---|---|---|
-| Run2_B_sysu_seed42_strict | 42 | B（off/off） | 训练中 | | | | `/home/yqwang/projects/TIER-CD` 对应 outputs 路径见脚本 |
-| Run2_I2_sysu_seed42_strict | 42 | I2（v2_full/off） | 排队 | | | | |
-| Run2_E2_sysu_seed42_strict | 42 | E2（off/v2_full） | 排队 | | | | |
+| Run2_B_sysu_seed42_strict | 42 | B（off/off） | 训练中（epoch 78+，best 0.8144 @14:51） | | | | outputs/v1_tier/Run2_B_sysu_seed42_strict/SYSU-CD-256/ |
+| Run2_I2_sysu_seed42_strict | 42 | I2（v2_full/off） | 训练中（14:51 启动，epoch0 step500） | | | | outputs/v1_tier/Run2_I2_sysu_seed42_strict/SYSU-CD-256/ |
+| Run2_E2_sysu_seed42_strict | 42 | E2（off/v2_full） | 训练中（14:51 启动，epoch0 step500） | | | | outputs/v1_tier/Run2_E2_sysu_seed42_strict/SYSU-CD-256/ |
 
-（初始终端记录：B arm epoch0 step100/200 已打印 loss/CE/Lovász；GPU0 显存约 3.0 GiB。）
+（初始终端记录：B arm 单进程约 40s/epoch；14:51 B epoch78 时 GPU0 三进程合计 8.6 GiB，全部稳定运行；I2/E2 ramp=0.00 epoch0 正常输出主损失。）
 
 ## 5. 决策与变更记录
 
@@ -96,6 +98,7 @@
 2. 2026-12-15：服务器 tiercd 环境安装 `pytest` 仅用于运行仓库测试；不影响训练环境依赖。
 3. 2026-12-15：修复 `smoke_run2` 在 CUDA 下的输入设备与 RNG 状态恢复问题（见 §2.2），不改变模型/训练语义。
 4. 未发生：未访问 test、未改 C1 配方、未追加 Run2 计划外实验臂、未用 val 结果选择性重跑。
+5. 2026-12-15 14:45 起：依用户指示将 screen 的 I2/E2 与已运行的 B 并行放在同一 GPU0 上；pool smoke/测试已覆盖的新增修复（BOM 去掉、pulse epoch0 分支）均先本地测试再上传，不改变训练配方。`train_screen.sh` 驱动与手动并行进程并存时可能因已存在 run 目录提前结束，后续诊断与汇总需手动补跑（不影响训练结果与门线）。
 
 ## 6. 可复现命令（服务器）
 
