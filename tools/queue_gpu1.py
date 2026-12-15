@@ -1355,6 +1355,15 @@ def load_state_file(path: Path) -> Dict[str, Any]:
     return data
 
 
+def free_local_port() -> int:
+    """Pick a currently free loopback TCP port for torchrun's TCPStore."""
+    import socket
+
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
+        sock.bind(("127.0.0.1", 0))
+        return int(sock.getsockname()[1])
+
+
 def run_controller(args: Any) -> int:
     if int(args.gpu) != 1:
         raise QueueError("GPU1-only policy: --gpu must be 1 (got %r)" % (args.gpu,))
@@ -1859,6 +1868,8 @@ def run_controller(args: Any) -> int:
             env["TIERCD_QUEUE_DIR"] = str(queue_dir)
             env["TIERCD_QUEUE_TASK"] = tid
             env["PYTHONUNBUFFERED"] = "1"
+            # Concurrent arm workers must not share torchrun's default master port.
+            env["PORT"] = str(free_local_port())
             expected = peak_expected_mib(peaks, spec.get("expected_kind") or spec["kind"])
             try:
                 proc = subprocess.Popen(
