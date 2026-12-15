@@ -709,7 +709,16 @@ def run_diagnostics(args):
     out_dir = ckpt_path.parent
     cfg_path = out_dir / "config.json"
     if not cfg_path.is_file():
-        raise FileNotFoundError("config.json not found next to checkpoint: %s" % cfg_path)
+        # Training writes config.json to the output directory, while checkpoints live
+        # under --ckpt-root. Fall back to the output path's directory (the layout used
+        # by Run2 scripts: --output <outputs>/diagnostics_val_<kind>.json).
+        alt_cfg = Path(args.output).resolve().parent / "config.json"
+        if alt_cfg.is_file():
+            cfg_path = alt_cfg
+        else:
+            raise FileNotFoundError(
+                "config.json not found next to checkpoint (%s) or output (%s)" % (cfg_path, alt_cfg)
+            )
     cfg = _load_json(cfg_path)
     if not isinstance(cfg, dict):
         raise ValueError("config.json must be a JSON object: %s" % cfg_path)
