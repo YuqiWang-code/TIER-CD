@@ -129,12 +129,27 @@ Run4 针对 Run3 复盘的两个机制缺口：I3 路由只被掩码/任务辅�
 - 2026-12-16 17:02–17:37 `tools/summarize_v4_val.py`（56 tests）、
   `tools/smoke_run4.py`（17 tests）、`tools/diagnose_v4.py`（14 tests）完成
 - 2026-12-16 17:39 全量本地测试 368 passed；本地 CPU smoke（`--skip-train`）通过
-- 服务器上传 / GPU1 smoke / 队列启动：见下方回填（待执行）
+- 2026-12-16 17:40 提交 `91fc4af`；`tools/server_sync.py upload models tools tests train_scripts docs`
+  上传 181/181 文件，远端 `.commit=91fc4af781ef`；`prepare_assets.sh` 安装
+  `ictpd_v4_center_stats.json`（sha256 `e30ba7af3857251f9a51f640e592bc2d7ebac723991a9e1ef887952290f5534a`）
+- 2026-12-16 17:42 服务器 GPU1 smoke（`smoke_run4.py --device cuda --gpu 1`，tiercd python）：
+  **6 passed / 0 failed / 0 skipped**，报告
+  `/home/yqwang/outputs/TIER-CD/_smoke/v1_tier/Run4_20261216_174155/smoke_report.json`；
+  训练 smoke 4 臂（B/A/E4_POINT/E4，limit-train=3、limit-test=1）全部 rc=0，
+  复杂度 B/E4 2.894018M/1.062109G、A/I4 2.902276M/1.066586G
+- 2026-12-16 17:42 `APPROVED=1 bash train_scripts/v1_tier/Run4/queue_gpu1.sh` 启动：
+  controller pid 2972603（队列状态
+  `/home/yqwang/outputs/TIER-CD/v1_tier/Run4_queue_state.json`，日志
+  `/tmp/v1_run4_screen_queue.log`，任务日志
+  `/home/yqwang/outputs/TIER-CD/v1_tier/Run4_queue_logs/`）；
+  GPU1 空闲 14242/32607 MiB（≥12000 MiB），已启动 `train:B`（pid 2972606）；
+  16 个任务按 B → A → I4 → E4_POINT → E4 顺序串行（每臂 train + diagnose best/last），
+  最后 summarize 生成 `Run4_screen_report.json`；GPU0 未使用
 
 ## 10. 待办
 
 - [x] 本地实现集成与全量测试（368 passed）
-- [ ] 服务器上传（低占用时刻）并核对 .commit
-- [ ] 服务器 GPU1 smoke（最低 12,000 MiB 空闲才启动），队列运行 5 臂 screen
+- [x] 服务器上传（低占用时刻）并核对 .commit
+- [x] 服务器 GPU1 smoke（最低 12,000 MiB 空闲才启动），队列运行 5 臂 screen（运行中）
 - [ ] 下载 doc/xlsx 产物（dry-run 先审后写），回填本记录
 - [ ] 判定门与候选下一步
