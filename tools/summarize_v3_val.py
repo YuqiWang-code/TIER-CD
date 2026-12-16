@@ -948,7 +948,9 @@ def validate_run(entry, output_root, require_complexity=False):
 
     cfg_router_mode = "off"
     if isinstance(cfg, dict):
-        cfg_router_mode = cfg.get("router_mode", modes.get("router", "off"))
+        cfg_router_mode = cfg.get(
+            "router_mode", (ARM_MODES.get(arm) or {}).get("router", "off")
+        )
         if cfg_router_mode not in ("off", "v3"):
             errors.append("config.router_mode=%r is not supported for Run3" % (cfg_router_mode,))
             cfg_router_mode = "off"
