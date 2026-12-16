@@ -1,0 +1,22 @@
+{
+  "params": 2902276,
+  "params_m": 2.902276,
+  "deploy_params": 2902276,
+  "deploy_params_m": 2.902276,
+  "train_params": 2902276,
+  "train_params_m": 2.902276,
+  "input_size": 256,
+  "flops": 1066586112,
+  "flops_g": 1.066586112,
+  "unsupported_ops": [],
+  "train_graph_params": 2902276,
+  "trainable_params": 2902276,
+  "frozen_params": 0,
+  "train_graph_params_m": 2.902276,
+  "trainable_params_m": 2.902276,
+  "frozen_params_m": 0.0,
+  "c1_flops_g": 1.062109184,
+  "router_params": 8258,
+  "router_macs_theory": 4476928,
+  "router_flops_delta_g": 0.00447692799999988
+}

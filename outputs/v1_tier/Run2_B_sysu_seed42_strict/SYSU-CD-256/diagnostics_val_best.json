@@ -3,20 +3,81 @@
   "round": "Run2",
   "run": "Run2_B_sysu_seed42_strict",
   "dataset": "SYSU-CD-256",
-  "seed": null,
+  "seed": 42,
   "diagnostic_seed": 2026,
-  "epoch": null,
+  "epoch": 12,
   "checkpoint": "/share_datasets/yqwang/checkpoints/TIER-CD/v1_tier/Run2_B_sysu_seed42_strict/SYSU-CD-256/SYSU-CD-256_best_F1=0.8144.pth",
-  "checkpoint_sha256": null,
+  "checkpoint_sha256": "4870bb161d57c004380243b9556496e8e104235bbc1a0d2135a0701855f07231",
   "split": "val",
-  "num_images": 0,
-  "total_pixels": 0,
-  "mode": {},
+  "num_images": 4000,
+  "total_pixels": 262144000,
+  "mode": {
+    "ictpd_mode": "off",
+    "ecsr_mode": "off",
+    "router_mode": "off",
+    "innovation_policy": "pulse",
+    "policy": "pulse"
+  },
   "diagnostic_schema_version": "run2-diagnostics-v1",
-  "errors": [
-    "config.json not found next to checkpoint: /share_datasets/yqwang/checkpoints/TIER-CD/v1_tier/Run2_B_sysu_seed42_strict/SYSU-CD-256/config.json"
-  ],
-  "main": null,
-  "ictpd": null,
-  "ecsr": null
+  "errors": [],
+  "warnings": [],
+  "main": {
+    "metrics": {
+      "recall": 0.8112314020472592,
+      "precision": 0.8181575557307242,
+      "oa": 0.920541416168213,
+      "f1": 0.814679758153882,
+      "iou": 0.6873077244389875,
+      "kappa": 0.7641101818725186
+    },
+    "confusion": {
+      "tp": 45784114,
+      "fp": 10175907,
+      "fn": 10653684,
+      "tn": 195530295
+    },
+    "num_images": 4000,
+    "total_pixels": 262144000
+  },
+  "ictpd": {
+    "available": false,
+    "applicable": false,
+    "mode": "off",
+    "errors": [],
+    "reason": "ictpd mode is off"
+  },
+  "ecsr": {
+    "available": false,
+    "applicable": false,
+    "mode": "off",
+    "errors": [],
+    "reason": "ecsr mode is off"
+  },
+  "config_path": "/home/yqwang/outputs/TIER-CD/v1_tier/Run2_B_sysu_seed42_strict/SYSU-CD-256/config.json",
+  "config_sha256": "73c82c3ea2c6f3504e1e9e8922ba05113b36cc3bdf6daae78eb8e9932c29bb6a",
+  "batch_size": 8,
+  "data_root": "/share_datasets/CD",
+  "device": "cuda",
+  "args": {
+    "run": "Run2_B_sysu_seed42_strict",
+    "dataset": "SYSU-CD-256",
+    "seed": 42,
+    "protocol": "strict",
+    "tfm_mode": "diff_mean",
+    "impl_version": "run2-pulse-1",
+    "router_mode": "off",
+    "ictpd_mode": "off",
+    "ecsr_mode": "off",
+    "epoch": 12,
+    "split": "val"
+  },
+  "subset": {
+    "mode": "full_val",
+    "size": 4000,
+    "val_lines": 4000,
+    "seed": 2026,
+    "fingerprint": "7c7bea6af286cbad82ba2febc5945d09dbf9b6294266e047f7611ec65fbc9a4b",
+    "fingerprint_16": "7c7bea6af286cbad"
+  },
+  "evaluated_at": "2026-12-15T23:05:14.011778+00:00"
 }

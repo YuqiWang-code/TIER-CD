@@ -1,0 +1,160 @@
+{
+  "version": 1,
+  "mode": "run3",
+  "timestamp": "2026-12-16T07:03:57",
+  "out_dir": "/home/yqwang/outputs/TIER-CD/_smoke/v1_tier/Run3_20261215T230323Z",
+  "env": {
+    "python": "3.10.21",
+    "platform": "Linux-6.8.0-138-generic-x86_64-with-glibc2.35",
+    "cuda_visible_devices": "1",
+    "torch": "2.14.0+cu132",
+    "cuda_available": true,
+    "cuda_version": "13.2",
+    "gpu_name": "NVIDIA GeForce RTX 5090",
+    "gpu_total_mem_mb": 32110.9
+  },
+  "checks": [
+    {
+      "name": "scripts_bash_n_lf_bom_pycompile",
+      "status": "passed",
+      "required": true,
+      "seconds": 0.035,
+      "details": "bash -n 12 scripts, LF/no BOM ok; py_compile smoke_run3.py/queue_gpu1.py ok"
+    },
+    {
+      "name": "pytest_v3",
+      "status": "passed",
+      "required": true,
+      "seconds": 12.247,
+      "details": "3 test file(s) passed: 89 passed in 11.16s"
+    },
+    {
+      "name": "cli_run3_args",
+      "status": "passed",
+      "required": true,
+      "seconds": 0.896,
+      "details": "11 arms parse+validate ok; 8 negative checks refused; forbidden flags rejected (B, I3_ARCH, I3, I3_NOPRED, I3_NOINTERV, I3_MATCH, E3_WEIGHT, E3, E3_NOCF, E3_MATCH, IE3)"
+    },
+    {
+      "name": "plan_gate",
+      "status": "passed",
+      "required": true,
+      "seconds": 0.0,
+      "details": "plan screen approved with B/I3_ARCH/E3_WEIGHT/I3/E3 on SYSU seed42; non-screen stages not approved"
+    },
+    {
+      "name": "model_router_zero_init_and_keys",
+      "status": "passed",
+      "required": true,
+      "seconds": 0.121,
+      "details": "init parity ok (shared keys equal), 8 extra router keys, fc2 zero, router params=8258, g==0 exactly"
+    },
+    {
+      "name": "main_swap_invariance",
+      "status": "passed",
+      "required": true,
+      "seconds": 0.164,
+      "details": "B diff=0.00e+00; I3_ARCH diff=0.00e+00"
+    },
+    {
+      "name": "empty_mask_finite_backward",
+      "status": "passed",
+      "required": true,
+      "seconds": 0.705,
+      "details": "empty mask finite forward/backward + finite stats: I3 ok, E3 ok, IE3 ok"
+    },
+    {
+      "name": "soft_coverage_mixed_grid",
+      "status": "passed",
+      "required": true,
+      "seconds": 0.224,
+      "details": "size(8, 8): mixed=20 stable=24 changed=68; size(4, 4): mixed=8 stable=8 changed=16; I3 stats finite; E3 stats finite"
+    },
+    {
+      "name": "ecsr_structural_stats",
+      "status": "passed",
+      "required": true,
+      "seconds": 0.036,
+      "details": "add=92 rem=0 teacher_add=17 teacher_remove=0 all invariants ok"
+    },
+    {
+      "name": "teacher_gradient_isolation",
+      "status": "passed",
+      "required": true,
+      "seconds": 0.331,
+      "details": "I3 teacher->predictor grads=12, main nonzero=0; E3 teacher->repair grads=12, main nonzero=0; student->main grads ok"
+    },
+    {
+      "name": "raw_gate_ignores_gt",
+      "status": "passed",
+      "required": true,
+      "seconds": 0.009,
+      "details": "gate_raw_add/remove identical after GT flip and equal recomputation from q/P only"
+    },
+    {
+      "name": "gt_verification_and_coherent_cf",
+      "status": "passed",
+      "required": true,
+      "seconds": 0.007,
+      "details": "GT verification counts ok (add=136 teacher_add=36 edited=53); coherent CF invariants ok"
+    },
+    {
+      "name": "weight_baseline_and_matched_modes",
+      "status": "passed",
+      "required": true,
+      "seconds": 0.163,
+      "details": "v3_weight teacher/raw zero, sel=all candidates, w=1; E3 matched counts/multiset preserved (sel_add=20); ICTPD match_targets group multisets preserved; I3_MATCH forward finite"
+    },
+    {
+      "name": "pulse_exit_schedule",
+      "status": "passed",
+      "required": true,
+      "seconds": 0.0,
+      "details": "pulse windows 0..64 verified for I3/I3_ARCH/E3/IE3; exit at 0 before 5 and >=60; ECSR student 10..59"
+    },
+    {
+      "name": "rng_stream_determinism",
+      "status": "passed",
+      "required": true,
+      "seconds": 0.138,
+      "details": "stream_seed deterministic/independent; stream_generator identical across calls on ['cpu', 'cuda']"
+    },
+    {
+      "name": "strict_load_resume",
+      "status": "passed",
+      "required": true,
+      "seconds": 0.461,
+      "details": "strict load roundtrip exact (model/optimizer/epoch/best_f1), RNG torch+generator restored"
+    },
+    {
+      "name": "bf16_small_batch",
+      "status": "passed",
+      "required": false,
+      "seconds": 1.337,
+      "details": "bf16 (torch.bfloat16) small batch finite forward/backward"
+    },
+    {
+      "name": "deploy_consistency",
+      "status": "passed",
+      "required": true,
+      "seconds": 0.868,
+      "details": "B: deploy_params=2894018, logits_diff=0.0e+00; E3_WEIGHT: deploy_params=2894018, logits_diff=0.0e+00; I3_ARCH: deploy_params=2902276, logits_diff=0.0e+00; I3: deploy_params=2902276, logits_diff=0.0e+00; E3: deploy_params=2894018, logits_diff=0.0e+00; router params=8258, MACs=4476928"
+    },
+    {
+      "name": "deploy_complexity",
+      "status": "passed",
+      "required": true,
+      "seconds": 0.774,
+      "details": "B: flops=1.062109184G; E3_WEIGHT: flops=1.062109184G; I3_ARCH: flops=1.066586112G delta=4476928 (router MACs=4476928)"
+    }
+  ],
+  "summary": {
+    "passed": 19,
+    "failed": 0,
+    "failed_required": 0,
+    "failed_optional": 0,
+    "skipped": 0,
+    "total": 19,
+    "seconds": 18.52
+  }
+}

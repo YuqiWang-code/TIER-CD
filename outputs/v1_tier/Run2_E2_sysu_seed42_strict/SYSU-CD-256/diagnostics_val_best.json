@@ -1,0 +1,105 @@
+{
+  "version": "run2-diagnose-v1",
+  "round": "Run2",
+  "run": "Run2_E2_sysu_seed42_strict",
+  "dataset": "SYSU-CD-256",
+  "seed": 42,
+  "diagnostic_seed": 2026,
+  "epoch": 16,
+  "checkpoint": "/share_datasets/yqwang/checkpoints/TIER-CD/v1_tier/Run2_E2_sysu_seed42_strict/SYSU-CD-256/SYSU-CD-256_best_F1=0.8129.pth",
+  "checkpoint_sha256": "476a4ca66057470149f21084d2b63d4aeac63572a9655fac7749f34af2019a79",
+  "split": "val",
+  "num_images": 4000,
+  "total_pixels": 262144000,
+  "mode": {
+    "ictpd_mode": "off",
+    "ecsr_mode": "v2_full",
+    "router_mode": "off",
+    "innovation_policy": "pulse",
+    "policy": "pulse"
+  },
+  "diagnostic_schema_version": "run2-diagnostics-v1",
+  "errors": [],
+  "warnings": [],
+  "main": {
+    "metrics": {
+      "recall": 0.8178385343808063,
+      "precision": 0.8067815929579479,
+      "oa": 0.9186131896972656,
+      "f1": 0.8122724376566262,
+      "iou": 0.6838878404529599,
+      "kappa": 0.7603197341272685
+    },
+    "confusion": {
+      "tp": 46157006,
+      "fp": 11054272,
+      "fn": 10280792,
+      "tn": 194651930
+    },
+    "num_images": 4000,
+    "total_pixels": 262144000
+  },
+  "ictpd": {
+    "available": false,
+    "applicable": false,
+    "mode": "off",
+    "errors": [],
+    "reason": "ictpd mode is off"
+  },
+  "ecsr": {
+    "available": true,
+    "applicable": true,
+    "mode": "v2_full",
+    "errors": [],
+    "batch_count": 500,
+    "accepted_precision": 0.36288370263293274,
+    "net_gain": -471238.0,
+    "damage_fg_rate": 8.29559872232614e-05,
+    "damage_bg_rate": 0.005604794099860257,
+    "structural_coverage": 0.13375522302404502,
+    "counts": {
+      "add_n": 2481145,
+      "remove_n": 2146921,
+      "accepted_add_n": 1709522,
+      "accepted_remove_n": 8866,
+      "structural_fixed_n": 619028,
+      "fixed_n": 623575,
+      "damage_n": 1094813,
+      "correct_n": 240808938,
+      "correct_fg_n": 46157006,
+      "correct_bg_n": 194651932,
+      "damage_fg_n": 3829,
+      "damage_bg_n": 1090984,
+      "accepted_n": 1718388
+    },
+    "cf_edit_consistency": true,
+    "cf_edit_consistency_note": "coherent_cf enforces (p_cf > 0.5) == p_cf_hard on every accepted edit"
+  },
+  "config_path": "/home/yqwang/outputs/TIER-CD/v1_tier/Run2_E2_sysu_seed42_strict/SYSU-CD-256/config.json",
+  "config_sha256": "e494dce7b5b21e41f01d2037efafc290180ad8d31c1a9d3c3c1298107496eadd",
+  "batch_size": 8,
+  "data_root": "/share_datasets/CD",
+  "device": "cuda",
+  "args": {
+    "run": "Run2_E2_sysu_seed42_strict",
+    "dataset": "SYSU-CD-256",
+    "seed": 42,
+    "protocol": "strict",
+    "tfm_mode": "diff_mean",
+    "impl_version": "run2-pulse-1",
+    "router_mode": "off",
+    "ictpd_mode": "off",
+    "ecsr_mode": "v2_full",
+    "epoch": 16,
+    "split": "val"
+  },
+  "subset": {
+    "mode": "full_val",
+    "size": 4000,
+    "val_lines": 4000,
+    "seed": 2026,
+    "fingerprint": "7c7bea6af286cbad82ba2febc5945d09dbf9b6294266e047f7611ec65fbc9a4b",
+    "fingerprint_16": "7c7bea6af286cbad"
+  },
+  "evaluated_at": "2026-12-15T23:07:07.568466+00:00"
+}

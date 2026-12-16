@@ -1,0 +1,22 @@
+{
+  "version": "run2-diagnose-v1",
+  "round": "Run2",
+  "run": "Run2_B_sysu_seed42_strict",
+  "dataset": "SYSU-CD-256",
+  "seed": null,
+  "diagnostic_seed": 2026,
+  "epoch": null,
+  "checkpoint": "/share_datasets/yqwang/checkpoints/TIER-CD/v1_tier/Run2_B_sysu_seed42_strict/SYSU-CD-256/SYSU-CD-256_best_F1=0.8144.pth",
+  "checkpoint_sha256": null,
+  "split": "val",
+  "num_images": 0,
+  "total_pixels": 0,
+  "mode": {},
+  "diagnostic_schema_version": "run2-diagnostics-v1",
+  "errors": [
+    "Weights only load failed. This file can still be loaded, to do so you have two options, \u001b[1mdo those steps only if you trust the source of the checkpoint\u001b[0m. \n\t(1) In PyTorch 2.6, we changed the default value of the `weights_only` argument in `torch.load` from `False` to `True`. Re-running `torch.load` with `weights_only` set to `False` will likely succeed, but it can result in arbitrary code execution. Do it only if you got the file from a trusted source.\n\t(2) Alternatively, to load with `weights_only=True` please check the recommended steps in the following error message.\n\tWeightsUnpickler error: Unsupported global: GLOBAL numpy._core.multiarray._reconstruct was not an allowed global by default. Please use `torch.serialization.add_safe_globals([numpy._core.multiarray._reconstruct])` or the `torch.serialization.safe_globals([numpy._core.multiarray._reconstruct])` context manager to allowlist this global if you trust this class/function.\n\nCheck the documentation of torch.load to learn more about types accepted by default with weights_only https://pytorch.org/docs/stable/generated/torch.load.html."
+  ],
+  "main": null,
+  "ictpd": null,
+  "ecsr": null
+}

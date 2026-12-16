@@ -1,0 +1,22 @@
+{
+  "version": "run2-diagnose-v1",
+  "round": "Run2",
+  "run": "Run2_B_sysu_seed42_strict",
+  "dataset": "SYSU-CD-256",
+  "seed": null,
+  "diagnostic_seed": 2026,
+  "epoch": null,
+  "checkpoint": "/share_datasets/yqwang/checkpoints/TIER-CD/v1_tier/Run2_B_sysu_seed42_strict/SYSU-CD-256/SYSU-CD-256_best_F1=0.8144.pth",
+  "checkpoint_sha256": null,
+  "split": "val",
+  "num_images": 0,
+  "total_pixels": 0,
+  "mode": {},
+  "diagnostic_schema_version": "run2-diagnostics-v1",
+  "errors": [
+    "config.json not found next to checkpoint: /share_datasets/yqwang/checkpoints/TIER-CD/v1_tier/Run2_B_sysu_seed42_strict/SYSU-CD-256/config.json"
+  ],
+  "main": null,
+  "ictpd": null,
+  "ecsr": null
+}

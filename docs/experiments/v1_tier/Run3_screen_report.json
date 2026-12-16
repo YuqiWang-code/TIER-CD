@@ -1,0 +1,1522 @@
+{
+  "round": "Run3",
+  "protocol": "strict",
+  "generated_at": "2026-12-16 15:40:09",
+  "stage": "screen",
+  "plan": "/home/yqwang/projects/TIER-CD/docs/experiments/v1_tier/Run3_plan.json",
+  "plan_sha256": "906864a7317ef78102b5f06dd43d955a2f4487db8945b31891618d62a68fb221",
+  "runs": [
+    {
+      "run": "Run3_B_sysu_seed42_strict",
+      "arm": "B",
+      "dataset": "SYSU",
+      "dataset_key": "SYSU",
+      "canonical": "SYSU-CD-256",
+      "seed": 42,
+      "status": "complete",
+      "errors": [],
+      "warnings": [
+        "summary.encoder_weights_sha256 missing"
+      ],
+      "out_dir": "/home/yqwang/outputs/TIER-CD/v1_tier/Run3_B_sysu_seed42_strict/SYSU-CD-256",
+      "config_path": "/home/yqwang/outputs/TIER-CD/v1_tier/Run3_B_sysu_seed42_strict/SYSU-CD-256/config.json",
+      "summary_path": "/home/yqwang/outputs/TIER-CD/v1_tier/Run3_B_sysu_seed42_strict/SYSU-CD-256/summary.json",
+      "train_log_path": "/home/yqwang/outputs/TIER-CD/v1_tier/Run3_B_sysu_seed42_strict/SYSU-CD-256/train_log.csv",
+      "config_sha256": "a0d6f5c163065f3ba9e042d466f08f6613306701758b91d229d41f90594f9155",
+      "summary_sha256": "5b7aedaa492c87b1592bba40b7f031a4231be5533f9b58b8cd97eb9b02c0a33e",
+      "train_log_sha256": "af11ea187dedd2569a94a6593b08bf04db3f190ad2bc53560f74a10863946b35",
+      "best_f1": 0.8126768183046899,
+      "best_val_f1": 0.8126768183046899,
+      "best_f1_pp": 81.26768183046899,
+      "best_epoch": 12,
+      "best_iou": 0.684461,
+      "best_val_iou": 0.684461,
+      "best_iou_pp": 68.4461,
+      "best_recall": 0.795452,
+      "best_precision": 0.830665,
+      "best_oa": 0.921051,
+      "best_kappa": 0.762693,
+      "recall": 0.795452,
+      "precision": 0.830665,
+      "oa": 0.921051,
+      "kappa": 0.762693,
+      "tail20": 0.7956973999999999,
+      "tail20_pp": 79.56974,
+      "drop": 0.016979418304689964,
+      "drop_pp": 1.6979418304689964,
+      "params_m": 2.894018,
+      "flops_g": 1.062109184,
+      "train_params_m": 2.894018,
+      "best_checkpoint": "/share_datasets/yqwang/checkpoints/TIER-CD/v1_tier/Run3_B_sysu_seed42_strict/SYSU-CD-256/SYSU-CD-256_best_F1=0.8127.pth",
+      "best_checkpoint_sha256": "73ab7a7722d8c4b42722a9e357a097ae018022437caa5144046084e01c2c1274",
+      "last_checkpoint": "/share_datasets/yqwang/checkpoints/TIER-CD/v1_tier/Run3_B_sysu_seed42_strict/SYSU-CD-256/last.pth",
+      "last_checkpoint_sha256": "24a03a3d535123012c3e8d115c3232548975141f271286a9ed1e8dbce3d9af19",
+      "ckpt_dir": "/share_datasets/yqwang/checkpoints/TIER-CD/v1_tier/Run3_B_sysu_seed42_strict/SYSU-CD-256",
+      "split_fingerprints": {
+        "train": {
+          "sha256": "3fd039fa22f1d0022551176f3da577521813b8c3b5dfaa1034de2d145ee63c7a",
+          "lines": 12000
+        },
+        "val": {
+          "sha256": "7c7bea6af286cbad82ba2febc5945d09dbf9b6294266e047f7611ec65fbc9a4b",
+          "lines": 4000
+        },
+        "test": {
+          "sha256": "b24e5b0750cbf3d5dea007f4e09cc7742e65c617fbbe0f377285c265b3950df6",
+          "lines": 4000
+        }
+      },
+      "encoder_weights_sha256": "7f839c1151799973aaad3c7a3be090958254c3da7bc6312dbc6f736f43e42929",
+      "modes": {
+        "router": "off",
+        "ictpd": "off",
+        "ecsr": "off",
+        "ictpd_weight": 0.0,
+        "ecsr_weight": 0.0
+      },
+      "paired_b_run": "Run3_B_sysu_seed42_strict",
+      "deltas_vs_b": null,
+      "pass_perf": null,
+      "perf_reasons": [
+        "baseline B (no delta)"
+      ],
+      "mechanisms": {
+        "ictpd": {
+          "applicable": false,
+          "pass": null,
+          "reasons": [
+            "mode off (not applicable)"
+          ],
+          "last_required": true,
+          "best": {
+            "applicable": false,
+            "pass": null,
+            "reasons": [
+              "mode off (not applicable)"
+            ],
+            "metrics": {},
+            "keys": {}
+          },
+          "last": {
+            "applicable": false,
+            "pass": null,
+            "reasons": [
+              "mode off (not applicable)"
+            ],
+            "metrics": {},
+            "keys": {}
+          }
+        },
+        "ecsr": {
+          "applicable": false,
+          "pass": null,
+          "reasons": [
+            "mode off (not applicable)"
+          ],
+          "last_required": true,
+          "best": {
+            "applicable": false,
+            "pass": null,
+            "reasons": [
+              "mode off (not applicable)"
+            ],
+            "metrics": {},
+            "keys": {}
+          },
+          "last": {
+            "applicable": false,
+            "pass": null,
+            "reasons": [
+              "mode off (not applicable)"
+            ],
+            "metrics": {},
+            "keys": {}
+          }
+        }
+      },
+      "diagnostics": {
+        "best": {
+          "kind": "best",
+          "path": "/home/yqwang/outputs/TIER-CD/v1_tier/Run3_B_sysu_seed42_strict/SYSU-CD-256/diagnostics_val_best.json",
+          "exists": true,
+          "status": "ok",
+          "errors": [],
+          "warnings": [],
+          "epoch": 12,
+          "main_f1": 0.821405052364777,
+          "sha256": "3c88cd7958408bfe0de1714e41a75c63fb12828dec2f7a406af36dc56ca9b977",
+          "note": null,
+          "mechanism_gates": {
+            "ictpd": {
+              "applicable": false,
+              "pass": null,
+              "reasons": [
+                "mode off (not applicable)"
+              ],
+              "metrics": {},
+              "keys": {}
+            },
+            "ecsr": {
+              "applicable": false,
+              "pass": null,
+              "reasons": [
+                "mode off (not applicable)"
+              ],
+              "metrics": {},
+              "keys": {}
+            }
+          },
+          "subset": {
+            "mode": "fixed_subset",
+            "size": 256,
+            "seed": 42,
+            "fingerprint": "f31d57f2ab2f8198eb085695d27dab805409b8f197eb72cfb90b73a4a4baaabd"
+          },
+          "epoch_key": "12"
+        },
+        "last": {
+          "kind": "last",
+          "path": "/home/yqwang/outputs/TIER-CD/v1_tier/Run3_B_sysu_seed42_strict/SYSU-CD-256/diagnostics_val_last.json",
+          "exists": true,
+          "status": "ok",
+          "errors": [],
+          "warnings": [],
+          "epoch": 199,
+          "main_f1": 0.812323925234304,
+          "sha256": "21aa50af3334d5c98b63823110aa88be324319f95e09d10ac6d0f7a3215073af",
+          "note": null,
+          "mechanism_gates": {
+            "ictpd": {
+              "applicable": false,
+              "pass": null,
+              "reasons": [
+                "mode off (not applicable)"
+              ],
+              "metrics": {},
+              "keys": {}
+            },
+            "ecsr": {
+              "applicable": false,
+              "pass": null,
+              "reasons": [
+                "mode off (not applicable)"
+              ],
+              "metrics": {},
+              "keys": {}
+            }
+          },
+          "subset": {
+            "mode": "fixed_subset",
+            "size": 256,
+            "seed": 42,
+            "fingerprint": "f31d57f2ab2f8198eb085695d27dab805409b8f197eb72cfb90b73a4a4baaabd"
+          },
+          "epoch_key": "199"
+        }
+      },
+      "diagnostics_last_note": null,
+      "run_verdict": "baseline",
+      "source": "plan"
+    },
+    {
+      "run": "Run3_I3_ARCH_sysu_seed42_strict",
+      "arm": "I3_ARCH",
+      "dataset": "SYSU",
+      "dataset_key": "SYSU",
+      "canonical": "SYSU-CD-256",
+      "seed": 42,
+      "status": "complete",
+      "errors": [],
+      "warnings": [
+        "summary.encoder_weights_sha256 missing"
+      ],
+      "out_dir": "/home/yqwang/outputs/TIER-CD/v1_tier/Run3_I3_ARCH_sysu_seed42_strict/SYSU-CD-256",
+      "config_path": "/home/yqwang/outputs/TIER-CD/v1_tier/Run3_I3_ARCH_sysu_seed42_strict/SYSU-CD-256/config.json",
+      "summary_path": "/home/yqwang/outputs/TIER-CD/v1_tier/Run3_I3_ARCH_sysu_seed42_strict/SYSU-CD-256/summary.json",
+      "train_log_path": "/home/yqwang/outputs/TIER-CD/v1_tier/Run3_I3_ARCH_sysu_seed42_strict/SYSU-CD-256/train_log.csv",
+      "config_sha256": "2a6a20bfbf9137281d62fc4050d03059a5961e4858038f42e353aab44aea2e17",
+      "summary_sha256": "fa95ab42f882479c064b02062cea7e620abee22baed518a1caca0712b7362c69",
+      "train_log_sha256": "5a4c9c09458143fafacf2cb7cc96ed31987e1410ce5008341dec6d8160bb7944",
+      "best_f1": 0.8170404900062975,
+      "best_val_f1": 0.8170404900062975,
+      "best_f1_pp": 81.70404900062975,
+      "best_epoch": 16,
+      "best_iou": 0.690675,
+      "best_val_iou": 0.690675,
+      "best_iou_pp": 69.06750000000001,
+      "best_recall": 0.821086,
+      "best_precision": 0.813035,
+      "best_oa": 0.92083,
+      "best_kappa": 0.766528,
+      "recall": 0.821086,
+      "precision": 0.813035,
+      "oa": 0.92083,
+      "kappa": 0.766528,
+      "tail20": 0.7967337500000001,
+      "tail20_pp": 79.67337500000001,
+      "drop": 0.020306740006297397,
+      "drop_pp": 2.0306740006297397,
+      "params_m": 2.902276,
+      "flops_g": 1.066586112,
+      "train_params_m": 2.902276,
+      "best_checkpoint": "/share_datasets/yqwang/checkpoints/TIER-CD/v1_tier/Run3_I3_ARCH_sysu_seed42_strict/SYSU-CD-256/SYSU-CD-256_best_F1=0.8170.pth",
+      "best_checkpoint_sha256": "ef5e367337d5c17aed904d49a6e66c813cd663d59586abdac94a2ff7530d0a7b",
+      "last_checkpoint": "/share_datasets/yqwang/checkpoints/TIER-CD/v1_tier/Run3_I3_ARCH_sysu_seed42_strict/SYSU-CD-256/last.pth",
+      "last_checkpoint_sha256": "1a5c0a965b24de3ffcebbaf2c8e876978544b1368c6f25565aa6d9f5afea4385",
+      "ckpt_dir": "/share_datasets/yqwang/checkpoints/TIER-CD/v1_tier/Run3_I3_ARCH_sysu_seed42_strict/SYSU-CD-256",
+      "split_fingerprints": {
+        "train": {
+          "sha256": "3fd039fa22f1d0022551176f3da577521813b8c3b5dfaa1034de2d145ee63c7a",
+          "lines": 12000
+        },
+        "val": {
+          "sha256": "7c7bea6af286cbad82ba2febc5945d09dbf9b6294266e047f7611ec65fbc9a4b",
+          "lines": 4000
+        },
+        "test": {
+          "sha256": "b24e5b0750cbf3d5dea007f4e09cc7742e65c617fbbe0f377285c265b3950df6",
+          "lines": 4000
+        }
+      },
+      "encoder_weights_sha256": "7f839c1151799973aaad3c7a3be090958254c3da7bc6312dbc6f736f43e42929",
+      "modes": {
+        "router": "v3",
+        "ictpd": "off",
+        "ecsr": "off",
+        "ictpd_weight": 0.0,
+        "ecsr_weight": 0.0
+      },
+      "paired_b_run": "Run3_B_sysu_seed42_strict",
+      "deltas_vs_b": {
+        "best_f1": 0.004363671701607674,
+        "best_f1_pp": 0.4363671701607674,
+        "iou": 0.006214000000000053,
+        "iou_pp": 0.6214000000000053,
+        "tail20": 0.0010363500000002412,
+        "tail20_pp": 0.10363500000002412,
+        "drop": 0.003327321701607433,
+        "drop_pp": 0.3327321701607433,
+        "drop_candidate_pp": 2.0306740006297397,
+        "drop_b_pp": 1.6979418304689964,
+        "unstable_drop": false
+      },
+      "pass_perf": false,
+      "perf_reasons": [
+        "best F1 delta +0.436367 pp < +0.5 pp"
+      ],
+      "mechanisms": {
+        "ictpd": {
+          "applicable": false,
+          "pass": null,
+          "reasons": [
+            "mode off (not applicable)"
+          ],
+          "last_required": true,
+          "best": {
+            "applicable": false,
+            "pass": null,
+            "reasons": [
+              "mode off (not applicable)"
+            ],
+            "metrics": {},
+            "keys": {}
+          },
+          "last": {
+            "applicable": false,
+            "pass": null,
+            "reasons": [
+              "mode off (not applicable)"
+            ],
+            "metrics": {},
+            "keys": {}
+          }
+        },
+        "ecsr": {
+          "applicable": false,
+          "pass": null,
+          "reasons": [
+            "mode off (not applicable)"
+          ],
+          "last_required": true,
+          "best": {
+            "applicable": false,
+            "pass": null,
+            "reasons": [
+              "mode off (not applicable)"
+            ],
+            "metrics": {},
+            "keys": {}
+          },
+          "last": {
+            "applicable": false,
+            "pass": null,
+            "reasons": [
+              "mode off (not applicable)"
+            ],
+            "metrics": {},
+            "keys": {}
+          }
+        }
+      },
+      "diagnostics": {
+        "best": {
+          "kind": "best",
+          "path": "/home/yqwang/outputs/TIER-CD/v1_tier/Run3_I3_ARCH_sysu_seed42_strict/SYSU-CD-256/diagnostics_val_best.json",
+          "exists": true,
+          "status": "ok",
+          "errors": [],
+          "warnings": [],
+          "epoch": 16,
+          "main_f1": 0.820170053207142,
+          "sha256": "068d464b84692cd5090140a7a9d3b8e5e4038397525d6a8da028df501934bf71",
+          "note": null,
+          "mechanism_gates": {
+            "ictpd": {
+              "applicable": false,
+              "pass": null,
+              "reasons": [
+                "mode off (not applicable)"
+              ],
+              "metrics": {},
+              "keys": {}
+            },
+            "ecsr": {
+              "applicable": false,
+              "pass": null,
+              "reasons": [
+                "mode off (not applicable)"
+              ],
+              "metrics": {},
+              "keys": {}
+            }
+          },
+          "subset": {
+            "mode": "fixed_subset",
+            "size": 256,
+            "seed": 42,
+            "fingerprint": "f31d57f2ab2f8198eb085695d27dab805409b8f197eb72cfb90b73a4a4baaabd"
+          },
+          "epoch_key": "16"
+        },
+        "last": {
+          "kind": "last",
+          "path": "/home/yqwang/outputs/TIER-CD/v1_tier/Run3_I3_ARCH_sysu_seed42_strict/SYSU-CD-256/diagnostics_val_last.json",
+          "exists": true,
+          "status": "ok",
+          "errors": [],
+          "warnings": [],
+          "epoch": 199,
+          "main_f1": 0.806931961060095,
+          "sha256": "520ca8ca393ec6066218d4a0f6db1bb685b5e9f8939c8c7b2092a4160dc79830",
+          "note": null,
+          "mechanism_gates": {
+            "ictpd": {
+              "applicable": false,
+              "pass": null,
+              "reasons": [
+                "mode off (not applicable)"
+              ],
+              "metrics": {},
+              "keys": {}
+            },
+            "ecsr": {
+              "applicable": false,
+              "pass": null,
+              "reasons": [
+                "mode off (not applicable)"
+              ],
+              "metrics": {},
+              "keys": {}
+            }
+          },
+          "subset": {
+            "mode": "fixed_subset",
+            "size": 256,
+            "seed": 42,
+            "fingerprint": "f31d57f2ab2f8198eb085695d27dab805409b8f197eb72cfb90b73a4a4baaabd"
+          },
+          "epoch_key": "199"
+        }
+      },
+      "diagnostics_last_note": null,
+      "run_verdict": "fail",
+      "run_verdict_reasons": [
+        "best F1 delta +0.436367 pp < +0.5 pp"
+      ],
+      "source": "plan"
+    },
+    {
+      "run": "Run3_E3_WEIGHT_sysu_seed42_strict",
+      "arm": "E3_WEIGHT",
+      "dataset": "SYSU",
+      "dataset_key": "SYSU",
+      "canonical": "SYSU-CD-256",
+      "seed": 42,
+      "status": "complete",
+      "errors": [],
+      "warnings": [
+        "summary.encoder_weights_sha256 missing"
+      ],
+      "out_dir": "/home/yqwang/outputs/TIER-CD/v1_tier/Run3_E3_WEIGHT_sysu_seed42_strict/SYSU-CD-256",
+      "config_path": "/home/yqwang/outputs/TIER-CD/v1_tier/Run3_E3_WEIGHT_sysu_seed42_strict/SYSU-CD-256/config.json",
+      "summary_path": "/home/yqwang/outputs/TIER-CD/v1_tier/Run3_E3_WEIGHT_sysu_seed42_strict/SYSU-CD-256/summary.json",
+      "train_log_path": "/home/yqwang/outputs/TIER-CD/v1_tier/Run3_E3_WEIGHT_sysu_seed42_strict/SYSU-CD-256/train_log.csv",
+      "config_sha256": "398ce87feb2fe317d77b7e77315cf3fe04cfe0e0f09a6c0306f8a16803197ee7",
+      "summary_sha256": "962b9f0043205fe65354bbf9cbe3fcaa8148b5679966f00cff598988e28c41a9",
+      "train_log_sha256": "22da14aca11d710dd92fd04664378bc6467c4978aa9621fdf968d527b3b0d8ac",
+      "best_f1": 0.8130507464486931,
+      "best_val_f1": 0.8130507464486931,
+      "best_f1_pp": 81.30507464486931,
+      "best_epoch": 17,
+      "best_iou": 0.684992,
+      "best_val_iou": 0.684992,
+      "best_iou_pp": 68.4992,
+      "best_recall": 0.808443,
+      "best_precision": 0.817711,
+      "best_oa": 0.919958,
+      "best_kappa": 0.762131,
+      "recall": 0.808443,
+      "precision": 0.817711,
+      "oa": 0.919958,
+      "kappa": 0.762131,
+      "tail20": 0.7927894999999999,
+      "tail20_pp": 79.27895,
+      "drop": 0.020261246448693204,
+      "drop_pp": 2.0261246448693204,
+      "params_m": 2.894018,
+      "flops_g": 1.062109184,
+      "train_params_m": 2.894018,
+      "best_checkpoint": "/share_datasets/yqwang/checkpoints/TIER-CD/v1_tier/Run3_E3_WEIGHT_sysu_seed42_strict/SYSU-CD-256/SYSU-CD-256_best_F1=0.8131.pth",
+      "best_checkpoint_sha256": "8020fa574d6bf3be42f9392d1a41547b70bf0809a0f8c3af0346d4c8f4182db2",
+      "last_checkpoint": "/share_datasets/yqwang/checkpoints/TIER-CD/v1_tier/Run3_E3_WEIGHT_sysu_seed42_strict/SYSU-CD-256/last.pth",
+      "last_checkpoint_sha256": "d1b8acd329955202e464305386b42be7e2881b93609d881769752ea59697d141",
+      "ckpt_dir": "/share_datasets/yqwang/checkpoints/TIER-CD/v1_tier/Run3_E3_WEIGHT_sysu_seed42_strict/SYSU-CD-256",
+      "split_fingerprints": {
+        "train": {
+          "sha256": "3fd039fa22f1d0022551176f3da577521813b8c3b5dfaa1034de2d145ee63c7a",
+          "lines": 12000
+        },
+        "val": {
+          "sha256": "7c7bea6af286cbad82ba2febc5945d09dbf9b6294266e047f7611ec65fbc9a4b",
+          "lines": 4000
+        },
+        "test": {
+          "sha256": "b24e5b0750cbf3d5dea007f4e09cc7742e65c617fbbe0f377285c265b3950df6",
+          "lines": 4000
+        }
+      },
+      "encoder_weights_sha256": "7f839c1151799973aaad3c7a3be090958254c3da7bc6312dbc6f736f43e42929",
+      "modes": {
+        "router": "off",
+        "ictpd": "off",
+        "ecsr": "v3_weight",
+        "ictpd_weight": 0.0,
+        "ecsr_weight": 0.1
+      },
+      "paired_b_run": "Run3_B_sysu_seed42_strict",
+      "deltas_vs_b": {
+        "best_f1": 0.0003739281440032771,
+        "best_f1_pp": 0.03739281440032771,
+        "iou": 0.0005310000000000592,
+        "iou_pp": 0.05310000000000592,
+        "tail20": -0.0029078999999999633,
+        "tail20_pp": -0.29078999999999633,
+        "drop": 0.0032818281440032404,
+        "drop_pp": 0.32818281440032404,
+        "drop_candidate_pp": 2.0261246448693204,
+        "drop_b_pp": 1.6979418304689964,
+        "unstable_drop": false
+      },
+      "pass_perf": false,
+      "perf_reasons": [
+        "best F1 delta +0.037393 pp < +0.5 pp"
+      ],
+      "mechanisms": {
+        "ictpd": {
+          "applicable": false,
+          "pass": null,
+          "reasons": [
+            "mode off (not applicable)"
+          ],
+          "last_required": true,
+          "best": {
+            "applicable": false,
+            "pass": null,
+            "reasons": [
+              "mode off (not applicable)"
+            ],
+            "metrics": {},
+            "keys": {}
+          },
+          "last": {
+            "applicable": false,
+            "pass": null,
+            "reasons": [
+              "mode off (not applicable)"
+            ],
+            "metrics": {},
+            "keys": {}
+          }
+        },
+        "ecsr": {
+          "applicable": true,
+          "pass": false,
+          "reasons": [
+            "best: ecsr raw accepted precision 0.0 < 0.90",
+            "best: ecsr net_gain=0.0 is not > 0",
+            "best: ecsr structural_coverage=0.0 < 0.05",
+            "best: raw accepted precision 0.0 < 0.90",
+            "best: net_gain 0 is not > 0",
+            "best: structural coverage 0.0 < 0.05",
+            "last: ecsr raw accepted precision 0.0 < 0.90",
+            "last: ecsr net_gain=0.0 is not > 0",
+            "last: ecsr structural_coverage=0.0 < 0.05",
+            "last: raw accepted precision 0.0 < 0.90",
+            "last: net_gain 0 is not > 0",
+            "last: structural coverage 0.0 < 0.05"
+          ],
+          "last_required": true,
+          "metrics": {
+            "best": {
+              "raw_precision": 0.0,
+              "net_gain": 0.0,
+              "fg_damage_rate": 0.0,
+              "bg_damage_rate": 0.0,
+              "structural_coverage": 0.0,
+              "checks": {
+                "raw_precision": false,
+                "net_gain": false,
+                "fg_damage": true,
+                "bg_damage": true,
+                "structural_coverage": false
+              }
+            },
+            "last": {
+              "raw_precision": 0.0,
+              "net_gain": 0.0,
+              "fg_damage_rate": 0.0,
+              "bg_damage_rate": 0.0,
+              "structural_coverage": 0.0,
+              "checks": {
+                "raw_precision": false,
+                "net_gain": false,
+                "fg_damage": true,
+                "bg_damage": true,
+                "structural_coverage": false
+              }
+            }
+          },
+          "best": {
+            "applicable": true,
+            "pass": false,
+            "reasons": [
+              "ecsr raw accepted precision 0.0 < 0.90",
+              "ecsr net_gain=0.0 is not > 0",
+              "ecsr structural_coverage=0.0 < 0.05",
+              "raw accepted precision 0.0 < 0.90",
+              "net_gain 0 is not > 0",
+              "structural coverage 0.0 < 0.05"
+            ],
+            "metrics": {
+              "raw_precision": 0.0,
+              "net_gain": 0.0,
+              "fg_damage_rate": 0.0,
+              "bg_damage_rate": 0.0,
+              "structural_coverage": 0.0,
+              "checks": {
+                "raw_precision": false,
+                "net_gain": false,
+                "fg_damage": true,
+                "bg_damage": true,
+                "structural_coverage": false
+              }
+            },
+            "keys": {
+              "source": "epochs[17].ecsr.mechanism_gate"
+            }
+          },
+          "last": {
+            "applicable": true,
+            "pass": false,
+            "reasons": [
+              "ecsr raw accepted precision 0.0 < 0.90",
+              "ecsr net_gain=0.0 is not > 0",
+              "ecsr structural_coverage=0.0 < 0.05",
+              "raw accepted precision 0.0 < 0.90",
+              "net_gain 0 is not > 0",
+              "structural coverage 0.0 < 0.05"
+            ],
+            "metrics": {
+              "raw_precision": 0.0,
+              "net_gain": 0.0,
+              "fg_damage_rate": 0.0,
+              "bg_damage_rate": 0.0,
+              "structural_coverage": 0.0,
+              "checks": {
+                "raw_precision": false,
+                "net_gain": false,
+                "fg_damage": true,
+                "bg_damage": true,
+                "structural_coverage": false
+              }
+            },
+            "keys": {
+              "source": "epochs[199].ecsr.mechanism_gate"
+            }
+          }
+        }
+      },
+      "diagnostics": {
+        "best": {
+          "kind": "best",
+          "path": "/home/yqwang/outputs/TIER-CD/v1_tier/Run3_E3_WEIGHT_sysu_seed42_strict/SYSU-CD-256/diagnostics_val_best.json",
+          "exists": true,
+          "status": "ok",
+          "errors": [],
+          "warnings": [],
+          "epoch": 17,
+          "main_f1": 0.8121122262706476,
+          "sha256": "8e5a5e2d25fb911e02215a7928c84b773bcf08721b628dcbc3ae464762254132",
+          "note": null,
+          "mechanism_gates": {
+            "ictpd": {
+              "applicable": false,
+              "pass": null,
+              "reasons": [
+                "mode off (not applicable)"
+              ],
+              "metrics": {},
+              "keys": {}
+            },
+            "ecsr": {
+              "applicable": true,
+              "pass": false,
+              "reasons": [
+                "ecsr raw accepted precision 0.0 < 0.90",
+                "ecsr net_gain=0.0 is not > 0",
+                "ecsr structural_coverage=0.0 < 0.05",
+                "raw accepted precision 0.0 < 0.90",
+                "net_gain 0 is not > 0",
+                "structural coverage 0.0 < 0.05"
+              ],
+              "metrics": {
+                "raw_precision": 0.0,
+                "net_gain": 0.0,
+                "fg_damage_rate": 0.0,
+                "bg_damage_rate": 0.0,
+                "structural_coverage": 0.0,
+                "checks": {
+                  "raw_precision": false,
+                  "net_gain": false,
+                  "fg_damage": true,
+                  "bg_damage": true,
+                  "structural_coverage": false
+                }
+              },
+              "keys": {
+                "source": "epochs[17].ecsr.mechanism_gate"
+              }
+            }
+          },
+          "subset": {
+            "mode": "fixed_subset",
+            "size": 256,
+            "seed": 42,
+            "fingerprint": "f31d57f2ab2f8198eb085695d27dab805409b8f197eb72cfb90b73a4a4baaabd"
+          },
+          "epoch_key": "17"
+        },
+        "last": {
+          "kind": "last",
+          "path": "/home/yqwang/outputs/TIER-CD/v1_tier/Run3_E3_WEIGHT_sysu_seed42_strict/SYSU-CD-256/diagnostics_val_last.json",
+          "exists": true,
+          "status": "ok",
+          "errors": [],
+          "warnings": [],
+          "epoch": 199,
+          "main_f1": 0.8120677637612346,
+          "sha256": "57872d1a1e3437b17a37bbef457a6ae51238c84101640d3eb394720be6a09b16",
+          "note": null,
+          "mechanism_gates": {
+            "ictpd": {
+              "applicable": false,
+              "pass": null,
+              "reasons": [
+                "mode off (not applicable)"
+              ],
+              "metrics": {},
+              "keys": {}
+            },
+            "ecsr": {
+              "applicable": true,
+              "pass": false,
+              "reasons": [
+                "ecsr raw accepted precision 0.0 < 0.90",
+                "ecsr net_gain=0.0 is not > 0",
+                "ecsr structural_coverage=0.0 < 0.05",
+                "raw accepted precision 0.0 < 0.90",
+                "net_gain 0 is not > 0",
+                "structural coverage 0.0 < 0.05"
+              ],
+              "metrics": {
+                "raw_precision": 0.0,
+                "net_gain": 0.0,
+                "fg_damage_rate": 0.0,
+                "bg_damage_rate": 0.0,
+                "structural_coverage": 0.0,
+                "checks": {
+                  "raw_precision": false,
+                  "net_gain": false,
+                  "fg_damage": true,
+                  "bg_damage": true,
+                  "structural_coverage": false
+                }
+              },
+              "keys": {
+                "source": "epochs[199].ecsr.mechanism_gate"
+              }
+            }
+          },
+          "subset": {
+            "mode": "fixed_subset",
+            "size": 256,
+            "seed": 42,
+            "fingerprint": "f31d57f2ab2f8198eb085695d27dab805409b8f197eb72cfb90b73a4a4baaabd"
+          },
+          "epoch_key": "199"
+        }
+      },
+      "diagnostics_last_note": null,
+      "run_verdict": "fail",
+      "run_verdict_reasons": [
+        "best F1 delta +0.037393 pp < +0.5 pp",
+        "ecsr: best: ecsr raw accepted precision 0.0 < 0.90",
+        "ecsr: best: ecsr net_gain=0.0 is not > 0",
+        "ecsr: best: ecsr structural_coverage=0.0 < 0.05",
+        "ecsr: best: raw accepted precision 0.0 < 0.90",
+        "ecsr: best: net_gain 0 is not > 0",
+        "ecsr: best: structural coverage 0.0 < 0.05",
+        "ecsr: last: ecsr raw accepted precision 0.0 < 0.90",
+        "ecsr: last: ecsr net_gain=0.0 is not > 0",
+        "ecsr: last: ecsr structural_coverage=0.0 < 0.05",
+        "ecsr: last: raw accepted precision 0.0 < 0.90",
+        "ecsr: last: net_gain 0 is not > 0",
+        "ecsr: last: structural coverage 0.0 < 0.05"
+      ],
+      "source": "plan"
+    },
+    {
+      "run": "Run3_I3_sysu_seed42_strict",
+      "arm": "I3",
+      "dataset": "SYSU",
+      "dataset_key": "SYSU",
+      "canonical": "SYSU-CD-256",
+      "seed": 42,
+      "status": "complete",
+      "errors": [],
+      "warnings": [
+        "summary.encoder_weights_sha256 missing"
+      ],
+      "out_dir": "/home/yqwang/outputs/TIER-CD/v1_tier/Run3_I3_sysu_seed42_strict/SYSU-CD-256",
+      "config_path": "/home/yqwang/outputs/TIER-CD/v1_tier/Run3_I3_sysu_seed42_strict/SYSU-CD-256/config.json",
+      "summary_path": "/home/yqwang/outputs/TIER-CD/v1_tier/Run3_I3_sysu_seed42_strict/SYSU-CD-256/summary.json",
+      "train_log_path": "/home/yqwang/outputs/TIER-CD/v1_tier/Run3_I3_sysu_seed42_strict/SYSU-CD-256/train_log.csv",
+      "config_sha256": "96038020365966a1cfdbfd28f0cc1659a07f3ba609b24eb305ea23633a5b7bb3",
+      "summary_sha256": "fdfb214534c415dc0fe474bc84d562d6aff2099f45e9fbae8b6e399304627cc7",
+      "train_log_sha256": "96552ab6f30e58eefa52ef8c299a72b642a713b8962f95d0c775cd30477910f4",
+      "best_f1": 0.8147912471330757,
+      "best_val_f1": 0.8147912471330757,
+      "best_f1_pp": 81.47912471330757,
+      "best_epoch": 12,
+      "best_iou": 0.687466,
+      "best_val_iou": 0.687466,
+      "best_iou_pp": 68.7466,
+      "best_recall": 0.809643,
+      "best_precision": 0.820005,
+      "best_oa": 0.920756,
+      "best_kappa": 0.764388,
+      "recall": 0.809643,
+      "precision": 0.820005,
+      "oa": 0.920756,
+      "kappa": 0.764388,
+      "tail20": 0.7944916499999998,
+      "tail20_pp": 79.44916499999998,
+      "drop": 0.02029959713307594,
+      "drop_pp": 2.029959713307594,
+      "params_m": 2.902276,
+      "flops_g": 1.066586112,
+      "train_params_m": 5.132644,
+      "best_checkpoint": "/share_datasets/yqwang/checkpoints/TIER-CD/v1_tier/Run3_I3_sysu_seed42_strict/SYSU-CD-256/SYSU-CD-256_best_F1=0.8148.pth",
+      "best_checkpoint_sha256": "e3350d0d729003da810f031b6ca224d011976a1583eaa58775f806531d7a7533",
+      "last_checkpoint": "/share_datasets/yqwang/checkpoints/TIER-CD/v1_tier/Run3_I3_sysu_seed42_strict/SYSU-CD-256/last.pth",
+      "last_checkpoint_sha256": "853bef78704285b7718386fae9af483d01c433444ecd07d2265dee2906e877fe",
+      "ckpt_dir": "/share_datasets/yqwang/checkpoints/TIER-CD/v1_tier/Run3_I3_sysu_seed42_strict/SYSU-CD-256",
+      "split_fingerprints": {
+        "train": {
+          "sha256": "3fd039fa22f1d0022551176f3da577521813b8c3b5dfaa1034de2d145ee63c7a",
+          "lines": 12000
+        },
+        "val": {
+          "sha256": "7c7bea6af286cbad82ba2febc5945d09dbf9b6294266e047f7611ec65fbc9a4b",
+          "lines": 4000
+        },
+        "test": {
+          "sha256": "b24e5b0750cbf3d5dea007f4e09cc7742e65c617fbbe0f377285c265b3950df6",
+          "lines": 4000
+        }
+      },
+      "encoder_weights_sha256": "7f839c1151799973aaad3c7a3be090958254c3da7bc6312dbc6f736f43e42929",
+      "modes": {
+        "router": "v3",
+        "ictpd": "v3_full",
+        "ecsr": "off",
+        "ictpd_weight": 0.1,
+        "ecsr_weight": 0.0
+      },
+      "paired_b_run": "Run3_B_sysu_seed42_strict",
+      "deltas_vs_b": {
+        "best_f1": 0.0021144288283858614,
+        "best_f1_pp": 0.21144288283858614,
+        "iou": 0.0030050000000000354,
+        "iou_pp": 0.30050000000000354,
+        "tail20": -0.0012057500000001165,
+        "tail20_pp": -0.12057500000001165,
+        "drop": 0.003320178828385978,
+        "drop_pp": 0.3320178828385978,
+        "drop_candidate_pp": 2.029959713307594,
+        "drop_b_pp": 1.6979418304689964,
+        "unstable_drop": false
+      },
+      "pass_perf": false,
+      "perf_reasons": [
+        "best F1 delta +0.211443 pp < +0.5 pp"
+      ],
+      "mechanisms": {
+        "ictpd": {
+          "applicable": true,
+          "pass": true,
+          "reasons": [],
+          "last_required": true,
+          "metrics": {
+            "best": {
+              "raw_excess_auroc": 0.7548761164604738,
+              "effective_weight_coverage": 0.6877295758521086,
+              "effective_change_weight_fraction": 0.6525067469157586
+            },
+            "last": {
+              "raw_excess_auroc": 0.7662890010064008,
+              "effective_weight_coverage": 0.6696559873936166,
+              "effective_change_weight_fraction": 0.6382284596951732
+            }
+          },
+          "best": {
+            "applicable": true,
+            "pass": true,
+            "reasons": [],
+            "metrics": {
+              "raw_excess_auroc": 0.7548761164604738,
+              "effective_weight_coverage": 0.6877295758521086,
+              "effective_change_weight_fraction": 0.6525067469157586
+            },
+            "keys": {
+              "source": "epochs[12].ictpd.mechanism_gate"
+            }
+          },
+          "last": {
+            "applicable": true,
+            "pass": true,
+            "reasons": [],
+            "metrics": {
+              "raw_excess_auroc": 0.7662890010064008,
+              "effective_weight_coverage": 0.6696559873936166,
+              "effective_change_weight_fraction": 0.6382284596951732
+            },
+            "keys": {
+              "source": "epochs[199].ictpd.mechanism_gate"
+            }
+          }
+        },
+        "ecsr": {
+          "applicable": false,
+          "pass": null,
+          "reasons": [
+            "mode off (not applicable)"
+          ],
+          "last_required": true,
+          "best": {
+            "applicable": false,
+            "pass": null,
+            "reasons": [
+              "mode off (not applicable)"
+            ],
+            "metrics": {},
+            "keys": {}
+          },
+          "last": {
+            "applicable": false,
+            "pass": null,
+            "reasons": [
+              "mode off (not applicable)"
+            ],
+            "metrics": {},
+            "keys": {}
+          }
+        }
+      },
+      "diagnostics": {
+        "best": {
+          "kind": "best",
+          "path": "/home/yqwang/outputs/TIER-CD/v1_tier/Run3_I3_sysu_seed42_strict/SYSU-CD-256/diagnostics_val_best.json",
+          "exists": true,
+          "status": "ok",
+          "errors": [],
+          "warnings": [],
+          "epoch": 12,
+          "main_f1": 0.8127650683689305,
+          "sha256": "3769ad7e7e99983f4640dc24107cbf5cde0ca3be5f86a37192f14e2cc2ec1597",
+          "note": null,
+          "mechanism_gates": {
+            "ictpd": {
+              "applicable": true,
+              "pass": true,
+              "reasons": [],
+              "metrics": {
+                "raw_excess_auroc": 0.7548761164604738,
+                "effective_weight_coverage": 0.6877295758521086,
+                "effective_change_weight_fraction": 0.6525067469157586
+              },
+              "keys": {
+                "source": "epochs[12].ictpd.mechanism_gate"
+              }
+            },
+            "ecsr": {
+              "applicable": false,
+              "pass": null,
+              "reasons": [
+                "mode off (not applicable)"
+              ],
+              "metrics": {},
+              "keys": {}
+            }
+          },
+          "subset": {
+            "mode": "fixed_subset",
+            "size": 256,
+            "seed": 42,
+            "fingerprint": "f31d57f2ab2f8198eb085695d27dab805409b8f197eb72cfb90b73a4a4baaabd"
+          },
+          "epoch_key": "12"
+        },
+        "last": {
+          "kind": "last",
+          "path": "/home/yqwang/outputs/TIER-CD/v1_tier/Run3_I3_sysu_seed42_strict/SYSU-CD-256/diagnostics_val_last.json",
+          "exists": true,
+          "status": "ok",
+          "errors": [],
+          "warnings": [],
+          "epoch": 199,
+          "main_f1": 0.808692178890618,
+          "sha256": "0b8cca8e42cbff0a8644bf7216242ad49c479be4bc1734f120b2e7f498ac7369",
+          "note": null,
+          "mechanism_gates": {
+            "ictpd": {
+              "applicable": true,
+              "pass": true,
+              "reasons": [],
+              "metrics": {
+                "raw_excess_auroc": 0.7662890010064008,
+                "effective_weight_coverage": 0.6696559873936166,
+                "effective_change_weight_fraction": 0.6382284596951732
+              },
+              "keys": {
+                "source": "epochs[199].ictpd.mechanism_gate"
+              }
+            },
+            "ecsr": {
+              "applicable": false,
+              "pass": null,
+              "reasons": [
+                "mode off (not applicable)"
+              ],
+              "metrics": {},
+              "keys": {}
+            }
+          },
+          "subset": {
+            "mode": "fixed_subset",
+            "size": 256,
+            "seed": 42,
+            "fingerprint": "f31d57f2ab2f8198eb085695d27dab805409b8f197eb72cfb90b73a4a4baaabd"
+          },
+          "epoch_key": "199"
+        }
+      },
+      "diagnostics_last_note": null,
+      "run_verdict": "fail",
+      "run_verdict_reasons": [
+        "best F1 delta +0.211443 pp < +0.5 pp"
+      ],
+      "source": "plan"
+    },
+    {
+      "run": "Run3_E3_sysu_seed42_strict",
+      "arm": "E3",
+      "dataset": "SYSU",
+      "dataset_key": "SYSU",
+      "canonical": "SYSU-CD-256",
+      "seed": 42,
+      "status": "complete",
+      "errors": [],
+      "warnings": [
+        "summary.encoder_weights_sha256 missing"
+      ],
+      "out_dir": "/home/yqwang/outputs/TIER-CD/v1_tier/Run3_E3_sysu_seed42_strict/SYSU-CD-256",
+      "config_path": "/home/yqwang/outputs/TIER-CD/v1_tier/Run3_E3_sysu_seed42_strict/SYSU-CD-256/config.json",
+      "summary_path": "/home/yqwang/outputs/TIER-CD/v1_tier/Run3_E3_sysu_seed42_strict/SYSU-CD-256/summary.json",
+      "train_log_path": "/home/yqwang/outputs/TIER-CD/v1_tier/Run3_E3_sysu_seed42_strict/SYSU-CD-256/train_log.csv",
+      "config_sha256": "f83736bb192899f923af69c5c5c2ce1ba18d74b9f6bd7b54f357da5b8346597a",
+      "summary_sha256": "fbc48dd8ccc7dd3a7dac25c437e05133ebb688f424801892839f6989eb2ee47c",
+      "train_log_sha256": "a5bb94775467334245c8414f485d839e88a71ced2158f7c31638ad57e3870b64",
+      "best_f1": 0.8140375529372286,
+      "best_val_f1": 0.8140375529372286,
+      "best_f1_pp": 81.40375529372285,
+      "best_epoch": 7,
+      "best_iou": 0.686394,
+      "best_val_iou": 0.686394,
+      "best_iou_pp": 68.6394,
+      "best_recall": 0.799431,
+      "best_precision": 0.829187,
+      "best_oa": 0.921364,
+      "best_kappa": 0.764199,
+      "recall": 0.799431,
+      "precision": 0.829187,
+      "oa": 0.921364,
+      "kappa": 0.764199,
+      "tail20": 0.8006994500000001,
+      "tail20_pp": 80.069945,
+      "drop": 0.01333810293722848,
+      "drop_pp": 1.333810293722848,
+      "params_m": 2.894018,
+      "flops_g": 1.062109184,
+      "train_params_m": 2.899805,
+      "best_checkpoint": "/share_datasets/yqwang/checkpoints/TIER-CD/v1_tier/Run3_E3_sysu_seed42_strict/SYSU-CD-256/SYSU-CD-256_best_F1=0.8140.pth",
+      "best_checkpoint_sha256": "57891b4bf6849d2a66ad65b6e8461542377e9ae5b78f9ab85329756890604238",
+      "last_checkpoint": "/share_datasets/yqwang/checkpoints/TIER-CD/v1_tier/Run3_E3_sysu_seed42_strict/SYSU-CD-256/last.pth",
+      "last_checkpoint_sha256": "cb41b3c486cf5ac3f272403d4dbaf13018660b70a2ea3ee4165e2c19d4f95990",
+      "ckpt_dir": "/share_datasets/yqwang/checkpoints/TIER-CD/v1_tier/Run3_E3_sysu_seed42_strict/SYSU-CD-256",
+      "split_fingerprints": {
+        "train": {
+          "sha256": "3fd039fa22f1d0022551176f3da577521813b8c3b5dfaa1034de2d145ee63c7a",
+          "lines": 12000
+        },
+        "val": {
+          "sha256": "7c7bea6af286cbad82ba2febc5945d09dbf9b6294266e047f7611ec65fbc9a4b",
+          "lines": 4000
+        },
+        "test": {
+          "sha256": "b24e5b0750cbf3d5dea007f4e09cc7742e65c617fbbe0f377285c265b3950df6",
+          "lines": 4000
+        }
+      },
+      "encoder_weights_sha256": "7f839c1151799973aaad3c7a3be090958254c3da7bc6312dbc6f736f43e42929",
+      "modes": {
+        "router": "off",
+        "ictpd": "off",
+        "ecsr": "v3_full",
+        "ictpd_weight": 0.0,
+        "ecsr_weight": 0.1
+      },
+      "paired_b_run": "Run3_B_sysu_seed42_strict",
+      "deltas_vs_b": {
+        "best_f1": 0.0013607346325387182,
+        "best_f1_pp": 0.13607346325387182,
+        "iou": 0.0019329999999999625,
+        "iou_pp": 0.19329999999999625,
+        "tail20": 0.005002050000000202,
+        "tail20_pp": 0.5002050000000202,
+        "drop": -0.003641315367461484,
+        "drop_pp": -0.3641315367461484,
+        "drop_candidate_pp": 1.333810293722848,
+        "drop_b_pp": 1.6979418304689964,
+        "unstable_drop": false
+      },
+      "pass_perf": false,
+      "perf_reasons": [
+        "best F1 delta +0.136073 pp < +0.5 pp"
+      ],
+      "mechanisms": {
+        "ictpd": {
+          "applicable": false,
+          "pass": null,
+          "reasons": [
+            "mode off (not applicable)"
+          ],
+          "last_required": true,
+          "best": {
+            "applicable": false,
+            "pass": null,
+            "reasons": [
+              "mode off (not applicable)"
+            ],
+            "metrics": {},
+            "keys": {}
+          },
+          "last": {
+            "applicable": false,
+            "pass": null,
+            "reasons": [
+              "mode off (not applicable)"
+            ],
+            "metrics": {},
+            "keys": {}
+          }
+        },
+        "ecsr": {
+          "applicable": true,
+          "pass": false,
+          "reasons": [
+            "best: ecsr raw accepted precision 0.3476538654275432 < 0.90",
+            "best: ecsr net_gain=-133766.0 is not > 0",
+            "best: ecsr fg_damage_rate=0.01276845883448737 > 0.005",
+            "best: ecsr bg_damage_rate=0.01977179238396627 > 0.005",
+            "best: raw accepted precision 0.3476538654275432 < 0.90",
+            "best: net_gain -133766 is not > 0",
+            "best: FG damage rate 0.01276845883448737 > 0.005",
+            "best: BG damage rate 0.01977179238396627 > 0.005",
+            "last: ecsr raw accepted precision 0.4108886827623728 < 0.90",
+            "last: ecsr net_gain=-79930.0 is not > 0",
+            "last: ecsr fg_damage_rate=0.03125972377614526 > 0.005",
+            "last: ecsr bg_damage_rate=0.013899562697380146 > 0.005",
+            "last: raw accepted precision 0.4108886827623728 < 0.90",
+            "last: net_gain -79930 is not > 0",
+            "last: FG damage rate 0.03125972377614526 > 0.005",
+            "last: BG damage rate 0.013899562697380146 > 0.005"
+          ],
+          "last_required": true,
+          "metrics": {
+            "best": {
+              "raw_precision": 0.3476538654275432,
+              "net_gain": -133766.0,
+              "fg_damage_rate": 0.01276845883448737,
+              "bg_damage_rate": 0.01977179238396627,
+              "structural_coverage": 0.45710271983893563,
+              "checks": {
+                "raw_precision": false,
+                "net_gain": false,
+                "fg_damage": false,
+                "bg_damage": false,
+                "structural_coverage": true
+              }
+            },
+            "last": {
+              "raw_precision": 0.4108886827623728,
+              "net_gain": -79930.0,
+              "fg_damage_rate": 0.03125972377614526,
+              "bg_damage_rate": 0.013899562697380146,
+              "structural_coverage": 0.519724682468099,
+              "checks": {
+                "raw_precision": false,
+                "net_gain": false,
+                "fg_damage": false,
+                "bg_damage": false,
+                "structural_coverage": true
+              }
+            }
+          },
+          "best": {
+            "applicable": true,
+            "pass": false,
+            "reasons": [
+              "ecsr raw accepted precision 0.3476538654275432 < 0.90",
+              "ecsr net_gain=-133766.0 is not > 0",
+              "ecsr fg_damage_rate=0.01276845883448737 > 0.005",
+              "ecsr bg_damage_rate=0.01977179238396627 > 0.005",
+              "raw accepted precision 0.3476538654275432 < 0.90",
+              "net_gain -133766 is not > 0",
+              "FG damage rate 0.01276845883448737 > 0.005",
+              "BG damage rate 0.01977179238396627 > 0.005"
+            ],
+            "metrics": {
+              "raw_precision": 0.3476538654275432,
+              "net_gain": -133766.0,
+              "fg_damage_rate": 0.01276845883448737,
+              "bg_damage_rate": 0.01977179238396627,
+              "structural_coverage": 0.45710271983893563,
+              "checks": {
+                "raw_precision": false,
+                "net_gain": false,
+                "fg_damage": false,
+                "bg_damage": false,
+                "structural_coverage": true
+              }
+            },
+            "keys": {
+              "source": "epochs[7].ecsr.mechanism_gate"
+            }
+          },
+          "last": {
+            "applicable": true,
+            "pass": false,
+            "reasons": [
+              "ecsr raw accepted precision 0.4108886827623728 < 0.90",
+              "ecsr net_gain=-79930.0 is not > 0",
+              "ecsr fg_damage_rate=0.03125972377614526 > 0.005",
+              "ecsr bg_damage_rate=0.013899562697380146 > 0.005",
+              "raw accepted precision 0.4108886827623728 < 0.90",
+              "net_gain -79930 is not > 0",
+              "FG damage rate 0.03125972377614526 > 0.005",
+              "BG damage rate 0.013899562697380146 > 0.005"
+            ],
+            "metrics": {
+              "raw_precision": 0.4108886827623728,
+              "net_gain": -79930.0,
+              "fg_damage_rate": 0.03125972377614526,
+              "bg_damage_rate": 0.013899562697380146,
+              "structural_coverage": 0.519724682468099,
+              "checks": {
+                "raw_precision": false,
+                "net_gain": false,
+                "fg_damage": false,
+                "bg_damage": false,
+                "structural_coverage": true
+              }
+            },
+            "keys": {
+              "source": "epochs[199].ecsr.mechanism_gate"
+            }
+          }
+        }
+      },
+      "diagnostics": {
+        "best": {
+          "kind": "best",
+          "path": "/home/yqwang/outputs/TIER-CD/v1_tier/Run3_E3_sysu_seed42_strict/SYSU-CD-256/diagnostics_val_best.json",
+          "exists": true,
+          "status": "ok",
+          "errors": [],
+          "warnings": [],
+          "epoch": 7,
+          "main_f1": 0.8271371386190485,
+          "sha256": "6ff55f184f3db2aa2f1e103e55427c3194462fade3be22e9c7cbc94f7c185b2e",
+          "note": null,
+          "mechanism_gates": {
+            "ictpd": {
+              "applicable": false,
+              "pass": null,
+              "reasons": [
+                "mode off (not applicable)"
+              ],
+              "metrics": {},
+              "keys": {}
+            },
+            "ecsr": {
+              "applicable": true,
+              "pass": false,
+              "reasons": [
+                "ecsr raw accepted precision 0.3476538654275432 < 0.90",
+                "ecsr net_gain=-133766.0 is not > 0",
+                "ecsr fg_damage_rate=0.01276845883448737 > 0.005",
+                "ecsr bg_damage_rate=0.01977179238396627 > 0.005",
+                "raw accepted precision 0.3476538654275432 < 0.90",
+                "net_gain -133766 is not > 0",
+                "FG damage rate 0.01276845883448737 > 0.005",
+                "BG damage rate 0.01977179238396627 > 0.005"
+              ],
+              "metrics": {
+                "raw_precision": 0.3476538654275432,
+                "net_gain": -133766.0,
+                "fg_damage_rate": 0.01276845883448737,
+                "bg_damage_rate": 0.01977179238396627,
+                "structural_coverage": 0.45710271983893563,
+                "checks": {
+                  "raw_precision": false,
+                  "net_gain": false,
+                  "fg_damage": false,
+                  "bg_damage": false,
+                  "structural_coverage": true
+                }
+              },
+              "keys": {
+                "source": "epochs[7].ecsr.mechanism_gate"
+              }
+            }
+          },
+          "subset": {
+            "mode": "fixed_subset",
+            "size": 256,
+            "seed": 42,
+            "fingerprint": "f31d57f2ab2f8198eb085695d27dab805409b8f197eb72cfb90b73a4a4baaabd"
+          },
+          "epoch_key": "7"
+        },
+        "last": {
+          "kind": "last",
+          "path": "/home/yqwang/outputs/TIER-CD/v1_tier/Run3_E3_sysu_seed42_strict/SYSU-CD-256/diagnostics_val_last.json",
+          "exists": true,
+          "status": "ok",
+          "errors": [],
+          "warnings": [],
+          "epoch": 199,
+          "main_f1": 0.8150774732684266,
+          "sha256": "bde5d7b29cbc01193e247c7e9b5468126c277f9cc006c6025f8ad4828adeb3db",
+          "note": null,
+          "mechanism_gates": {
+            "ictpd": {
+              "applicable": false,
+              "pass": null,
+              "reasons": [
+                "mode off (not applicable)"
+              ],
+              "metrics": {},
+              "keys": {}
+            },
+            "ecsr": {
+              "applicable": true,
+              "pass": false,
+              "reasons": [
+                "ecsr raw accepted precision 0.4108886827623728 < 0.90",
+                "ecsr net_gain=-79930.0 is not > 0",
+                "ecsr fg_damage_rate=0.03125972377614526 > 0.005",
+                "ecsr bg_damage_rate=0.013899562697380146 > 0.005",
+                "raw accepted precision 0.4108886827623728 < 0.90",
+                "net_gain -79930 is not > 0",
+                "FG damage rate 0.03125972377614526 > 0.005",
+                "BG damage rate 0.013899562697380146 > 0.005"
+              ],
+              "metrics": {
+                "raw_precision": 0.4108886827623728,
+                "net_gain": -79930.0,
+                "fg_damage_rate": 0.03125972377614526,
+                "bg_damage_rate": 0.013899562697380146,
+                "structural_coverage": 0.519724682468099,
+                "checks": {
+                  "raw_precision": false,
+                  "net_gain": false,
+                  "fg_damage": false,
+                  "bg_damage": false,
+                  "structural_coverage": true
+                }
+              },
+              "keys": {
+                "source": "epochs[199].ecsr.mechanism_gate"
+              }
+            }
+          },
+          "subset": {
+            "mode": "fixed_subset",
+            "size": 256,
+            "seed": 42,
+            "fingerprint": "f31d57f2ab2f8198eb085695d27dab805409b8f197eb72cfb90b73a4a4baaabd"
+          },
+          "epoch_key": "199"
+        }
+      },
+      "diagnostics_last_note": null,
+      "run_verdict": "fail",
+      "run_verdict_reasons": [
+        "best F1 delta +0.136073 pp < +0.5 pp",
+        "ecsr: best: ecsr raw accepted precision 0.3476538654275432 < 0.90",
+        "ecsr: best: ecsr net_gain=-133766.0 is not > 0",
+        "ecsr: best: ecsr fg_damage_rate=0.01276845883448737 > 0.005",
+        "ecsr: best: ecsr bg_damage_rate=0.01977179238396627 > 0.005",
+        "ecsr: best: raw accepted precision 0.3476538654275432 < 0.90",
+        "ecsr: best: net_gain -133766 is not > 0",
+        "ecsr: best: FG damage rate 0.01276845883448737 > 0.005",
+        "ecsr: best: BG damage rate 0.01977179238396627 > 0.005",
+        "ecsr: last: ecsr raw accepted precision 0.4108886827623728 < 0.90",
+        "ecsr: last: ecsr net_gain=-79930.0 is not > 0",
+        "ecsr: last: ecsr fg_damage_rate=0.03125972377614526 > 0.005",
+        "ecsr: last: ecsr bg_damage_rate=0.013899562697380146 > 0.005",
+        "ecsr: last: raw accepted precision 0.4108886827623728 < 0.90",
+        "ecsr: last: net_gain -79930 is not > 0",
+        "ecsr: last: FG damage rate 0.03125972377614526 > 0.005",
+        "ecsr: last: BG damage rate 0.013899562697380146 > 0.005"
+      ],
+      "source": "plan"
+    }
+  ],
+  "stage_gates": {
+    "ictpd": false,
+    "ecsr": false
+  },
+  "gates": {
+    "stage": {
+      "ictpd": false,
+      "ecsr": false
+    },
+    "mechanism_details": {
+      "ictpd": {
+        "passed": false,
+        "reasons": [
+          "best F1 delta +0.211443 pp < +0.5 pp",
+          "full Run3_I3_sysu_seed42_strict advantage over Run3_I3_ARCH_sysu_seed42_strict is -0.224924 pp < +0.2 pp"
+        ],
+        "full_run": "Run3_I3_sysu_seed42_strict",
+        "architecture_control": "Run3_I3_ARCH_sysu_seed42_strict",
+        "module_advantage_min_pp": 0.2,
+        "module_advantage_pp": -0.22492428732218128
+      },
+      "ecsr": {
+        "passed": false,
+        "reasons": [
+          "best F1 delta +0.136073 pp < +0.5 pp",
+          "ecsr: best: ecsr raw accepted precision 0.3476538654275432 < 0.90",
+          "ecsr: best: ecsr net_gain=-133766.0 is not > 0",
+          "ecsr: best: ecsr fg_damage_rate=0.01276845883448737 > 0.005",
+          "ecsr: best: ecsr bg_damage_rate=0.01977179238396627 > 0.005",
+          "ecsr: best: raw accepted precision 0.3476538654275432 < 0.90",
+          "ecsr: best: net_gain -133766 is not > 0",
+          "ecsr: best: FG damage rate 0.01276845883448737 > 0.005",
+          "ecsr: best: BG damage rate 0.01977179238396627 > 0.005",
+          "ecsr: last: ecsr raw accepted precision 0.4108886827623728 < 0.90",
+          "ecsr: last: ecsr net_gain=-79930.0 is not > 0",
+          "ecsr: last: ecsr fg_damage_rate=0.03125972377614526 > 0.005",
+          "ecsr: last: ecsr bg_damage_rate=0.013899562697380146 > 0.005",
+          "ecsr: last: raw accepted precision 0.4108886827623728 < 0.90",
+          "ecsr: last: net_gain -79930 is not > 0",
+          "ecsr: last: FG damage rate 0.03125972377614526 > 0.005",
+          "ecsr: last: BG damage rate 0.013899562697380146 > 0.005",
+          "full Run3_E3_sysu_seed42_strict advantage over Run3_E3_WEIGHT_sysu_seed42_strict is +0.098681 pp < +0.2 pp"
+        ],
+        "full_run": "Run3_E3_sysu_seed42_strict",
+        "architecture_control": "Run3_E3_WEIGHT_sysu_seed42_strict",
+        "module_advantage_min_pp": 0.2,
+        "module_advantage_pp": 0.0986806488535441
+      }
+    },
+    "prerequisites": {
+      "passed": true,
+      "reasons": [],
+      "reports": {}
+    },
+    "evidence": {
+      "valid": true,
+      "errors": [],
+      "entries": []
+    },
+    "split_fingerprint_errors": []
+  },
+  "evidence": {
+    "valid": true,
+    "errors": [],
+    "entries": []
+  },
+  "prerequisites": {
+    "passed": true,
+    "reasons": [],
+    "reports": {}
+  },
+  "verdict": "fail",
+  "overall_verdict": "fail",
+  "verdict_reasons": [
+    "both screen mechanism gates failed"
+  ],
+  "notes": [],
+  "candidate_next_stage": {
+    "controls": {
+      "approved": false,
+      "runs": [],
+      "evidence": []
+    }
+  }
+}

@@ -1,0 +1,227 @@
+.....................................................................FFF [ 80%]
+.................                                                        [100%]
+=================================== FAILURES ===================================
+__________________ test_engine_pulse_schedule_calls_and_flags __________________
+
+    def test_engine_pulse_schedule_calls_and_flags():
+        assert pulse_schedule(4, 5, 5, 30, 60) == 0.0
+        assert math.isclose(pulse_schedule(5, 5, 5, 30, 60), 0.2)
+        assert pulse_schedule(10, 5, 5, 30, 60) == 1.0
+        assert pulse_schedule(45, 5, 5, 30, 60) == pytest.approx(0.5)
+        assert pulse_schedule(59, 5, 5, 30, 60) == pytest.approx(1.0 / 30.0)
+        assert pulse_schedule(60, 5, 5, 30, 60) == 0.0
+        assert innovation_ramp(5, 5, 5) == pytest.approx(0.2)
+        assert innovation_ramp(60, 5, 5) == 1.0
+        # deterministic random streams
+        s1 = stream_seed(42, 5, 0, 0, "ictpd_view")
+        assert s1 == stream_seed(42, 5, 0, 0, "ictpd_view")
+        assert s1 != stream_seed(42, 6, 0, 0, "ictpd_view")
+        assert s1 != stream_seed(42, 5, 0, 0, "ecsr_cf")
+        g1 = stream_generator("cpu", 42, 5, 0, 0, "ictpd_view")
+        g2 = stream_generator("cpu", 42, 5, 0, 0, "ictpd_view")
+        assert torch.equal(torch.randn(4, generator=g1), torch.randn(4, generator=g2))
+    
+        model = _build_run3_model(seed=5)
+        args = _engine_namespace()
+        t1, t2, mask = _run3_batch(21)
+        loader = [(t1, t2, mask, ["synthetic"])]
+        optimizer = build_optimizer(model, 1e-3, 1e-3, 0.0)
+        calls = {"ictpd": 0, "ecsr": 0, "router": 0}
+        hooks = [
+            model.ictpd.register_forward_pre_hook(
+                lambda m, a: calls.__setitem__("ictpd", calls["ictpd"] + 1)
+            ),
+            model.ecsr.register_forward_pre_hook(
+                lambda m, a: calls.__setitem__("ecsr", calls["ecsr"] + 1)
+            ),
+            model.routers[0].register_forward_pre_hook(
+                lambda m, a: calls.__setitem__("router", calls["router"] + 1)
+            ),
+        ]
+        try:
+            # epoch 5: ictpd student + both teachers active; ecsr student pulse is 0
+            for key in calls:
+                calls[key] = 0
+>           out5 = train_one_epoch(
+                model, loader, optimizer, torch.device("cpu"), 5, 1, 100, args
+            )
+
+tests/test_innovations_v3.py:2386: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+models/engine.py:486: in train_one_epoch
+    out["peak_alloc_mb"] = float(torch.cuda.max_memory_allocated(device) / (1024 ** 2))
+../../miniforge3/envs/tiercd/lib/python3.10/site-packages/torch/cuda/memory.py:560: in max_memory_allocated
+    return memory_stats(device=device).get("allocated_bytes.all.peak", 0)
+../../miniforge3/envs/tiercd/lib/python3.10/site-packages/torch/cuda/memory.py:346: in memory_stats
+    stats = memory_stats_as_nested_dict(device=device)
+../../miniforge3/envs/tiercd/lib/python3.10/site-packages/torch/cuda/memory.py:357: in memory_stats_as_nested_dict
+    device = _get_device_index(device, optional=True)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+device = device(type='cpu'), optional = True, allow_cpu = False
+
+    def _get_device_index(
+        device: Any, optional: bool = False, allow_cpu: bool = False
+    ) -> int:
+        r"""Get the device index from :attr:`device`, which can be a torch.device object, a Python integer, or ``None``.
+    
+        If :attr:`device` is a torch.device object, returns the device index if it
+        is a CUDA device. Note that for a CUDA device without a specified index,
+        i.e., ``torch.device('cuda')``, this will return the current default CUDA
+        device if :attr:`optional` is ``True``. If :attr:`allow_cpu` is ``True``,
+        CPU devices will be accepted and ``-1`` will be returned in this case.
+    
+        If :attr:`device` is a Python integer, it is returned as is.
+    
+        If :attr:`device` is ``None``, this will return the current default CUDA
+        device if :attr:`optional` is ``True``.
+        """
+        if isinstance(device, int):
+            return device
+        if isinstance(device, str):
+            device = torch.device(device)
+        if isinstance(device, torch.device):
+            if allow_cpu:
+                if device.type not in ["cuda", "cpu"]:
+                    raise ValueError(f"Expected a cuda or cpu device, but got: {device}")
+            elif device.type != "cuda":
+>               raise ValueError(f"Expected a cuda device, but got: {device}")
+E               ValueError: Expected a cuda device, but got: cpu
+
+../../miniforge3/envs/tiercd/lib/python3.10/site-packages/torch/cuda/_utils.py:630: ValueError
+________ test_engine_student_active_false_keeps_teacher_loss_ecsr_only _________
+
+    def test_engine_student_active_false_keeps_teacher_loss_ecsr_only():
+        model = _build_run3_model(
+            seed=6, ictpd_mode="off", ecsr_mode="v3_full", router_mode="v3"
+        )
+        args = _engine_namespace(
+            ictpd_mode="off",
+            ecsr_mode="v3_full",
+            ictpd_weight=0.0,
+            ecsr_weight=0.2,
+        )
+        t1, t2, mask = _run3_batch(23)
+        loader = [(t1, t2, mask, ["synthetic"])]
+        optimizer = build_optimizer(model, 1e-3, 1e-3, 0.0)
+        calls = {"ecsr": 0, "router": 0}
+        hooks = [
+            model.ecsr.register_forward_pre_hook(
+                lambda m, a: calls.__setitem__("ecsr", calls["ecsr"] + 1)
+            ),
+            model.routers[0].register_forward_pre_hook(
+                lambda m, a: calls.__setitem__("router", calls["router"] + 1)
+            ),
+        ]
+        before = {n: p.detach().clone() for n, p in model.ecsr.named_parameters()}
+        try:
+            # epoch 5 < ecsr_student_start=10: teacher only, student_active False
+>           out = train_one_epoch(
+                model, loader, optimizer, torch.device("cpu"), 5, 1, 100, args
+            )
+
+tests/test_innovations_v3.py:2469: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+models/engine.py:486: in train_one_epoch
+    out["peak_alloc_mb"] = float(torch.cuda.max_memory_allocated(device) / (1024 ** 2))
+../../miniforge3/envs/tiercd/lib/python3.10/site-packages/torch/cuda/memory.py:560: in max_memory_allocated
+    return memory_stats(device=device).get("allocated_bytes.all.peak", 0)
+../../miniforge3/envs/tiercd/lib/python3.10/site-packages/torch/cuda/memory.py:346: in memory_stats
+    stats = memory_stats_as_nested_dict(device=device)
+../../miniforge3/envs/tiercd/lib/python3.10/site-packages/torch/cuda/memory.py:357: in memory_stats_as_nested_dict
+    device = _get_device_index(device, optional=True)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+device = device(type='cpu'), optional = True, allow_cpu = False
+
+    def _get_device_index(
+        device: Any, optional: bool = False, allow_cpu: bool = False
+    ) -> int:
+        r"""Get the device index from :attr:`device`, which can be a torch.device object, a Python integer, or ``None``.
+    
+        If :attr:`device` is a torch.device object, returns the device index if it
+        is a CUDA device. Note that for a CUDA device without a specified index,
+        i.e., ``torch.device('cuda')``, this will return the current default CUDA
+        device if :attr:`optional` is ``True``. If :attr:`allow_cpu` is ``True``,
+        CPU devices will be accepted and ``-1`` will be returned in this case.
+    
+        If :attr:`device` is a Python integer, it is returned as is.
+    
+        If :attr:`device` is ``None``, this will return the current default CUDA
+        device if :attr:`optional` is ``True``.
+        """
+        if isinstance(device, int):
+            return device
+        if isinstance(device, str):
+            device = torch.device(device)
+        if isinstance(device, torch.device):
+            if allow_cpu:
+                if device.type not in ["cuda", "cpu"]:
+                    raise ValueError(f"Expected a cuda or cpu device, but got: {device}")
+            elif device.type != "cuda":
+>               raise ValueError(f"Expected a cuda device, but got: {device}")
+E               ValueError: Expected a cuda device, but got: cpu
+
+../../miniforge3/envs/tiercd/lib/python3.10/site-packages/torch/cuda/_utils.py:630: ValueError
+______________ test_checkpoint_roundtrip_router_optimizer_and_rng ______________
+
+tmp_path = PosixPath('/tmp/pytest-of-yqwang/pytest-0/test_checkpoint_roundtrip_rout0')
+
+    def test_checkpoint_roundtrip_router_optimizer_and_rng(tmp_path):
+        model = _build_run3_model(seed=7)
+        args = _engine_namespace()
+        t1, t2, mask = _run3_batch(25)
+        loader = [(t1, t2, mask, ["synthetic"])]
+        optimizer = build_optimizer(model, 1e-3, 1e-3, 0.0)
+>       out = train_one_epoch(
+            model, loader, optimizer, torch.device("cpu"), 5, 1, 100, args
+        )
+
+tests/test_innovations_v3.py:2497: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+models/engine.py:486: in train_one_epoch
+    out["peak_alloc_mb"] = float(torch.cuda.max_memory_allocated(device) / (1024 ** 2))
+../../miniforge3/envs/tiercd/lib/python3.10/site-packages/torch/cuda/memory.py:560: in max_memory_allocated
+    return memory_stats(device=device).get("allocated_bytes.all.peak", 0)
+../../miniforge3/envs/tiercd/lib/python3.10/site-packages/torch/cuda/memory.py:346: in memory_stats
+    stats = memory_stats_as_nested_dict(device=device)
+../../miniforge3/envs/tiercd/lib/python3.10/site-packages/torch/cuda/memory.py:357: in memory_stats_as_nested_dict
+    device = _get_device_index(device, optional=True)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+device = device(type='cpu'), optional = True, allow_cpu = False
+
+    def _get_device_index(
+        device: Any, optional: bool = False, allow_cpu: bool = False
+    ) -> int:
+        r"""Get the device index from :attr:`device`, which can be a torch.device object, a Python integer, or ``None``.
+    
+        If :attr:`device` is a torch.device object, returns the device index if it
+        is a CUDA device. Note that for a CUDA device without a specified index,
+        i.e., ``torch.device('cuda')``, this will return the current default CUDA
+        device if :attr:`optional` is ``True``. If :attr:`allow_cpu` is ``True``,
+        CPU devices will be accepted and ``-1`` will be returned in this case.
+    
+        If :attr:`device` is a Python integer, it is returned as is.
+    
+        If :attr:`device` is ``None``, this will return the current default CUDA
+        device if :attr:`optional` is ``True``.
+        """
+        if isinstance(device, int):
+            return device
+        if isinstance(device, str):
+            device = torch.device(device)
+        if isinstance(device, torch.device):
+            if allow_cpu:
+                if device.type not in ["cuda", "cpu"]:
+                    raise ValueError(f"Expected a cuda or cpu device, but got: {device}")
+            elif device.type != "cuda":
+>               raise ValueError(f"Expected a cuda device, but got: {device}")
+E               ValueError: Expected a cuda device, but got: cpu
+
+../../miniforge3/envs/tiercd/lib/python3.10/site-packages/torch/cuda/_utils.py:630: ValueError
+=========================== short test summary info ============================
+FAILED tests/test_innovations_v3.py::test_engine_pulse_schedule_calls_and_flags
+FAILED tests/test_innovations_v3.py::test_engine_student_active_false_keeps_teacher_loss_ecsr_only
+FAILED tests/test_innovations_v3.py::test_checkpoint_roundtrip_router_optimizer_and_rng
+3 failed, 86 passed in 12.58s

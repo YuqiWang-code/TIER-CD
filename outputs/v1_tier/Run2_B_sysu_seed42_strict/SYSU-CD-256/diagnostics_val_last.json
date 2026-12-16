@@ -1,0 +1,83 @@
+{
+  "version": "run2-diagnose-v1",
+  "round": "Run2",
+  "run": "Run2_B_sysu_seed42_strict",
+  "dataset": "SYSU-CD-256",
+  "seed": 42,
+  "diagnostic_seed": 2026,
+  "epoch": 199,
+  "checkpoint": "/share_datasets/yqwang/checkpoints/TIER-CD/v1_tier/Run2_B_sysu_seed42_strict/SYSU-CD-256/last.pth",
+  "checkpoint_sha256": "711cdaf7b7cb3e2148227728c40bda20f06612be8102b53344c4ba3dc3061dcf",
+  "split": "val",
+  "num_images": 4000,
+  "total_pixels": 262144000,
+  "mode": {
+    "ictpd_mode": "off",
+    "ecsr_mode": "off",
+    "router_mode": "off",
+    "innovation_policy": "pulse",
+    "policy": "pulse"
+  },
+  "diagnostic_schema_version": "run2-diagnostics-v1",
+  "errors": [],
+  "warnings": [],
+  "main": {
+    "metrics": {
+      "recall": 0.7326819341888569,
+      "precision": 0.8632100082786921,
+      "oa": 0.9174515151977539,
+      "f1": 0.7926080226942126,
+      "iou": 0.6564628866125861,
+      "kappa": 0.7415082713805881
+    },
+    "confusion": {
+      "tp": 41350955,
+      "fp": 6552747,
+      "fn": 15086843,
+      "tn": 199153455
+    },
+    "num_images": 4000,
+    "total_pixels": 262144000
+  },
+  "ictpd": {
+    "available": false,
+    "applicable": false,
+    "mode": "off",
+    "errors": [],
+    "reason": "ictpd mode is off"
+  },
+  "ecsr": {
+    "available": false,
+    "applicable": false,
+    "mode": "off",
+    "errors": [],
+    "reason": "ecsr mode is off"
+  },
+  "config_path": "/home/yqwang/outputs/TIER-CD/v1_tier/Run2_B_sysu_seed42_strict/SYSU-CD-256/config.json",
+  "config_sha256": "73c82c3ea2c6f3504e1e9e8922ba05113b36cc3bdf6daae78eb8e9932c29bb6a",
+  "batch_size": 8,
+  "data_root": "/share_datasets/CD",
+  "device": "cuda",
+  "args": {
+    "run": "Run2_B_sysu_seed42_strict",
+    "dataset": "SYSU-CD-256",
+    "seed": 42,
+    "protocol": "strict",
+    "tfm_mode": "diff_mean",
+    "impl_version": "run2-pulse-1",
+    "router_mode": "off",
+    "ictpd_mode": "off",
+    "ecsr_mode": "off",
+    "epoch": 199,
+    "split": "val"
+  },
+  "subset": {
+    "mode": "full_val",
+    "size": 4000,
+    "val_lines": 4000,
+    "seed": 2026,
+    "fingerprint": "7c7bea6af286cbad82ba2febc5945d09dbf9b6294266e047f7611ec65fbc9a4b",
+    "fingerprint_16": "7c7bea6af286cbad"
+  },
+  "evaluated_at": "2026-12-15T23:05:28.428761+00:00"
+}

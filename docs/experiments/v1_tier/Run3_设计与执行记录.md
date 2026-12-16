@@ -5,7 +5,7 @@
 - 计划：`docs/experiments/v1_tier/Run3_plan.json`（仅 `screen` 已批准，controls/seeds/joint/cross/freeze 未批准）
 - 审计输入：`docs/experiments/v1_tier/Run2_审计报告.md`（audit2，2026-12-16）
 - 硬件约束：**只用物理 GPU1**（`CUDA_VISIBLE_DEVICES=1`，进程内 cuda:0）；GPU0 始终不占用；脚本拒绝 `GPUS != 1`。
-- 状态（2026-12-16 07:07）：本地实现、CPU 测试与服务器同步完成；首轮 GPU1 队列因两处服务器环境问题失败（已修复记入提交 `86beebc`）；第二轮 GPU1 队列已于 07:04 重启，`run3_smoke` 通过、`run2_diag` 与 `run3_peak` 运行中，5 个 screen 臂随后自动启动。本文件随执行进展更新。
+- 状态（2026-12-16 15:41）：5 个 screen 臂（B / I3_ARCH / E3_WEIGHT / I3 / E3，SYSU seed42，GPU1）均已完成 200 epoch 训练、best/last 诊断与 screen 报告；**overall_verdict = fail**（ICTPD 与 ECSR 机制门均 fail，性能门也未达 +0.5 pp）。按预注册停止规则，不自动扩展 controls / seeds / joint / cross / freeze（未批准、未执行），未跑 test。本文件随执行进展更新。
 
 ## 1. 问题与假设
 
@@ -60,17 +60,21 @@ Run2（ICTPD v2 原型预测 + ECSR v2 证据监督）在 SYSU seed42 上未过�
 - **第二轮队列（attempt2，2026-12-16 07:04:11 启动，server PID 699227）**：`APPROVED=1 GPUS=1 setsid nohup bash train_scripts/v1_tier/Run3/queue_gpu1.sh`，持有共享 GPU1 锁。07:04:56 同时启动 `run2_diag`(pid 706628) 与 `run3_smoke`(pid 706629)；07:05:56 `run3_smoke` done（19/19）；07:06:41 `run3_peak`(pid 760008) 启动（此时 GPU1 1,122/32,607 MiB used）。`run2_diag` 日志显示 `Run2_I2_sysu_seed42_strict` 的 `diagnostics_val_last`（epoch199，images=4000，errors=0）valid。后续按计划由控制器自动执行 5 个臂与 screen report。
 - **并发端口冲突（07:08–07:10）**：`run2_diag` done（`Run2_screen_report.json` emitted，verdict=fail）与 `run3_peak` done（实测 peak_reserved_mb：B 2082 / I3_ARCH 2128 / E3_WEIGHT 2118 / I3 2392 / E3 2412）。07:08:26 控制器同时启动 B 与 I3_ARCH，但 `Run3/train_one.sh` 的 `PORT` 默认 29731，两个 torchrun 并发绑定同一端口：B `DistNetworkError: EADDRINUSE port 29731`（attempt1 failed），随后 E3_WEIGHT 也因同因失败；I3_ARCH 正常训练。**修复（提交 `a5098f5`，已推并上传）**：`tools/queue_gpu1.py` 为每次启动的 queued worker 绑定一个 `free_local_port()`（`127.0.0.1:0` 临时探测）并写入 `env["PORT"]`；`train_one.sh` 已读取 `PORT` 变量，无需改动。旧控制器（pid 699227）在 SIGTERM 后等待运行中任务未退出，`kill -9` 后于 07:11:13 用新代码重启（server PID 806375），reattach 正在训练的 I3_ARCH（pid 777713）；07:11:58 B 以 attempt 2 启动（pid 814144）；E3_WEIGHT 待并发槽位释放后自动启动。GPU1 07:12:37 快照：5,715/32,607 MiB used，26,397 free，99% util。
 - 服务器 GPU1 冒烟/峰值/screen 实跑结果：`outputs/_smoke/v1_tier/Run3_*/smoke_report.json`、`peak_probe.json`、`docs/experiments/v1_tier/Run3_screen_report.json`。
-- Run3 训练/诊断/冻结/测试结果（待填）：见 `Run3_screen_report.json`、`Run3_freeze.json` 与各 run 的 `summary.json`/`diagnostics_val_*.json`。
+- **validate_run NameError 修复（15:24–15:25，提交 `d603bb6`，已推并上传 `.commit d603bb634073`）**：5 臂训练完成后 `queue_gpu1.py` 的 `worker_arm` 在 `summarize_v3_val.validate_run` 抛 `NameError: name 'modes' is not defined`（`tools/summarize_v3_val.py:951 cfg.get("router_mode", modes.get("router", "off"))`，该函数内无 `modes`）。改为 `cfg.get("router_mode", (ARM_MODES.get(arm) or {}).get("router", "off"))`；本地 `pytest tests/test_tools_v3.py -q` 14 passed、`py_compile` OK。已上传修复版工具。
+- **队列恢复（15:34–15:41）**：将 `state.json` 中 5 个 arm 与 `run3_screen_report` 的 failed 状态重置为 pending（attempts 0，备份 `state.json.bak_20261216_1533*`）后以 `APPROVED=1 GPUS=1 setsid nohup bash train_scripts/v1_tier/Run3/queue_gpu1.sh` 重启控制器（`controller2.log`）。各 arm 因 200 epoch 已训完（`validate_run status=complete`、best/last ckpt 存在）自动跳过训练，仅补跑 best/last 诊断与校验：B 15:35:53 done、I3_ARCH 15:35:53 done、E3_WEIGHT 15:37:38 done、I3 15:37:38 done、E3 15:39:24 done；`run3_screen_report` 15:41:09 done，控制器 `all tasks done`。结果：`docs/experiments/v1_tier/Run3_screen_report.json`（54,607 bytes，15:40:09），各 run 目录 `diagnostics_val_best.json`/`diagnostics_val_last.json` valid。GPU1 全程未触碰 GPU0。
+- Run3 训练/诊断/冻结/测试结果：见 `Run3_screen_report.json` 与各 run 的 `summary.json`/`diagnostics_val_*.json`/`config.json`/`complexity.json`/`innovation_stats.jsonl`（E3_WEIGHT/I3/E3 另有 `grad_diag.jsonl`）。**未生成 Run3_freeze.json，未跑 test**（freeze 阶段未批准）。各 run warnings 仅有 `summary.encoder_weights_sha256 missing`（信息性）。
 
 ## 6. 运行索引（待填）
 
-| 臂 | run name | 状态 | Best Val F1 | Best Epoch | Tail20 | Drop | 判读 |
-|---|---|---|---|---|---|---|---|
-| B | Run3_B_sysu_seed42_strict | 待启动 | | | | | |
-| I3_ARCH | Run3_I3_ARCH_sysu_seed42_strict | 待启动 | | | | | |
-| E3_WEIGHT | Run3_E3_WEIGHT_sysu_seed42_strict | 待启动 | | | | | |
-| I3 | Run3_I3_sysu_seed42_strict | 待启动 | | | | | |
-| E3 | Run3_E3_sysu_seed42_strict | 待启动 | | | | | |
+| 臂 | run name | 状态 | Best Val F1 (epoch) | IoU | Tail20 | Drop | ΔF1 vs B (pp) | 参数/FLOPs | 判读 |
+|---|---|---|---|---|---|---|---|---|---|
+| B | Run3_B_sysu_seed42_strict | complete | 0.8127 (12) | 0.6845 | 0.7957 | 0.0170 | 0 | 2.8940M / 1.0621G | 本轮代码基线；无 Δ |
+| I3_ARCH | Run3_I3_ARCH_sysu_seed42_strict | complete | 0.8170 (16) | 0.6907 | 0.7967 | 0.0203 | +0.436 | 2.9023M / 1.0666G | 路由专家架构对照；性能门 fail（+0.436 < +0.5 pp） |
+| E3_WEIGHT | Run3_E3_WEIGHT_sysu_seed42_strict | complete | 0.8131 (17) | 0.6850 | 0.7928 | 0.0203 | +0.037 | 2.8940M / 1.0621G | 纯加权基线（无教师参数）；性能门 fail（+0.037 < +0.5 pp） |
+| I3 | Run3_I3_sysu_seed42_strict | complete | 0.8148 (12) | 0.6875 | 0.7945 | 0.0203 | +0.211 | 2.9023M / 1.0666G | 性能门 fail（+0.211 < +0.5）；相对 I3_ARCH −0.225 pp < +0.2；ICTPD 机制门 **pass**（best raw_excess_auroc 0.7549、coverage 0.6877、change_weight_fraction 0.6525；last 0.7663/0.6697/0.6382） |
+| E3 | Run3_E3_sysu_seed42_strict | complete | 0.8140 (7) | 0.6864 | 0.8007 | 0.0133 | +0.136 | 2.8940M / 1.0621G | 性能门 fail（+0.136 < +0.5）；相对 E3_WEIGHT +0.099 pp < +0.2；ECSR 机制门 **fail**（best raw_precision 0.3477<0.90、net_gain −133,766≤0、fg_damage 0.01277>0.005、bg_damage 0.01977>0.005、coverage 0.4571；last precision 0.4109、net_gain −79,930、fg 0.03126、bg 0.01390、coverage 0.5197） |
+
+**Screen 判定（15:40，`Run3_screen_report.json`）**：`overall_verdict=fail`，`verdict_reasons=["both screen mechanism gates failed"]`；`stage_gates={"ictpd": false, "ecsr": false}`；prerequisites passed（valid）；`candidate_next_stage={"controls": {"approved": false, "runs": [], "evidence": []}}`。E3_WEIGHT 的 ECSR 机制门记录为 fail（全 0：v3_weight 不产生编辑，属工具口径上的"适用但零覆盖"，非算法异常）。所有臂 Tail20 相对 B 波动 ≤ +0.50 pp、drop 均未超阈值（`unstable_drop=false`）。测试集未被任何 Run3 进程读取。
 
 ## 7. 决策日志
 
@@ -83,6 +87,9 @@ Run2（ICTPD v2 原型预测 + ECSR v2 证据监督）在 SYSU seed42 上未过�
 7. 服务器首轮队列失败均为环境相关 bug（CPU 设备上调用 CUDA 显存 API、torch 2.14 `torch.load` `weights_only` 默认值、CUDA generator 未传 device），与算法无关；修复以独立提交 `86beebc` 记录，已上传 `.commit 86beebc90e7f`，在 GPU1 重新冒烟 19/19 通过后用全新 queue 目录重启，避免旧 `failed/skipped` 状态阻止重试。
 8. `run3_smoke` 的 `pytest_v3` 自身在 CPU-only 子进程运行（`smoke_run3.py` 内 89 passed），而 `smoke.sh` 先跑 GPU-visible pytest；本次修复后两者均为 89 passed。
 9. 并发臂共用一个默认 torchrun master port 是队列级缺陷（单卡跑多臂时必然偶发 EADDRINUSE），在 queue 控制器逐 worker 分配空闲端口修复（`a5098f5`）；旧控制器对 SIGTERM 的 drain 行为不适用于此场景，采用 `kill -9` 后 reattach 运行中 worker、failed 臂按 retry 策略重新启动，未丢失 I3_ARCH 进度。
+10. 第二轮队列在 15:19–15:20 结束后暴露 `summarize_v3_val.py:951` 的 `modes` 未定义 NameError（训练结束后校验阶段才触发，首轮无输出目录时 validate 提前返回未暴露）；修复 `d603bb6` 后通过重置 failed 任务状态恢复队列。5 臂训练日志/checkpoint 完整（B 07:14–10:01、I3_ARCH 至 10:02、E3_WEIGHT 至 12:47、I3 至 13:22、E3 至 15:13；均为 200 epoch），补跑 diagnostics 与 report 后全部 done。
+11. **预注册门判定（15:40）**：性能门全部未过（I3 +0.211 pp、E3 +0.136 pp，阈值 +0.50 pp；I3 vs I3_ARCH −0.225 pp、E3 vs E3_WEIGHT +0.099 pp，阈值 +0.20 pp）；机制门 I3 **pass**（GT 校验原型教师路由证据有效）、E3 **fail**（raw gate 接受精度 0.35–0.41，远低于 0.90，且编辑净收益为负、fg/bg 均有损伤）；总体 verdict=fail。按预注册**停止**：不批准/不执行 controls、seeds、joint、cross、freeze、test；不启用 GPU0。
+12. 队列 peak 实测（`peak_probe.json`）：B 2082 / I3_ARCH 2128 / E3_WEIGHT 2118 / I3 2392 / E3 2412 MiB（reserved）；训练完成 summary 的 `peak_reserved_mb` 为 2136/2158/2256/2464/2536 MiB，与峰值探针同量级，GPU1 并发安全。
 
 ## 8. 风险与注意
 

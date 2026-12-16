@@ -1,0 +1,24 @@
+[smoke_run3] out_dir=/home/yqwang/outputs/TIER-CD/_smoke/v1_tier/Run3_20261215T230457Z
+[smoke_run3] PASSED  scripts_bash_n_lf_bom_pycompile (0.0s): bash -n 12 scripts, LF/no BOM ok; py_compile smoke_run3.py/queue_gpu1.py ok
+[smoke_run3] PASSED  pytest_v3 (21.0s): 3 test file(s) passed: 89 passed in 19.87s
+[smoke_run3] PASSED  cli_run3_args (0.9s): 11 arms parse+validate ok; 8 negative checks refused; forbidden flags rejected (B, I3_ARCH, I3, I3_NOPRED, I3_NOINTERV, I3_MATCH, E3_WEIGHT, E3, E3_NOCF, E3_MATCH, IE3)
+[smoke_run3] PASSED  plan_gate (0.0s): plan screen approved with B/I3_ARCH/E3_WEIGHT/I3/E3 on SYSU seed42; non-screen stages not approved
+[smoke_run3] PASSED  model_router_zero_init_and_keys (0.2s): init parity ok (shared keys equal), 8 extra router keys, fc2 zero, router params=8258, g==0 exactly
+[smoke_run3] PASSED  main_swap_invariance (0.4s): B diff=0.00e+00; I3_ARCH diff=0.00e+00
+[smoke_run3] PASSED  empty_mask_finite_backward (1.5s): empty mask finite forward/backward + finite stats: I3 ok, E3 ok, IE3 ok
+[smoke_run3] PASSED  soft_coverage_mixed_grid (0.6s): size(8, 8): mixed=20 stable=24 changed=68; size(4, 4): mixed=8 stable=8 changed=16; I3 stats finite; E3 stats finite
+[smoke_run3] PASSED  ecsr_structural_stats (0.1s): add=92 rem=0 teacher_add=17 teacher_remove=0 all invariants ok
+[smoke_run3] PASSED  teacher_gradient_isolation (0.8s): I3 teacher->predictor grads=12, main nonzero=0; E3 teacher->repair grads=12, main nonzero=0; student->main grads ok
+[smoke_run3] PASSED  raw_gate_ignores_gt (0.0s): gate_raw_add/remove identical after GT flip and equal recomputation from q/P only
+[smoke_run3] PASSED  gt_verification_and_coherent_cf (0.0s): GT verification counts ok (add=136 teacher_add=36 edited=53); coherent CF invariants ok
+[smoke_run3] PASSED  weight_baseline_and_matched_modes (0.2s): v3_weight teacher/raw zero, sel=all candidates, w=1; E3 matched counts/multiset preserved (sel_add=20); ICTPD match_targets group multisets preserved; I3_MATCH forward finite
+[smoke_run3] PASSED  pulse_exit_schedule (0.0s): pulse windows 0..64 verified for I3/I3_ARCH/E3/IE3; exit at 0 before 5 and >=60; ECSR student 10..59
+[smoke_run3] PASSED  rng_stream_determinism (0.1s): stream_seed deterministic/independent; stream_generator identical across calls on ['cpu', 'cuda']
+[smoke_run3] PASSED  strict_load_resume (0.8s): strict load roundtrip exact (model/optimizer/epoch/best_f1), RNG torch+generator restored
+[smoke_run3] PASSED  bf16_small_batch (1.4s): bf16 (torch.bfloat16) small batch finite forward/backward
+[smoke_run3] PASSED  deploy_consistency (1.0s): B: deploy_params=2894018, logits_diff=0.0e+00; E3_WEIGHT: deploy_params=2894018, logits_diff=0.0e+00; I3_ARCH: deploy_params=2902276, logits_diff=0.0e+00; I3: deploy_params=2902276 ...(truncated)
+/home/yqwang/miniforge3/envs/tiercd/lib/python3.10/site-packages/torch/jit/_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+[smoke_run3] PASSED  deploy_complexity (1.0s): B: flops=1.062109184G; E3_WEIGHT: flops=1.062109184G; I3_ARCH: flops=1.066586112G delta=4476928 (router MACs=4476928)
+[smoke_run3] summary: {'passed': 19, 'failed': 0, 'failed_required': 0, 'failed_optional': 0, 'skipped': 0, 'total': 19, 'seconds': 30.29}
+[smoke_run3] report: /home/yqwang/outputs/TIER-CD/_smoke/v1_tier/Run3_20261215T230457Z/smoke_report.json

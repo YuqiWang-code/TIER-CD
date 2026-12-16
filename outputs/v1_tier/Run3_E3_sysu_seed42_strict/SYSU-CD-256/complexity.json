@@ -1,0 +1,18 @@
+{
+  "params": 2894018,
+  "params_m": 2.894018,
+  "deploy_params": 2894018,
+  "deploy_params_m": 2.894018,
+  "train_params": 2899805,
+  "train_params_m": 2.899805,
+  "input_size": 256,
+  "flops": 1062109184,
+  "flops_g": 1.062109184,
+  "unsupported_ops": [],
+  "train_graph_params": 2899805,
+  "trainable_params": 2899805,
+  "frozen_params": 0,
+  "train_graph_params_m": 2.899805,
+  "trainable_params_m": 2.899805,
+  "frozen_params_m": 0.0
+}
