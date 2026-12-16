@@ -145,11 +145,23 @@ Run4 针对 Run3 复盘的两个机制缺口：I3 路由只被掩码/任务辅�
   GPU1 空闲 14242/32607 MiB（≥12000 MiB），已启动 `train:B`（pid 2972606）；
   16 个任务按 B → A → I4 → E4_POINT → E4 顺序串行（每臂 train + diagnose best/last），
   最后 summarize 生成 `Run4_screen_report.json`；GPU0 未使用
+- 2026-12-16 18:11 用户要求「GPU 卡1 还能并行跑几个，都并行跑上去」：
+  - 实测 GPU1 上每臂训练约 2.7 GiB（B 运行中 2736 MiB；lsrep 两进程各约 9.3 GiB），
+    空余 10.6 GiB；终止串行队列 controller（仅 `kill -9 2972603`，保留 B 训练进程树
+    2972606→2972621 继续运行，flock 锁释放），改由 GPU1 并行编排脚本
+    `/tmp/run4_parallel_orchestrator.py`（日志
+    `$OUTPUT_ROOT/v1_tier/Run4_queue_logs/parallel_orchestrator.log`）接管：
+    在 GPU1 空闲 ≥3000 MiB 时启动下一待跑臂，结束后自动依次跑
+    `diagnose_one.sh`（B/A/I4/E4_POINT/E4 的 best+last）与 `summarize.sh`。
+  - 18:16–18:17 已并行启动 `A`（master_port 29702）、`I4`（29703）、`E4_POINT`（29704），
+    与 `B`（29701）共 4 臂同时训练；GPU1 used 29760/32607 MiB（free 2352 MiB）。
+  - `E4`（29705）暂挂起，待任一臂结束/空闲 ≥3000 MiB 时由编排脚本自动启动。
 
 ## 10. 待办
 
 - [x] 本地实现集成与全量测试（368 passed）
 - [x] 服务器上传（低占用时刻）并核对 .commit
-- [x] 服务器 GPU1 smoke（最低 12,000 MiB 空闲才启动），队列运行 5 臂 screen（运行中）
+- [x] 服务器 GPU1 smoke（最低 12,000 MiB 空闲才启动）
+- [ ] 5 臂 screen 并行训练（B/A/I4/E4_POINT 运行中，E4 待槽位；编排脚本自动 diagnose+summarize）
 - [ ] 下载 doc/xlsx 产物（dry-run 先审后写），回填本记录
 - [ ] 判定门与候选下一步
