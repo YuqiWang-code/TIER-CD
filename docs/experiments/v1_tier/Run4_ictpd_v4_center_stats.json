@@ -1,0 +1,44 @@
+{
+  "algorithm_version": "ictpd-v4-stats-1",
+  "created_utc": "2026-12-16T08:23:51Z",
+  "dataset": "SYSU",
+  "scales": {
+    "stage2": {
+      "active": true,
+      "b": 0.8663813094835321,
+      "mu0": 0.5175903560871198,
+      "mu1": 1.2151722628799444,
+      "n_changed": 55817,
+      "n_stable": 201856,
+      "tau": 0.3487909533964123
+    },
+    "stage3": {
+      "active": true,
+      "b": 0.5982392659392869,
+      "mu0": 0.2973536402321933,
+      "mu1": 0.8991248916463804,
+      "n_changed": 13915,
+      "n_stable": 49256,
+      "tau": 0.30088562570709354
+    }
+  },
+  "seed": 42,
+  "source": {
+    "best": {
+      "epoch_key": "12",
+      "path": "outputs/v1_tier/Run3_I3_sysu_seed42_strict/SYSU-CD-256/diagnostics_val_best.json",
+      "sha256": "3769ad7e7e99983f4640dc24107cbf5cde0ca3be5f86a37192f14e2cc2ec1597"
+    },
+    "diagnostics_schema": "run3-diagnostics-1",
+    "last": {
+      "epoch_key": "199",
+      "path": "outputs/v1_tier/Run3_I3_sysu_seed42_strict/SYSU-CD-256/diagnostics_val_last.json",
+      "sha256": "0b8cca8e42cbff0a8644bf7216242ad49c479be4bc1734f120b2e7f498ac7369"
+    },
+    "run": "Run3_I3_sysu_seed42_strict"
+  },
+  "split": "val_fixed_256",
+  "tau_min": 0.1,
+  "y_changed": 0.5,
+  "y_stable": 0.05
+}

@@ -13,7 +13,9 @@ Run1 switches (defaults reproduce Run0 exactly):
 
 v1_tier training-only mechanisms (deployment graph unchanged):
     ictpd_mode='off' | 'full' | 'no_pred' | 'no_interv' | v2_* | v3_*
+        | v4_full | v4_no_interv | v4_sign
     ecsr_mode='off'  | 'full' | 'no_cf'   | 'weight'      | v2_* | v3_*
+        | v4_full | v4_point | v4_pair
 
 Run3 addition (deployment graph change, explicitly reported):
     router_mode='off' | 'v3'
@@ -35,9 +37,11 @@ from .innovations.common import freeze_bn_stats
 from .innovations.ecsr import ECSR, error_weight_control
 from .innovations.ecsr_v2 import ECSRV2
 from .innovations.ecsr_v3 import ECSRV3
+from .innovations.ecsr_v4 import ECSRV4
 from .innovations.ictpd import ICTPD, photometric
 from .innovations.ictpd_v2 import ICTPDV2
 from .innovations.ictpd_v3 import ICTPDV3
+from .innovations.ictpd_v4 import ICTPDV4
 
 DEFAULT_CHANNELS = (64, 96, 160, 256)
 TFM_MODES = ("concat", "diff_mean")
@@ -46,11 +50,13 @@ ICTPD_MODES = (
     "off", "full", "no_pred", "no_interv",
     "v2_full", "v2_no_pred", "v2_no_interv", "v2_match",
     "v3_full", "v3_no_pred", "v3_no_interv", "v3_match",
+    "v4_full", "v4_no_interv", "v4_sign",
 )
 ECSR_MODES = (
     "off", "full", "no_cf", "weight",
     "v2_full", "v2_no_cf", "v2_weight", "v2_match",
     "v3_full", "v3_weight", "v3_match", "v3_nocf",
+    "v4_full", "v4_point", "v4_pair",
 )
 ROUTER_MODES = ("off", "v3")
 ROUTER_STAGES = (1, 2)  # feature-map indices -> stage2 (96ch,32x32), stage3 (160ch,16x16)
@@ -143,6 +149,8 @@ class TIERBaseline(nn.Module):
             raise ValueError(f"unknown router mode: {router_mode}")
         if ictpd_mode.startswith("v3_") and router_mode != "v3":
             raise ValueError("ICTPD v3 modes require router_mode='v3'")
+        if ictpd_mode.startswith("v4_") and router_mode != "v3":
+            raise ValueError("ICTPD v4 modes require router_mode='v3'")
         if router_mode == "v3" and tfm_mode != "diff_mean":
             raise ValueError("router_mode='v3' requires tfm_mode='diff_mean'")
         if (ictpd_mode != "off" or ecsr_mode != "off") and deep_supervision:
@@ -184,13 +192,17 @@ class TIERBaseline(nn.Module):
             if router_mode == "v3":
                 self.routers = nn.ModuleList([EvidenceRouter(channels[s]) for s in ROUTER_STAGES])
             if ictpd_mode != "off":
-                if ictpd_mode.startswith("v3_"):
+                if ictpd_mode.startswith("v4_"):
+                    self.ictpd = ICTPDV4(scales=(channels[1], channels[2]), k=16, mode=ictpd_mode)
+                elif ictpd_mode.startswith("v3_"):
                     self.ictpd = ICTPDV3(scales=(channels[1], channels[2]), k=16, mode=ictpd_mode)
                 elif ictpd_mode.startswith("v2_"):
                     self.ictpd = ICTPDV2(scales=(channels[1], channels[2]), k=16, mode=ictpd_mode)
                 else:
                     self.ictpd = ICTPD(scales=(channels[1], channels[2]))
-            if ecsr_mode.startswith("v3_"):
+            if ecsr_mode.startswith("v4_"):
+                self.ecsr = ECSRV4(mode=ecsr_mode)
+            elif ecsr_mode.startswith("v3_"):
                 self.ecsr = ECSRV3(mode=ecsr_mode)
             elif ecsr_mode.startswith("v2_"):
                 self.ecsr = ECSRV2(mode=ecsr_mode)
@@ -250,7 +262,29 @@ class TIERBaseline(nn.Module):
             if self.ictpd_mode != "off":
                 view_gen = gens.get("ictpd_view", gens.get("ictpd"))
                 gate_gen = gens.get("ictpd_gate")
-                if self.ictpd_mode.startswith("v3_"):
+                if self.ictpd_mode.startswith("v4_"):
+                    ev1 = ev2 = g1 = g2 = None
+                    if self.ictpd_mode != "v4_sign":
+                        with freeze_bn_stats(self.encoder, self.proj):
+                            with torch.no_grad():
+                                ev1, ev2 = self.project_until3(t1, t2)
+                            if self.ictpd_mode == "v4_no_interv":
+                                g1, g2 = ev1, ev2
+                            else:
+                                with torch.no_grad():
+                                    g1, g2 = self.project_until3(
+                                        photometric(t1, view_gen), photometric(t2, view_gen)
+                                    )
+                    with torch.autocast(device_type=t1.device.type, enabled=False):
+                        s_loss, t_loss, s = self.ictpd(
+                            t1, t2, p1, p2, ev1, ev2, g1, g2, router_g, mask, main,
+                            mode=self.ictpd_mode, generator=gate_gen,
+                        )
+                    if student_active:
+                        losses["ictpd"] = s_loss
+                    teacher_losses["ictpd"] = t_loss
+                    stats.update(s)
+                elif self.ictpd_mode.startswith("v3_"):
                     ev1 = ev2 = g1 = g2 = None
                     if self.ictpd_mode != "v3_no_pred":
                         with freeze_bn_stats(self.encoder, self.proj):
@@ -304,7 +338,18 @@ class TIERBaseline(nn.Module):
                         )
                     stats.update(s)
             if self.ecsr_mode != "off":
-                if self.ecsr_mode.startswith("v3_"):
+                if self.ecsr_mode.startswith("v4_"):
+                    cf_gen = gens.get("ecsr_cf", gens.get("ecsr"))
+                    with torch.autocast(device_type=t1.device.type, enabled=False):
+                        s_loss, t_loss, s = self.ecsr(
+                            d1.float(), d2.float(), main.float(), mask, cf_gen,
+                            mode=self.ecsr_mode,
+                        )
+                    if student_active:
+                        losses["ecsr"] = s_loss
+                    teacher_losses["ecsr"] = t_loss
+                    stats.update(s)
+                elif self.ecsr_mode.startswith("v3_"):
                     cf_gen = gens.get("ecsr_cf", gens.get("ecsr"))
                     match_gen = gens.get("ecsr_gate", cf_gen)
                     with torch.autocast(device_type=t1.device.type, enabled=False):

@@ -279,13 +279,15 @@ def train_one_epoch(model, loader, optimizer, device, epoch, steps_per_epoch, to
     decay_start = int(getattr(args, "innovation_decay_start", 30))
     end = int(getattr(args, "innovation_end", 60))
     ecsr_student_start = int(getattr(args, "ecsr_student_start", 10))
+    ictpd_student_start = int(getattr(args, "ictpd_student_start", start))
     wi = float(getattr(args, "ictpd_weight", 0.5))
     we = float(getattr(args, "ecsr_weight", 0.5))
-    ictpd_teacher_modes = ("v3_full", "v3_no_interv", "v3_match")
+    ictpd_teacher_modes = ("v3_full", "v3_no_interv", "v3_match",
+                           "v4_full", "v4_no_interv")
     ecsr_teacher_modes = ("v2_full", "v2_no_cf", "v2_match", "v3_full", "v3_match", "v3_nocf")
 
     if innovation_on and policy == "pulse":
-        i_pulse = pulse_schedule(epoch, start, ramp_epochs, decay_start, end) if ictpd_mode != "off" else 0.0
+        i_pulse = pulse_schedule(epoch, ictpd_student_start, ramp_epochs, decay_start, end) if ictpd_mode != "off" else 0.0
         e_pulse = pulse_schedule(epoch, ecsr_student_start, ramp_epochs, decay_start, end) if ecsr_mode != "off" else 0.0
         # Teacher losses (ICTPD v3 predictor / ECSR predictor or repair head) train in
         # the active window [start, end) independent of the student pulse; they are
@@ -400,7 +402,7 @@ def train_one_epoch(model, loader, optimizer, device, epoch, steps_per_epoch, to
                 f"innov={ {k: float(v.detach()) for k, v in innovation_losses.items()} }"
             )
 
-        if policy == "pulse" and innovation_active and step == 0 and epoch in (5, 10, 30, 59, 60):
+        if policy == "pulse" and innovation_active and step == 0 and epoch in (5, 6, 10, 30, 59, 60):
             diag = _innovation_grad_diag(model, main_loss, innovation_losses, i_weight_eff, e_weight_eff, epoch)
             if diag is not None:
                 grad_diag.append(diag)
@@ -461,9 +463,11 @@ def train_one_epoch(model, loader, optimizer, device, epoch, steps_per_epoch, to
                     f"{k}={cur[k]:.4f}" for k in ("ictpd_pred", "ictpd_common", "ictpd_change", "ictpd_inv",
                                                    "i2_pred", "i2_common", "i2_rank", "i2_inv", "i2_evidence",
                                                    "i3_route", "i3_partition", "i3_w_mean", "i3_teacher",
+                                                   "i4_route", "i4_pos_loss", "i4_neg_loss", "i4_teacher",
                                                    "ecsr_action", "ecsr_fixed_rate", "ecsr_damage_rate",
                                                    "e2_teacher", "e2_student",
-                                                   "e3_student", "e3_teacher", "e3_raw_precision")
+                                                   "e3_student", "e3_teacher", "e3_raw_precision",
+                                                   "e4_student", "e4_pair_selected_frac")
                     if k in cur
                 )
             print_fn(

@@ -46,7 +46,7 @@ from models.engine import (  # noqa: E402
 
 DEFAULT_WEIGHTS = "/share_datasets/yqwang/pretrained_weight/torchvision/mobilenet_v2-b0353104.pth"
 IMPL_VERSION = "run2-pulse-1"
-IMPL_VERSIONS = {2: "run2-pulse-1", 3: "run3-router-1"}
+IMPL_VERSIONS = {2: "run2-pulse-1", 3: "run3-router-1", 4: "run4-router-1"}
 
 
 def impl_version(args):
@@ -105,6 +105,9 @@ LEGACY_ICTPD_MODES = ("full", "no_pred", "no_interv")
 LEGACY_ECSR_MODES = ("full", "no_cf", "weight")
 V3_ICTPD_MODES = ("v3_full", "v3_no_pred", "v3_no_interv", "v3_match")
 V3_ECSR_MODES = ("v3_full", "v3_weight", "v3_match", "v3_nocf")
+V4_ICTPD_MODES = ("v4_full", "v4_no_interv", "v4_sign")
+V4_ECSR_MODES = ("v4_full", "v4_point", "v4_pair")
+ICTPD_V4_STATS_VERSION = "ictpd-v4-stats-1"
 INNOV_CSV_FIELDS = [
     "ictpd_loss", "ecsr_loss", "innovation_ramp",
     "ictpd_pred", "ictpd_common", "ictpd_change", "ictpd_inv", "ictpd_surprise", "ictpd_reliability",
@@ -142,6 +145,20 @@ V3_INNOV_FIELDS = [
     "e3_cf", "e3_keep_edit", "e3_present_classes",
 ]
 INNOV_CSV_FIELDS = INNOV_CSV_FIELDS + V3_INNOV_FIELDS
+V4_INNOV_FIELDS = [
+    "i4_route", "i4_pos_loss", "i4_neg_loss", "i4_pos_weight", "i4_neg_weight",
+    "i4_pos_mass", "i4_neg_mass", "i4_pos_cells_n", "i4_neg_cells_n",
+    "i4_g_pos_mean", "i4_g_neg_mean", "i4_g_mean", "i4_g_abs_mean",
+    "i4_g_positive_fraction", "i4_teacher",
+    "e4_student", "e4_l_add", "e4_l_remove", "e4_add_n", "e4_remove_n",
+    "e4_pair_add_n", "e4_pair_remove_n", "e4_point_add_n", "e4_point_remove_n",
+    "e4_no_neighbor_add_n", "e4_no_neighbor_remove_n", "e4_u_gt0_n", "e4_u_le0_n",
+    "e4_pair_selected_frac", "e4_fn_total", "e4_fp_total",
+    "e4_add_cov", "e4_remove_cov", "e4_neighbor_cov_add", "e4_neighbor_cov_remove",
+    "e4_pair_sep_mean_u_le0", "e4_pair_sep_mean_u_gt0", "e4_pair_sep_positive_frac",
+    "e4_u_mean", "e4_m_add_mean", "e4_m_remove_mean",
+]
+INNOV_CSV_FIELDS = INNOV_CSV_FIELDS + V4_INNOV_FIELDS
 RUN2_CSV_FIELDS = [
     "innovation_policy", "i_weight_eff", "e_weight_eff", "i_teacher_loss", "e_teacher_loss",
     "main_grad_norm", "aux_grad_norm", "peak_alloc_mb", "peak_reserved_mb",
@@ -150,7 +167,11 @@ RUN2_CSV_FIELDS = [
 
 
 def needs_ictpd_bank(mode):
-    return mode not in ("off", "v2_no_pred", "v3_no_pred")
+    return mode not in ("off", "v2_no_pred", "v3_no_pred", "v4_sign")
+
+
+def needs_ictpd_v4_stats(mode):
+    return mode in ("v4_full", "v4_no_interv")
 
 
 def parse_args():
@@ -197,24 +218,30 @@ def parse_args():
         "--ictpd-mode",
         choices=("off", "full", "no_pred", "no_interv",
                  "v2_full", "v2_no_pred", "v2_no_interv", "v2_match",
-                 "v3_full", "v3_no_pred", "v3_no_interv", "v3_match"),
+                 "v3_full", "v3_no_pred", "v3_no_interv", "v3_match",
+                 "v4_full", "v4_no_interv", "v4_sign"),
         default="off",
     )
     p.add_argument(
         "--ecsr-mode",
         choices=("off", "full", "no_cf", "weight",
                  "v2_full", "v2_no_cf", "v2_weight", "v2_match",
-                 "v3_full", "v3_weight", "v3_match", "v3_nocf"),
+                 "v3_full", "v3_weight", "v3_match", "v3_nocf",
+                 "v4_full", "v4_point", "v4_pair"),
         default="off",
     )
-    p.add_argument("--impl-version", dest="impl_version_num", type=int, default=2, choices=(2, 3),
-                   help="implementation version: 2=Run2 pulse (default), 3=Run3 router/ICTPS/ECSR-v3")
+    p.add_argument("--impl-version", dest="impl_version_num", type=int, default=2, choices=(2, 3, 4),
+                   help="implementation version: 2=Run2 pulse (default), 3=Run3 router/ICTPS/ECSR-v3, 4=Run4 ICTPD/ECSR-v4")
     p.add_argument("--router-mode", choices=("off", "v3"), default="off",
                    help="Run3 EvidenceRouter in the deployment graph (requires impl-version 3)")
     p.add_argument("--save-diagnostic-epochs", default="",
                    help="comma-separated epochs to save diagnostic_epoch_<EEE>.pth (e.g. 10,30,59)")
     p.add_argument("--ictpd-bank", default="", help="bank .pt built by tools/build_ictpd_bank.py")
     p.add_argument("--ictpd-bank-sha", default="", help="expected bank sha256 when resuming")
+    p.add_argument("--ictpd-v4-stats", default="",
+                   help="ICTPD v4 centre-stat JSON (required by v4_full/v4_no_interv)")
+    p.add_argument("--ictpd-v4-stats-sha", default="",
+                   help="expected ICTPD v4 centre-stat sha256 when resuming")
     p.add_argument("--ictpd-weight", type=float, default=0.10)
     p.add_argument("--ecsr-weight", type=float, default=0.10)
     p.add_argument("--innovation-start", type=int, default=5, help="0-based epoch where innovation losses start")
@@ -223,6 +250,9 @@ def parse_args():
     p.add_argument("--innovation-decay-start", type=int, default=30)
     p.add_argument("--innovation-end", type=int, default=60)
     p.add_argument("--ecsr-student-start", type=int, default=10)
+    p.add_argument("--ictpd-student-start", type=int, default=None,
+                   help="0-based epoch where the ICTPD student pulse starts "
+                        "(default 6 for v4_* modes, else innovation-start)")
     return p.parse_args()
 
 
@@ -230,8 +260,9 @@ def validate_v1(args):
     """Refuse to train a v1_tier run that silently drifts from the frozen C1 recipe."""
     if args.version != "v1_tier":
         if (impl_version_num(args) != 2 or getattr(args, "router_mode", "off") != "off"
-                or args.ictpd_mode.startswith("v3_") or args.ecsr_mode.startswith("v3_")):
-            raise SystemExit("Run3 impl-version/router/v3 modes require --version v1_tier")
+                or args.ictpd_mode.startswith(("v2_", "v3_", "v4_"))
+                or args.ecsr_mode.startswith(("v2_", "v3_", "v4_"))):
+            raise SystemExit("Run3/Run4 impl-version/router/v2/v3/v4 modes require --version v1_tier")
         return
     smoke = bool(args.limit_train or args.limit_test)
     for key, want in V1_C1.items():
@@ -243,14 +274,42 @@ def validate_v1(args):
             raise SystemExit(f"v1_tier freezes {key}={want!r} (got {got!r}); use another --version for exploration")
     if needs_ictpd_bank(args.ictpd_mode) and not args.ictpd_bank:
         raise SystemExit("v1_tier: --ictpd-bank is required when ictpd_mode needs a prototype bank")
+    if needs_ictpd_v4_stats(args.ictpd_mode) and not args.ictpd_v4_stats:
+        raise SystemExit("v1_tier: --ictpd-v4-stats is required when ictpd_mode needs centre stats")
     v3_ictpd = args.ictpd_mode.startswith("v3_")
     v3_ecsr = args.ecsr_mode.startswith("v3_")
     v2_ictpd = args.ictpd_mode.startswith("v2_")
     v2_ecsr = args.ecsr_mode.startswith("v2_")
+    v4_ictpd = args.ictpd_mode.startswith("v4_")
+    v4_ecsr = args.ecsr_mode.startswith("v4_")
     v1_ictpd = args.ictpd_mode in LEGACY_ICTPD_MODES
     v1_ecsr = args.ecsr_mode in LEGACY_ECSR_MODES
-    if impl_version_num(args) == 3:
-        if v1_ictpd or v1_ecsr or v2_ictpd or v2_ecsr:
+    impl_num = impl_version_num(args)
+    if impl_num == 4:
+        if v1_ictpd or v1_ecsr or v2_ictpd or v2_ecsr or v3_ictpd or v3_ecsr:
+            raise SystemExit("impl-version 4 supports only off/v4 innovation modes")
+        if v4_ictpd and args.router_mode != "v3":
+            raise SystemExit("ICTPD v4 modes require --router-mode v3")
+        if args.router_mode == "v3" and args.tfm_mode != "diff_mean":
+            raise SystemExit("router-mode v3 requires --tfm-mode diff_mean")
+        if args.innovation_policy != "pulse":
+            raise SystemExit("Run4 impl-version 4 requires --innovation-policy pulse")
+        if (args.innovation_start != 5 or args.innovation_ramp != 5
+                or args.innovation_decay_start != 30 or args.innovation_end != 60
+                or abs(args.ictpd_weight - 0.10) > 1e-12 or abs(args.ecsr_weight - 0.05) > 1e-12
+                or args.ecsr_student_start != 5):
+            raise SystemExit(
+                "Run4 pre-registered schedule is start=5 ramp=5 decay_start=30 end=60 "
+                "ictpd_weight=0.10 ecsr_weight=0.05 ecsr_student_start=5"
+            )
+        want_istart = 6 if v4_ictpd else 5
+        if args.ictpd_student_start != want_istart:
+            raise SystemExit(
+                f"Run4 pre-registered schedule requires ictpd_student_start={want_istart} "
+                f"for ictpd_mode={args.ictpd_mode} (got {args.ictpd_student_start})"
+            )
+    elif impl_num == 3:
+        if v1_ictpd or v1_ecsr or v2_ictpd or v2_ecsr or v4_ictpd or v4_ecsr:
             raise SystemExit("impl-version 3 supports only off/v3 innovation modes")
         if v3_ictpd and args.router_mode != "v3":
             raise SystemExit("ICTPD v3 modes require --router-mode v3")
@@ -259,8 +318,8 @@ def validate_v1(args):
         if (v3_ictpd or v3_ecsr or args.router_mode == "v3") and args.innovation_policy != "pulse":
             raise SystemExit("Run3 router/v3 modes require --innovation-policy pulse")
     else:
-        if v3_ictpd or v3_ecsr or args.router_mode == "v3":
-            raise SystemExit("v3 modes/router_mode require --impl-version 3")
+        if v3_ictpd or v3_ecsr or v4_ictpd or v4_ecsr or args.router_mode == "v3":
+            raise SystemExit("v3/v4 modes/router_mode require --impl-version 3 or 4")
         if (v2_ictpd or v2_ecsr) and args.innovation_policy != "pulse":
             raise SystemExit("v2 innovation modes require --innovation-policy pulse")
     if args.innovation_policy == "pulse":
@@ -270,6 +329,10 @@ def validate_v1(args):
             raise SystemExit("pulse: require innovation_start <= innovation_decay_start < innovation_end")
         if not (0 <= args.ecsr_student_start < args.innovation_end):
             raise SystemExit("pulse: require 0 <= ecsr_student_start < innovation_end")
+        if not (0 <= args.ictpd_student_start < args.innovation_end):
+            raise SystemExit("pulse: require 0 <= ictpd_student_start < innovation_end")
+        if args.ictpd_student_start < args.innovation_start:
+            raise SystemExit("pulse: require ictpd_student_start >= innovation_start")
         if args.innovation_ramp < 1:
             raise SystemExit("pulse: require innovation_ramp >= 1")
     if args.save_diagnostic_epochs:
@@ -363,6 +426,62 @@ def load_ictpd_bank(args, model, fresh):
     if is_main_process():
         print(f"[ictpd] bank={args.ictpd_bank} sha256={digest} fresh_fit={fresh} meta={meta}", flush=True)
     return {"path": args.ictpd_bank, "sha256": digest, "fresh_fit": fresh, "meta": meta}
+
+
+def load_ictpd_v4_stats(args, model, fresh):
+    """Attach/verify the frozen ICTPD-v4 centre statistics for v4_full / v4_no_interv."""
+    mode = getattr(args, "ictpd_mode", "off")
+    if not needs_ictpd_v4_stats(mode):
+        if mode.startswith("v4_") and is_main_process():
+            print(f"[ictpd-v4] mode={mode} needs no centre stats", flush=True)
+        return None
+    path = getattr(args, "ictpd_v4_stats", "") or ""
+    if not path or not os.path.isfile(path):
+        raise SystemExit(f"ICTPD v4 centre stats not found: {path!r}")
+    digest = _sha256(path)
+    caller_sha = (getattr(args, "ictpd_v4_stats_sha", "") or "").strip()
+    if fresh:
+        if caller_sha and caller_sha != digest:
+            raise SystemExit(
+                f"ICTPD v4 stats hash mismatch: actual {digest} != --ictpd-v4-stats-sha {caller_sha}"
+            )
+        args.ictpd_v4_stats_sha = digest
+    else:
+        if not caller_sha:
+            raise SystemExit("resume: missing ictpd_v4_stats_sha from checkpoint/config; refusing unverified stats")
+        if digest != caller_sha:
+            raise SystemExit(f"ICTPD v4 stats hash changed: actual {digest} != checkpoint/config {caller_sha}")
+    with open(path, encoding="utf-8") as fh:
+        payload = json.load(fh)
+    if not isinstance(payload, dict):
+        raise SystemExit("ICTPD v4 stats must be a JSON object")
+    if payload.get("algorithm_version") != ICTPD_V4_STATS_VERSION:
+        raise SystemExit(
+            f"ICTPD v4 stats algorithm_version {payload.get('algorithm_version')!r} "
+            f"!= {ICTPD_V4_STATS_VERSION!r}"
+        )
+    if payload.get("split") != "val_fixed_256":
+        raise SystemExit(f"ICTPD v4 stats split {payload.get('split')!r} != 'val_fixed_256'")
+    if canonical_dataset(str(payload.get("dataset", ""))) != args.dataset:
+        raise SystemExit(
+            f"ICTPD v4 stats dataset {payload.get('dataset')!r} != {args.dataset!r}"
+        )
+    if not hasattr(model, "ictpd") or not hasattr(model.ictpd, "set_center_stats"):
+        raise SystemExit("ICTPD v4 stats given but the model has no v4 ICTPD module")
+    model.ictpd.set_center_stats(payload)
+    if is_main_process():
+        print(
+            f"[ictpd-v4] stats={path} sha256={digest} fresh_set={fresh} "
+            f"dataset={payload.get('dataset')} split={payload.get('split')}",
+            flush=True,
+        )
+    return {
+        "path": path,
+        "sha256": digest,
+        "algorithm_version": payload.get("algorithm_version"),
+        "dataset": payload.get("dataset"),
+        "split": payload.get("split"),
+    }
 
 
 def _sha256(path):
@@ -467,9 +586,11 @@ def core_config(args, world_size=1):
         "innovation_decay_start": args.innovation_decay_start,
         "innovation_end": args.innovation_end,
         "ecsr_student_start": args.ecsr_student_start,
+        "ictpd_student_start": args.ictpd_student_start,
         "ictpd_weight": args.ictpd_weight,
         "ecsr_weight": args.ecsr_weight,
         "ictpd_bank_sha": (args.ictpd_bank_sha or "").strip(),
+        "ictpd_v4_stats_sha": (getattr(args, "ictpd_v4_stats_sha", "") or "").strip(),
         "git_commit": git_commit(),
         "impl_version": impl_version(args),
     }
@@ -538,6 +659,8 @@ def fmt_innov_value(key, value):
 
 def main():
     args = parse_args()
+    if args.ictpd_student_start is None:
+        args.ictpd_student_start = 6 if args.ictpd_mode.startswith("v4_") else args.innovation_start
     args.dataset = canonical_dataset(args.dataset)
     args.impl_version = impl_version(args)
     validate_v1(args)
@@ -564,6 +687,7 @@ def main():
     # ---- resume validation happens BEFORE any output is created or overwritten ----
     resume_path = resolve_resume(args, run_dir, ckpt_dir)
     caller_bank_sha = (args.ictpd_bank_sha or "").strip()
+    caller_stats_sha = (getattr(args, "ictpd_v4_stats_sha", "") or "").strip()
     resume_cfg = None
     resume_ckpt = None
     if resume_path:
@@ -577,8 +701,8 @@ def main():
             args.innovation_policy != "legacy"
             or impl_version_num(args) != 2
             or args.router_mode != "off"
-            or args.ictpd_mode.startswith(("v2_", "v3_"))
-            or args.ecsr_mode.startswith(("v2_", "v3_"))
+            or args.ictpd_mode.startswith(("v2_", "v3_", "v4_"))
+            or args.ecsr_mode.startswith(("v2_", "v3_", "v4_"))
         )
         # The checkpoint/config hash is authoritative; a CLI hash must agree with it.
         old_bank_sha = (
@@ -597,6 +721,21 @@ def main():
                         f"--ictpd-bank-sha {caller_bank_sha} != checkpoint/config hash {old_bank_sha}"
                     )
         args.ictpd_bank_sha = old_bank_sha
+        old_stats_sha = (
+            old_args.get("ictpd_v4_stats_sha")
+            or (resume_cfg or {}).get("ictpd_v4_stats_sha")
+            or ((resume_cfg or {}).get("ictpd_v4_center_stats") or {}).get("sha256")
+            or ""
+        ).strip()
+        if needs_ictpd_v4_stats(args.ictpd_mode):
+            if not old_stats_sha:
+                if strict_resume:
+                    raise SystemExit("resume: checkpoint/config has no ictpd_v4_stats_sha; refusing unverified stats")
+            elif caller_stats_sha and caller_stats_sha != old_stats_sha:
+                raise SystemExit(
+                    f"--ictpd-v4-stats-sha {caller_stats_sha} != checkpoint/config hash {old_stats_sha}"
+                )
+        args.ictpd_v4_stats_sha = old_stats_sha
         core = core_config(args, world)
         core_compare = core
         if not strict_resume:
@@ -631,6 +770,7 @@ def main():
     # Fresh runs fit the frozen bank from the just-initialized student; resumes verify the
     # bank provenance and hash against the checkpoint config before loading optimizer state.
     bank_info = load_ictpd_bank(args, model, fresh=not resume_path)
+    stats_info = load_ictpd_v4_stats(args, model, fresh=not resume_path)
 
     complexity = {}
     if is_main_process():
@@ -674,6 +814,7 @@ def main():
                 "steps_per_epoch": steps_per_epoch,
                 "environment": environment_info(),
                 "ictpd_bank": bank_info,
+                "ictpd_v4_center_stats": stats_info,
                 "innovation": {
                     "ictpd_mode": args.ictpd_mode,
                     "ecsr_mode": args.ecsr_mode,
@@ -687,6 +828,7 @@ def main():
                     "decay_start": args.innovation_decay_start,
                     "end": args.innovation_end,
                     "ecsr_student_start": args.ecsr_student_start,
+                    "ictpd_student_start": args.ictpd_student_start,
                 },
                 "hash_note": "split_fingerprints.sha256 is full SHA256; sha256_16 is the legacy truncated form",
             }
@@ -829,6 +971,7 @@ def main():
                             "start": args.innovation_start, "ramp": args.innovation_ramp,
                             "decay_start": args.innovation_decay_start, "end": args.innovation_end,
                             "ecsr_student_start": args.ecsr_student_start,
+                            "ictpd_student_start": args.ictpd_student_start,
                             "ictpd_weight": args.ictpd_weight, "ecsr_weight": args.ecsr_weight,
                         },
                     }, f, indent=2)
@@ -960,6 +1103,7 @@ def main():
             "flops_g": complexity.get("flops_g"),
             "csv": csv_path,
             "ictpd_bank": bank_info,
+            "ictpd_v4_center_stats": stats_info,
             "innovation": {
                 "ictpd_mode": args.ictpd_mode,
                 "ecsr_mode": args.ecsr_mode,
@@ -970,6 +1114,7 @@ def main():
                 "decay_start": args.innovation_decay_start,
                 "end": args.innovation_end,
                 "ecsr_student_start": args.ecsr_student_start,
+                "ictpd_student_start": args.ictpd_student_start,
                 "ictpd_weight": args.ictpd_weight,
                 "ecsr_weight": args.ecsr_weight,
             },

@@ -1,0 +1,186 @@
+{
+  "schema": "run4-plan-1",
+  "version": "v1_tier",
+  "dataset": "SYSU",
+  "dataset_dir": "SYSU-CD-256",
+  "seed": 42,
+  "impl_version": "run4-router-1",
+  "impl_version_num": 4,
+  "source_doc": "docs/temporary/TIER-CD_Run3_训练复盘与轻量化六指标改进方案.md",
+  "source_doc_sha256": "e5b3bf8e02bfe22530841b08e25d164c7daf8ef1a8867b524df85f62e57f5ec1",
+  "created_utc": "2026-12-16T08:24:00Z",
+  "gpu": 1,
+  "train_protocol": "strict",
+  "eval_split": "val",
+  "epochs": 200,
+  "batch_size": 16,
+  "assets": {
+    "ictpd_bank": {
+      "path": "/share_datasets/yqwang/checkpoints/TIER-CD/v1_tier/assets/SYSU-CD-256/ictpd_bank_k16.pth",
+      "sha256": "fbe9987cea3f0b8090d93ac1535f98e68e64e19afc9d7dcb6a425ba94b8ec44c"
+    },
+    "ictpd_v4_center_stats": {
+      "path": "/share_datasets/yqwang/checkpoints/TIER-CD/v1_tier/assets/SYSU-CD-256/ictpd_v4_center_stats.json",
+      "sha256": "e30ba7af3857251f9a51f640e592bc2d7ebac723991a9e1ef887952290f5534a",
+      "local_path": "docs/experiments/v1_tier/Run4_ictpd_v4_center_stats.json"
+    }
+  },
+  "schedule": {
+    "ictpd_teacher_start": 5,
+    "ictpd_student_start": 6,
+    "ecsr_student_start": 5,
+    "ramp_epochs": 5,
+    "decay_start": 30,
+    "end": 60,
+    "ictpd_weight": 0.1,
+    "ecsr_weight": 0.05
+  },
+  "gate_spec": {
+    "performance": {
+      "f1_baseline_pp": 0.5,
+      "iou_direction": "positive",
+      "tail20_margin_pp": -0.3,
+      "vs_control_pp": 0.2
+    },
+    "ictpd": {
+      "coverage_pos_min": 0.3,
+      "coverage_neg_min": 0.3,
+      "g_positive_fraction_max": 0.9,
+      "g_gap_min": 0.0,
+      "counterfactual_both_negative": true
+    },
+    "ecsr": {
+      "pair_auroc_min": 0.6,
+      "pair_selected_frac_min": 0.05,
+      "pair_selected_frac_max": 0.9,
+      "pair_min_n_each_direction": 50,
+      "pair_sep_u_le0_min": 0.0
+    },
+    "delivery_six_metrics_all_positive": true
+  },
+  "stages": {
+    "screen": {
+      "approved": true,
+      "arms": [
+        {
+          "arm": "B",
+          "run": "Run4_B_sysu_seed42_strict",
+          "router_mode": "off",
+          "ictpd_mode": "off",
+          "ecsr_mode": "off",
+          "gates": []
+        },
+        {
+          "arm": "A",
+          "run": "Run4_A_sysu_seed42_strict",
+          "router_mode": "v3",
+          "ictpd_mode": "off",
+          "ecsr_mode": "off",
+          "gates": []
+        },
+        {
+          "arm": "I4",
+          "run": "Run4_I4_sysu_seed42_strict",
+          "router_mode": "v3",
+          "ictpd_mode": "v4_full",
+          "ecsr_mode": "off",
+          "gates": [
+            "ictpd"
+          ]
+        },
+        {
+          "arm": "E4_POINT",
+          "run": "Run4_E4_POINT_sysu_seed42_strict",
+          "router_mode": "off",
+          "ictpd_mode": "off",
+          "ecsr_mode": "v4_point",
+          "gates": [
+            "ecsr_point"
+          ]
+        },
+        {
+          "arm": "E4",
+          "run": "Run4_E4_sysu_seed42_strict",
+          "router_mode": "off",
+          "ictpd_mode": "off",
+          "ecsr_mode": "v4_full",
+          "gates": [
+            "ecsr"
+          ]
+        }
+      ]
+    },
+    "controls": {
+      "approved": false,
+      "requires": [],
+      "arms": [
+        {
+          "arm": "I4_SIGN",
+          "run": "Run4_I4_SIGN_sysu_seed42_strict",
+          "router_mode": "v3",
+          "ictpd_mode": "v4_sign",
+          "ecsr_mode": "off",
+          "gates": [
+            "ictpd"
+          ]
+        },
+        {
+          "arm": "I4_NOINTERV",
+          "run": "Run4_I4_NOINTERV_sysu_seed42_strict",
+          "router_mode": "v3",
+          "ictpd_mode": "v4_no_interv",
+          "ecsr_mode": "off",
+          "gates": [
+            "ictpd"
+          ]
+        },
+        {
+          "arm": "E4_PAIR",
+          "run": "Run4_E4_PAIR_sysu_seed42_strict",
+          "router_mode": "off",
+          "ictpd_mode": "off",
+          "ecsr_mode": "v4_pair",
+          "gates": []
+        }
+      ]
+    },
+    "seeds": {
+      "approved": false,
+      "requires": [],
+      "arms": []
+    },
+    "joint": {
+      "approved": false,
+      "requires": [],
+      "arms": [
+        {
+          "arm": "A_E4",
+          "run": "Run4_A_E4_sysu_seed42_strict",
+          "router_mode": "v3",
+          "ictpd_mode": "off",
+          "ecsr_mode": "v4_full",
+          "gates": []
+        },
+        {
+          "arm": "I4_E4",
+          "run": "Run4_I4_E4_sysu_seed42_strict",
+          "router_mode": "v3",
+          "ictpd_mode": "v4_full",
+          "ecsr_mode": "v4_full",
+          "gates": []
+        }
+      ]
+    },
+    "cross": {
+      "approved": false,
+      "requires": [],
+      "arms": []
+    },
+    "freeze": {
+      "approved": false,
+      "requires": [],
+      "arms": []
+    }
+  },
+  "stop_rule": "Pre-registered screen gates only. No test split access before a validation-passing candidate is frozen; GPU 1 only, never GPU 0."
+}

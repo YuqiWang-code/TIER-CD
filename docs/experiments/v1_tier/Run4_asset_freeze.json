@@ -1,0 +1,40 @@
+{
+  "schema": "run4-asset-freeze-1",
+  "frozen_utc": "2026-12-16T08:33:39Z",
+  "plan": {
+    "path": "docs/experiments/v1_tier/Run4_plan.json",
+    "sha256": "eadd39e133c1ee98cefa59fa7ccdb09e3a75a9c5fc2b19bd3e7bf15f9405a81c"
+  },
+  "source_doc": {
+    "path": "docs/temporary/TIER-CD_Run3_训练复盘与轻量化六指标改进方案.md",
+    "sha256": "e5b3bf8e02bfe22530841b08e25d164c7daf8ef1a8867b524df85f62e57f5ec1"
+  },
+  "assets": {
+    "ictpd_bank": {
+      "server_path": "/share_datasets/yqwang/checkpoints/TIER-CD/v1_tier/assets/SYSU-CD-256/ictpd_bank_k16.pth",
+      "sha256": "fbe9987cea3f0b8090d93ac1535f98e68e64e19afc9d7dcb6a425ba94b8ec44c",
+      "source": "build_ictpd_bank.py SYSU train-only 512 pairs seed2026 k16 tau0.1 (Run1 asset, frozen)"
+    },
+    "ictpd_v4_center_stats": {
+      "server_path": "/share_datasets/yqwang/checkpoints/TIER-CD/v1_tier/assets/SYSU-CD-256/ictpd_v4_center_stats.json",
+      "local_path": "docs/experiments/v1_tier/Run4_ictpd_v4_center_stats.json",
+      "sha256": "e30ba7af3857251f9a51f640e592bc2d7ebac723991a9e1ef887952290f5534a",
+      "built_by": "tools/build_ictpd_v4_stats.py --input <Run3_I3 diagnostics_val_last/best> --output docs/experiments/v1_tier/Run4_ictpd_v4_center_stats.json",
+      "source": "Run3 I3 fixed val 256 pairs, epochs 12 (best) & 199 (last)"
+    }
+  },
+  "complexity": {
+    "B_E4_E4_POINT": {
+      "deploy_params_m": 2.894018,
+      "flops_g_v1": 1.062109184
+    },
+    "A_I4": {
+      "deploy_params_m": 2.902276,
+      "flops_g_router_measured": 1.066586112,
+      "router_params": 8258,
+      "router_macs_theory": 4476928
+    }
+  },
+  "gpu_policy": "GPU 1 only (CUDA_VISIBLE_DEVICES=1); never GPU 0",
+  "note": "Frozen before Run4 training; do not overwrite existing assets without FORCE=1."
+}

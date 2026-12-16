@@ -1,0 +1,140 @@
+# TIER-CD v1_tier Run4 设计与执行记录
+
+- 状态：**实现中（设计/预注册阶段，GPU1-only 未启动）**
+- 开始日期：2026-12-16
+- 设计来源：`docs/temporary/TIER-CD_Run3_训练复盘与轻量化六指标改进方案.md`
+  （sha256 `e5b3bf8e02bfe22530841b08e25d164c7daf8ef1a8867b524df85f62e57f5ec1`）
+- 预注册计划：`docs/experiments/v1_tier/Run4_plan.json`（schema `run4-plan-1`）
+- 实现版本：`impl_version = "run4-router-1"`（`--impl-version 4`）
+- 数据集 / 种子：SYSU-CD-256 / seed 42；protocol=strict，每轮在 val 选最佳 checkpoint
+- GPU 约束：**只用 GPU 1**（`CUDA_VISIBLE_DEVICES=1`，脚本拒绝其他 GPU，卡 1 忙则等待，绝不使用 GPU 0）
+- test 边界：预注册门与冻结验证通过之前不访问 test
+
+## 1. 一句话
+
+Run4 针对 Run3 复盘的两个机制缺口：I3 路由只被掩码/任务辅助监督、没有逐格变化证据方向监督（I3 路由在稳定格与变化格都趋近 +0.4，AUROC≈0.52）；E3 的无教师改写候选在 99% 情况下被选中且净收益为负（净损伤 −425,229 px）。方案：I4 用固定 val 中心统计把逐格证据转成有向软目标（中心对照只做有价值的格，方向 + 可靠性加权），E4 去掉独立教师改写，直接对结构错误像素做半径 4 的相邻配对排序监督（Add 配最难 TN，Remove 配最难 TP）。
+
+## 2. Run3 复盘（证据）
+
+| 项目 | 结果 |
+|---|---|
+| Run3 screen（5 臂 SYSU seed42，GPU1） | 全部 200 epoch 完成 |
+| B strict-test | Best F1 0.8188 / IoU 0.6929 |
+| I3 | Best F1 0.8187（Δ−0.006pp）/ IoU Δ−0.0228pp → 性能未过（需 ≥+0.50pp） |
+| E3_WEIGHT | Best F1 0.8137 / IoU 0.6879（Recall +0.76pp、Precision −0.80pp、F1 −0.51pp） |
+| 机制门 | I3：g_gap +0.0027 过；raw AUROC 0.5199 < 0.60；g_positive_fraction 0.996 > 0.90 → fail；E3：raw precision 0.0315 < 0.90、net_gain −0.000547 < 0 → fail |
+
+详细 Run3 定稿与审计见 `docs/experiments/v1_tier/Run3_设计与执行记录.md`、`docs/experiments/v1_tier/Run3_审计报告.md`。
+
+## 3. Run4 预注册臂（screen）
+
+| 臂 | run 名 | router | ictpd | ecsr | 门 |
+|---|---|---|---|---|---|
+| B | `Run4_B_sysu_seed42_strict` | off | off | off | 无（基线） |
+| A | `Run4_A_sysu_seed42_strict` | v3 | off | off | 无（router 对照） |
+| I4 | `Run4_I4_sysu_seed42_strict` | v3 | v4_full | off | ictpd |
+| E4_POINT | `Run4_E4_POINT_sysu_seed42_strict` | off | off | v4_point | ecsr_point（无门） |
+| E4 | `Run4_E4_sysu_seed42_strict` | off | off | v4_full | ecsr |
+
+只运行 screen（plan 中 `stages.screen.approved=true`）；controls（I4_SIGN/I4_NOINTERV/E4_PAIR）、joint、seeds、cross、freeze 均未批准。
+
+## 4. 轻量预算（相对 B）
+
+- router v3（A）：部署参数 2,902,276（+8,258），FLOPs 1.066586 G（+0.004477 G，+0.42%）
+- I4（ictpd v4）：训练辅助项，部署图同 A，无部署参数增加
+- E4 / E4_POINT（ecsr v4）：无训练参数（纯损失），部署图同 B（2,894,018 / 1.062109 G）
+
+## 5. 调度（预注册）
+
+- 主损失：C1 配方（hinge + lovasz 2.0，basic 增强，batch 16 单卡，200 epoch，warmup 5）
+- pulse：ICTPD teacher 教师 epoch 5 开始、学生 epoch 6 开始，经 5 轮升至 0.10；ECSR 学生 epoch 5 开始、5 轮升至 0.05；两者 epoch 30 衰减、epoch 60 结束
+- 教师损失在 [5, 60) 内不乘学生权重（仅 I4 有 teacher）
+- 梯度：主图与辅助参数分别 clip 1.0；grad diag 记录 epoch 5/6/10/30/59/60
+
+## 6. 资产（只读冻结）
+
+- 原型 bank：`/share_datasets/yqwang/checkpoints/TIER-CD/v1_tier/assets/SYSU-CD-256/ictpd_bank_k16.pth`
+  sha256 `fbe9987cea3f0b8090d93ac1535f98e68e64e19afc9d7dcb6a425ba94b8ec44c`
+- ICTPD v4 中心统计：`/share_datasets/yqwang/checkpoints/TIER-CD/v1_tier/assets/SYSU-CD-256/ictpd_v4_center_stats.json`
+  sha256 `e30ba7af3857251f9a51f640e592bc2d7ebac723991a9e1ef887952290f5534a`
+  本地副本 `docs/experiments/v1_tier/Run4_ictpd_v4_center_stats.json`
+  （来源：Run3_I3 固定 val 256 对诊断，stage2 μ0=0.5176/μ1=1.2152 → b=0.8664 τ=0.3488；stage3 μ0=0.2974/μ1=0.8991 → b=0.5982 τ=0.3009）
+
+## 7. 预注册门（取自 Run4_plan.json gate_spec）
+
+- 性能线（相对 B）：Best Val F1 Δ ≥ +0.50pp；IoU 同向；Tail20 F1 ≥ B − 0.30pp
+- 完整模块相对简单对照（相对 A / E4_POINT）：F1 Δ ≥ +0.20pp
+- I4 机制门（固定 val 诊断）：counterfactual delta_fp<0 且 delta_fn<0；coverage_pos ≥ 0.30；coverage_neg ≥ 0.30；g_positive_fraction ≤ 0.90；g_gap ≥ 0.0
+- E4 机制门（固定 val 诊断）：pair_auroc ≥ 0.60；pair_selected_frac ∈ [0.05, 0.90]；pair_add_n ≥ 50 且 pair_remove_n ≥ 50；pair_sep_mean_u_le0 ≥ 0.0
+- 交付目标（非门）：相对 B 六项指标（Recall/Precision/OA/F1/IoU/Kappa）未舍入差全部 > 0
+- 判定工具：`tools/summarize_v4_val.py` → `outputs/v1_tier/Run4_screen_report.json`
+- 停止规则：只按预注册 screen 门；未冻结验证通过候选前不访问 test
+
+## 8. 实现（本地）
+
+- `models/innovations/ictpd_v4.py`：ICTPDV4（v4_full / v4_no_interv / v4_sign）
+  - v4_full/v4_no_interv 复用父类 v3 原型预测与 v3 教师证据（`pair_errors`），
+    逐格对照报告中心统计 `μ0/μ1/b/τ` 生成有向软目标 `tanh((excess_clean-b)/τ)`，
+    方向权重 `a = w·|n-f|·1[(n-f)·t>0]`；分组（pos/neg）归一化分母
+    `max(Σa, 0.10·Σ|n-f|)`；`i4_*` 统计 15 项（route/pos_loss/neg_loss/pos_weight/
+    neg_weight/pos_mass/neg_mass/pos_cells_n/neg_cells_n/g_pos_mean/g_neg_mean/g_mean/
+    g_abs_mean/g_positive_fraction/i4_teacher）
+  - v4_sign 只保留 router 门控参数，无 reference/bank/predictor/center stats
+  - `diagnose_batch` 输出 `stage2/stage3` 标量 21 项与序列 12 项
+- `models/innovations/ecsr_v4.py`：ECSRV4（v4_full / v4_point / v4_pair）
+  - 无独立教师；结构错误像素（真实错误 + accepted 动作：`q≥0.5 且 margin≥0.30 且
+    add>remove`）做半径 4 邻域配对：Add 配最难 TN（`u_le0` 排序）；序列化与统计
+    `e4_student/e4_teacher/e4_l_add/e4_l_remove/e4_*_n`（含 pair_* 与 raw_* 指标）
+  - v4_point 仅 pointwise；v4_pair 仅配对（对照）；
+    `diagnose_batch` 输出配对数、AUROC、selected_frac、sep 均值等
+- `models/model.py`：v4 模式集成（v4 ictpd 复用 v3 教师证据视图，ecsr v4 走 v3/v4 同分支）
+- `models/engine.py`：v4 ictpd 教师窗口、`ictpd_student_start`、grad diag epoch 6
+- `models/train.py`：`--impl-version 4`、`--ictpd-v4-stats`、`--ictpd-v4-stats-sha`、
+  `--ictpd-student-start`、v4 字段写入 CSV/JSONL/config/summary；
+  v4 模式强制 `--router-mode v3`（除 ictpd v4_sign 外需 router v3），
+  预注册调度校验（start=5 ramp=5 decay_start=30 end=60 ictpd_weight=0.10
+  ecsr_weight=0.05 ecsr_student_start=5 ictpd_student_start=6）
+- `models/innovations/__init__.py`：导出 ECSRV4 / ICTPDV4 及模式
+- `tools/build_ictpd_v4_stats.py`：从 Run3_I3 固定 val 诊断生成中心统计
+- `tools/diagnose_v4.py`：固定 val 子集（默认 256 / seed 42）诊断，输出
+  `run4-diagnostics-1`（backbone、counterfactual delta_fp/delta_fn、
+  ICTPD v4 标量+序列、ECSR v4 标量+序列），仅 val，拒绝 test
+- `tools/summarize_v4_val.py`：`--check-run` 校验 + `run4-screen-report-1`
+  预注册门判定（performance / vs_control / delivery / ictpd / ecsr /
+  ecsr_point 参考），`--dry-run` 与 `--emit-stage`
+- `tools/smoke_run4.py`：GPU1-only 预检（脚本字节、计划门、10 臂 CLI、模型图、
+  4 臂短训练 smoke）
+- `tools/queue_run4.py` + `train_scripts/v1_tier/Run4/`：GPU1-only 队列
+  （train+diagnose best/last × 5 臂 + summarize，16 任务；GPU1 空闲内存
+  ≥12000 MiB 才启动，卡 1 忙则等待，绝不切卡 0；失败重试最多 2 次，
+  train 重试 `RESUME=auto`）
+- 本地测试：全量 `python -m pytest tests -q` → **368 passed**（其中
+  test_innovations_v4.py 67、test_innovations_v4_ecsr.py 43、
+  test_tools_diagnose_v4.py 14、test_tools_summarize_v4.py 56、
+  test_tools_smoke_run4.py 17）
+- `smoke_run4.py --device cpu --skip-train` 本地通过（scripts / plan_gate /
+  train_cli / model_complexity；GPU1 与真实训练检查留服务器）
+- 资产冻结记录：`docs/experiments/v1_tier/Run4_asset_freeze.json`
+- 快照：Run4 变化纳入后续 v1.2 模型快照
+
+## 9. 执行记录（按时间）
+
+- 2026-12-16 16:27 本地并行启动 5 个子任务（ICTPD v4 / ECSR v4 / diagnose_v4 / summarize_v4_val / 脚本与队列）；GPU1-only 队列待本地测试通过、上传服务器后启动。
+- 2026-12-16 16:33–16:49 `ecsr_v4.py`、`ictpd_v4.py`、`build_ictpd_v4_stats.py`、
+  `Run4_plan.json`、`Run4_ictpd_v4_center_stats.json`、`Run4_asset_freeze.json` 完成；
+  `model.py` / `innovations/__init__.py` / `engine.py` / `train.py` 接入；
+  `tests/test_innovations_v4.py` 67 passed、`tests/test_innovations_v4_ecsr.py` 43 passed
+- 2026-12-16 16:57 Run4 脚本与 `tools/queue_run4.py` 交付（字节检查、bash -n、
+  单元/集成测试通过）
+- 2026-12-16 17:02–17:37 `tools/summarize_v4_val.py`（56 tests）、
+  `tools/smoke_run4.py`（17 tests）、`tools/diagnose_v4.py`（14 tests）完成
+- 2026-12-16 17:39 全量本地测试 368 passed；本地 CPU smoke（`--skip-train`）通过
+- 服务器上传 / GPU1 smoke / 队列启动：见下方回填（待执行）
+
+## 10. 待办
+
+- [x] 本地实现集成与全量测试（368 passed）
+- [ ] 服务器上传（低占用时刻）并核对 .commit
+- [ ] 服务器 GPU1 smoke（最低 12,000 MiB 空闲才启动），队列运行 5 臂 screen
+- [ ] 下载 doc/xlsx 产物（dry-run 先审后写），回填本记录
+- [ ] 判定门与候选下一步
