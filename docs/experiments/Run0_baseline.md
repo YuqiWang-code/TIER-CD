@@ -102,7 +102,7 @@ python tools/collect_metrics.py
 ## 7. 已知问题与备注
 
 - 本 Run 使用 **test-as-val**，best 选择受测试集影响，不能当作严格泛化结果；strict 协议（train/val 选模、test 只评一次）另开 Run。
-- 训练 loss 的 Lovász 为 logit 版，与 HAM-CD 的概率版不同（见 `docs/temporary/HAM-CD_源码核验.md` §2.1），后续做损失消融时需单列。
+- 训练 loss 的 Lovász 为 logit 版，与 HAM-CD 的概率版不同（见 `docs/已归档的想法和快照/v0_baseline/HAM-CD_源码核验.md` §2.1），后续做损失消融时需单列。
 - CDD 的 label 为 JPEG，二值化固定 ≥128；与其它数据集不可混用阈值。
 - 每 epoch 全量 test 评估会拉长训练时间；若需缩短，可把 `--eval-every` 设为 2，但会降低 best 选择精度，本 Run 保持 1。
 

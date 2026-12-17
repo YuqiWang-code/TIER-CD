@@ -8,7 +8,7 @@
 - 实验协议：`strict`，单卡，全局 batch 16，crop 256，200 epoch，无 `--limit-*`
 - 数据集：SYSU-CD-256（筛选）→ LEVIR-CD-256 / WHU-CD-256 / CDD-CD-256（确认）
 - 选择依据：**只看验证集**；测试集只在 freeze 清单登记后运行一次
-- 上级规范：`docs/temporary/TIER-CD_v1_TIER_Run1_创新模块实施方案.md` §6–§7
+- 上级规范：`docs/已归档的想法和快照/v1_tier/TIER-CD_v1_TIER_Run1_创新模块实施方案.md` §6–§7
 
 ## 1. 目的
 

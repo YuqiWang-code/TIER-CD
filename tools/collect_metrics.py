@@ -33,6 +33,17 @@ RUN3_RE = re.compile(
     r"^Run3_(?P<arm>[A-Z0-9_]+)_(?P<ds>levir|whu|sysu|cdd)_seed(?P<seed>[0-9]+)_strict$"
 )
 EXPECTED_RUN3_IMPL = "run3-router-1"
+RUN4_RE = re.compile(
+    r"^Run4_(?P<arm>[A-Z0-9_]+)_(?P<ds>levir|whu|sysu|cdd)_seed(?P<seed>[0-9]+)_strict$"
+)
+EXPECTED_RUN4_IMPL = "run4-router-1"
+RUN4_ARM_MODES = {
+    "B": ("off", "off", "off"),
+    "A": ("v3", "off", "off"),
+    "I4": ("v3", "v4_full", "off"),
+    "E4_POINT": ("off", "off", "v4_point"),
+    "E4": ("off", "off", "v4_full"),
+}
 HEADERS = [
     "Version", "Run", "Dataset", "Protocol", "Seed", "Best Epoch",
     "Recall", "Precision", "OA", "F1", "IoU", "Kappa",
@@ -46,6 +57,14 @@ def _run3_meta(version: str, run: str) -> dict | None:
     if version != "v1_tier":
         return None
     m = RUN3_RE.match(run or "")
+    return m.groupdict() if m else None
+
+
+def _run4_meta(version: str, run: str) -> dict | None:
+    """Return parsed Run4 run-name parts for strict v1_tier Run4 rows, else None."""
+    if version != "v1_tier":
+        return None
+    m = RUN4_RE.match(run or "")
     return m.groupdict() if m else None
 
 
@@ -68,6 +87,48 @@ def _check_run3_identity(version: str, run: str, dataset: str, parsed: dict, cfg
         raise RuntimeError(
             f"{run}: config.impl_version={cfg.get('impl_version')!r}, need {EXPECTED_RUN3_IMPL!r}"
         )
+    if summary:
+        if summary.get("run") != run:
+            raise RuntimeError(f"{run}: summary.run={summary.get('run')!r} != run dir {run!r}")
+        if summary.get("protocol") != "strict":
+            raise RuntimeError(f"{run}: summary.protocol={summary.get('protocol')!r}, need 'strict'")
+        sb = summary.get("best_f1")
+        if sb is not None and abs(float(sb) - float(parsed["f1"])) > 1e-4:
+            raise RuntimeError(
+                f"{run}: summary.best_f1={sb!r} != train_log max f1={parsed['f1']!r}"
+            )
+
+
+def _check_run4_identity(version: str, run: str, dataset: str, parsed: dict, cfg: dict, summary: dict) -> None:
+    """Validate Run4 strict-val rows before they reach the xlsx table."""
+    meta = _run4_meta(version, run)
+    if not meta:
+        return
+    if cfg.get("version") != "v1_tier":
+        raise RuntimeError(f"{run}: config.version={cfg.get('version')!r}, need 'v1_tier'")
+    if cfg.get("run") != run:
+        raise RuntimeError(f"{run}: config.run={cfg.get('run')!r} != run dir {run!r}")
+    if cfg.get("protocol") != "strict":
+        raise RuntimeError(f"{run}: config.protocol={cfg.get('protocol')!r}, need 'strict'")
+    if str(cfg.get("seed", "")) != meta["seed"]:
+        raise RuntimeError(f"{run}: config.seed={cfg.get('seed')!r} != run seed {meta['seed']}")
+    if cfg.get("dataset") != dataset:
+        raise RuntimeError(f"{run}: config.dataset={cfg.get('dataset')!r} != {dataset!r}")
+    if cfg.get("impl_version") != EXPECTED_RUN4_IMPL:
+        raise RuntimeError(
+            f"{run}: config.impl_version={cfg.get('impl_version')!r}, need {EXPECTED_RUN4_IMPL!r}"
+        )
+    expected_modes = RUN4_ARM_MODES.get(meta["arm"])
+    if expected_modes is not None:
+        actual = (
+            cfg.get("router_mode"),
+            cfg.get("ictpd_mode"),
+            cfg.get("ecsr_mode"),
+        )
+        if actual != expected_modes:
+            raise RuntimeError(
+                f"{run}: modes (router, ictpd, ecsr)={actual}, need {expected_modes} for arm {meta['arm']}"
+            )
     if summary:
         if summary.get("run") != run:
             raise RuntimeError(f"{run}: summary.run={summary.get('run')!r} != run dir {run!r}")
@@ -141,6 +202,7 @@ def build_record(ds_dir: Path, log: Path, parsed: dict, cfg: dict, comp: dict) -
     test_json = _json(ds_dir / "test_metrics.json")
     summary = _json(ds_dir / "summary.json")
     _check_run3_identity(version, run, dataset, parsed, cfg, summary)
+    _check_run4_identity(version, run, dataset, parsed, cfg, summary)
 
     if protocol == "strict" and test_json.get("split") == "test":
         _check_strict_test(ds_dir, test_json, summary, cfg)
@@ -170,6 +232,13 @@ def build_record(ds_dir: Path, log: Path, parsed: dict, cfg: dict, comp: dict) -
         arm = _run3_meta(version, run)["arm"]
         note += (
             f"; Run3 arm={arm} impl={cfg.get('impl_version', '')}"
+            f" router={cfg.get('router_mode', '')}"
+            f" ictpd={cfg.get('ictpd_mode', '')} ecsr={cfg.get('ecsr_mode', '')}"
+        )
+    if _run4_meta(version, run) is not None:
+        arm = _run4_meta(version, run)["arm"]
+        note += (
+            f"; Run4 arm={arm} impl={cfg.get('impl_version', '')}"
             f" router={cfg.get('router_mode', '')}"
             f" ictpd={cfg.get('ictpd_mode', '')} ecsr={cfg.get('ecsr_mode', '')}"
         )

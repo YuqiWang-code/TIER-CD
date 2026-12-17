@@ -1,6 +1,6 @@
 # TIER-CD v1_tier Run4 设计与执行记录
 
-- 状态：**实现中（设计/预注册阶段，GPU1-only 未启动）**
+- 状态：**screen 完成（2026-12-17 11:07 正式报告）；候选门全部 fail，未进入下一阶段、未冻结、未访问 test**
 - 开始日期：2026-12-16
 - 设计来源：`docs/temporary/TIER-CD_Run3_训练复盘与轻量化六指标改进方案.md`
   （sha256 `e5b3bf8e02bfe22530841b08e25d164c7daf8ef1a8867b524df85f62e57f5ec1`）
@@ -186,12 +186,64 @@ Run4 针对 Run3 复盘的两个机制缺口：I3 路由只被掩码/任务辅�
   （覆盖中间诊断）与 `summarize.sh` 生成正式 `Run4_screen_report.json`。
   E4 单臂在 GPU1 约 39–41 s/epoch（GPU1 当前仅此任务，~2.9 GB 显存），
   预计 2026-12-17 11:15 前后完成。
+- 2026-12-17 11:07 `E4` 在 GPU1 完成全部 200 epochs（`elapsed=7297s`，
+  `[done] best_f1=0.8128`，`summary.json finished="2026-12-17 11:07:16"`）。
+  修正版 watcher 在 11:07:38 检测到 `finished` 后自动执行 `diagnose_one.sh E4 42`
+  （best/last 诊断 `ictpd_available=false`、`ecsr_available=true`）与 `summarize.sh`，
+  写出正式 `Run4_screen_report.json`（31,863 B，schema `run4-screen-report-1`，
+  `created_utc=2026-12-17T03:07:48Z`，`complete=true`）；中间报告
+  `Run4_screen_report.premature_20261217_0910.json` 保留隔离。
+- 2026-12-17 11:22–11:27 探查服务器（GPU1 free 32,096 MiB、GPU0 仍由 bqwang 占用未触碰；
+  无 Run4/orchestrator/watcher 进程）；`python tools/server_sync.py download
+  --source-abs /home/yqwang/outputs/TIER-CD/v1_tier outputs/v1_tier` 下载 149/149 文件；
+  正式报告副本复制到 `docs/experiments/v1_tier/Run4_screen_report.json`。
+  扩展 `tools/collect_metrics.py`（`RUN4_RE`、`EXPECTED_RUN4_IMPL="run4-router-1"`、
+  臂模式表校验、Run4 备注），`--version v1_tier --dry-run` 16 行校验通过后写入
+  `docs/experiment_metrics.xlsx`（新增 Run4 五臂 strict-val 行，表内共 37 条有效记录）。
+  同时提交 docs 归档整理（旧 `docs/temporary/` 任务书移入
+  `docs/已归档的想法和快照/`、相关链接更新）。
 
 ## 10. 待办
 
 - [x] 本地实现集成与全量测试（368 passed）
 - [x] 服务器上传（低占用时刻）并核对 .commit
 - [x] 服务器 GPU1 smoke（最低 12,000 MiB 空闲才启动）
-- [ ] 5 臂 screen 并行训练（B/A/I4/E4_POINT 已完成并补齐诊断；E4 重训中，watcher 自动 diagnose+summarize）
-- [ ] 下载 doc/xlsx 产物（dry-run 先审后写），回填本记录
-- [ ] 判定门与候选下一步
+- [x] 5 臂 screen 并行训练（B/A/I4/E4_POINT 已完成并补齐诊断；E4 重训后 11:07 完成，watcher 自动 diagnose+summarize）
+- [x] 下载 doc/xlsx 产物（dry-run 先审后写），回填本记录
+- [x] 判定门与候选下一步（候选门全部 fail，停止，不进入 controls/joint/seeds/cross/freeze）
+
+## 11. Screen 结果（2026-12-17 11:07 正式报告）
+
+报告：`outputs/v1_tier/Run4_screen_report.json`（本地副本
+`docs/experiments/v1_tier/Run4_screen_report.json`，31,863 B，
+schema `run4-screen-report-1`，`created_utc=2026-12-17T03:07:48Z`，`complete=true`，
+`stage_approved=true`，plan sha256 `eadd39e133c1ee98cefa59fa7ccdb09e3a75a9c5fc2b19bd3e7bf15f9405a81c`）。
+5 臂均为 SYSU-CD-256 / seed 42 / strict-val（200/200 epoch，val 选 best；**未访问 test**）。
+
+| 臂 | Best epoch | Best Val F1 | IoU | Recall | Precision | OA | Kappa | Tail20 F1 | Drop |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| B | 12 | 0.814004 | 0.686346 | 0.808586 | 0.819495 | 0.920446 | 0.763409 | 0.798003 | 0.017445 |
+| A | 31 | 0.813179 | 0.685173 | 0.792628 | 0.834824 | 0.921590 | 0.763604 | 0.790012 | 0.023214 |
+| I4 | 31 | 0.812304 | 0.683933 | 0.793432 | 0.832096 | 0.921058 | 0.762359 | 0.794638 | 0.016933 |
+| E4_POINT | 16 | 0.816017 | 0.689214 | 0.813671 | 0.818377 | 0.921007 | 0.765725 | 0.796629 | 0.019296 |
+| E4 | 48 | 0.812847 | 0.684702 | 0.795853 | 0.830582 | 0.921099 | 0.762888 | 0.803782 | 0.009240 |
+
+预注册门判定（baseline = B；A / E4_POINT 为对照臂，不判门）：
+
+| 门 | I4 | E4 |
+|---|---|---|
+| performance（vs B） | **fail**：ΔF1 −0.170pp（需 ≥+0.50pp）、ΔIoU −0.2413pp（需 >0）、Δtail20 −0.3366pp（需 ≥−0.30pp） | **fail**：ΔF1 −0.1157pp、ΔIoU −0.1644pp；Δtail20 +0.5779pp 通过 |
+| vs_control | **fail**：vs A ΔF1 −0.0875pp（需 ≥+0.20pp） | **fail**：vs E4_POINT ΔF1 −0.3170pp（需 ≥+0.20pp） |
+| delivery（vs B 六项未舍入差全 > 0） | **fail**：recall −0.015154、f1 −0.001700、iou −0.002413、kappa −0.001050（precision +0.012601、oa +0.000612 为正） | **fail**：recall −0.012733、f1 −0.001157、iou −0.001644、kappa −0.000521（precision +0.011087、oa +0.000653 为正） |
+| ictpd 机制门（best / last） | **fail**：counterfactual best Δfp −67,476 但 Δfn +9,106（需两者均 <0）；last Δfp −45,502、Δfn +21,496；其余 coverage_pos 0.8517/0.7083、coverage_neg 0.8460/0.8282、g_positive_fraction 0.3226/0.2479、g_gap +0.5973/+0.6261 均过 | 不适用 |
+| ecsr 机制门（best / last） | 不适用 | **fail**：pair_auroc 0.3454/0.3048（需 ≥0.60）、pair_selected_frac 0.04897/0.03245（需 ∈[0.05,0.90]）、pair_sep_mean_u_le0 −0.02453/−0.04270（需 ≥0.0）；pair_add_n 4347/2521、pair_remove_n 4261/2532 均 ≥50 过 |
+
+`screen_summary`：`baseline=B, baseline_complete=true, passing_arms=[]`；
+`verdicts`：B=baseline、A/E4_POINT=control、I4=fail、E4=fail（`candidate_next_stage=false`）。
+**结论**：本轮两个机制假设（I4 有向中心对照路由、E4 相邻配对排序）在预注册 screen 门均未通过，
+按停止规则停止本轮：不开启 controls（I4_SIGN/I4_NOINTERV/E4_PAIR）、joint、seeds、cross、freeze，
+不访问 test，不写 test 行；Run4 五臂仅以 strict-val 记录入 `docs/experiment_metrics.xlsx`
+（表内 v1_tier 共 16 行：Run1 3 + Run2 3 + Run3 5 + Run4 5）。观察（不作结论）：
+E4 的 Tail20 F1 高于 B +0.579pp、Drop 0.924pp 为五臂最小；E4_POINT Best Val F1 0.816017
+为五臂最高（对照臂，不参与候选判定）；ICTPD v4 的 counterfactual 只降低 FP 而 FN 增加，
+ECSR v4 的配对分数排序方向与假设相反（AUROC < 0.5），留待后续复盘。

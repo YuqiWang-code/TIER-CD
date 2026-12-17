@@ -1,6 +1,6 @@
 # TIER-CD v1_tier Run2 设计与执行记录
 
-- 依据：`docs/temporary/TIER-CD_v1_tier_Run2_Audit_and_Iteration.md`（审计快照 `12e6824f2c44af09ad940c52139c8daeaec06857`，main）
+- 依据：`docs/已归档的想法和快照/v1_tier/TIER-CD_v1_tier_Run2_Audit_and_Iteration.md`（审计快照 `12e6824f2c44af09ad940c52139c8daeaec06857`，main）
 - Run1 审计/诊断基线：`docs/experiments/v1_tier/Run1_设计与执行记录.md`、`outputs/v1_tier/Run1_{B,I,E}_sysu_seed42_strict/`
 - 运行环境：服务器 `/home/yqwang/projects/TIER-CD`，conda env `tiercd`（Python 3.10.21 / torch 2.14.0+cu132），数据集 `/share_datasets/CD`，输出 `/home/yqwang/outputs/TIER-CD`，权重 `/share_datasets/yqwang/checkpoints/TIER-CD`。
 - 本轮约束：**所有人/机制训练只使用 GPU 卡 0**（GPU1 被 CASA-CD 占用）；不访问 test 直到 freeze 批准；不覆盖 Run1/baseline 结果。
@@ -164,7 +164,7 @@ python tools/collect_metrics.py --version v1_tier
 
 ## 9. 审计证据索引
 
-- **读取的文档/记录**：`docs/temporary/TIER-CD_Run3_DSH.txt`（§1/§3/§7 等）；`docs/experiments/v1_tier/Run2_设计与执行记录.md`（审计前 SHA256 `1ba95cb3...`）；`Run2_plan.json`；`Run1_设计与执行记录.md` 与 Run1 诊断 JSON 的 scale 结构（核对 §3 的 stage0/stage1 命名）。
+- **读取的文档/记录**：`docs/已归档的想法和快照/v1_tier/TIER-CD_Run3_DSH.txt`（§1/§3/§7 等）；`docs/experiments/v1_tier/Run2_设计与执行记录.md`（审计前 SHA256 `1ba95cb3...`）；`Run2_plan.json`；`Run1_设计与执行记录.md` 与 Run1 诊断 JSON 的 scale 结构（核对 §3 的 stage0/stage1 命名）。
 - **读取的代码（HEAD 4971dee / 434d50f 快照 `.tmp/run2_head`）**：`models/innovations/ictpd_v2.py`（82–114、250–321、327–462）、`ecsr_v2.py`（50–133、145–206）、`ecsr.py::real_structure`、`common.py::InnovationStats`、`engine.py`（21–25、227–267、340–471、475–534）、`model.py`（130–138、154–233）、`train.py`（48、199–273、322–395、396–537、660–782、802–844）、`test.py`（43–52、81–115、136–182、202–205）、`tools/diagnose_v2.py`（58、74–80、345、357–580、704–752、820–885、1025–1054）、`tools/summarize_v2_val.py`（65–78、296–453、456–535、570–755、1086–1180、1312–1477、1527–1765、2069–2098、2292–2325、2889–2917）、`tools/build_v2_freeze.py`（57、147、211、347–410、456、603、806）、`train_scripts/v1_tier/Run2/` 全部 `.sh` 与 README。
 - **读取的输出（本地 `outputs/v1_tier/Run2_*_sysu_seed42_strict/SYSU-CD-256/`）**：三臂 `config.json`、`summary.json`、`complexity.json`、`train_log.csv`（200 行）、`innovation_stats.jsonl`（200 行）、I2/E2 `grad_diag.jsonl`（4/3 行）、B `diagnostics_val_best.json`（692 B stub），以及 PowerShell 目录清单。缺失：三臂 `diagnostics_val_last.json`、I2/E2 `diagnostics_val_best.json`、`Run2_screen_report.json`、B `grad_diag.jsonl`、test 产物、本地权重与 bank 文件。
 - **使用命令**：`Get-ChildItem`/`Select-String`/`Get-FileHash`；Python 临时脚本（`.tmp/audit_*.py`）解析 JSON/CSV/JSONL 并调用 HEAD `summarize_v2_val.py::validate_config`；`git log`/`git status`/`git diff --stat d27bdc4..434d50f`/`git diff d27bdc4..HEAD -- models tools train_scripts tests`/`git show`。临时 `.tmp/run2_head`、`.tmp/audit_*` 不属交付物，收尾时清理，不触碰 `outputs/v1_tier`。

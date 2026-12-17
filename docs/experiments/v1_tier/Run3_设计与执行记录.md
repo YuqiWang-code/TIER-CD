@@ -1,7 +1,7 @@
 # TIER-CD Run3 设计与执行记录（v3：路由专家 + 教师蒸馏）
 
 - 轮次：Run3（`impl_version=3` / `innovation-policy pulse` / `protocol strict` / `tfm_mode=diff_mean`）
-- 规格：`docs/temporary/TIER-CD_Run3_DSH.txt`（用户 2026-12-16 指令）
+- 规格：`docs/已归档的想法和快照/v1_tier/TIER-CD_Run3_DSH.txt`（用户 2026-12-16 指令）
 - 计划：`docs/experiments/v1_tier/Run3_plan.json`（仅 `screen` 已批准，controls/seeds/joint/cross/freeze 未批准）
 - 审计输入：`docs/experiments/v1_tier/Run2_审计报告.md`（audit2，2026-12-16）
 - 硬件约束：**只用物理 GPU1**（`CUDA_VISIBLE_DEVICES=1`，进程内 cuda:0）；GPU0 始终不占用；脚本拒绝 `GPUS != 1`。

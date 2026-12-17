@@ -1,7 +1,7 @@
 # Run1 执行记录（基线诊断与配方候选）
 
 > 2026-12-13：本目录由 `docs/v0_baseline/` 迁入 `docs/已归档的想法和快照/v0_baseline/`；文中出现的旧路径均指本目录。
-> 规范来源：[docs/temporary/TIER-CD_Baseline_Run1.md](../temporary/TIER-CD_Baseline_Run1.md)（用户 2026-12-12 提供）。
+> 规范来源：[docs/已归档的想法和快照/v0_baseline/TIER-CD_Baseline_Run1.md](TIER-CD_Baseline_Run1.md)（用户 2026-12-12 提供）。
 > 本文记录**实际实现、运行状态与结果**；规范本身不复制，只记录差异与证据。
 > 代码位置：`models/`（Run1 修改）、`train_scripts/v0_baseline/Run1/`。
 
@@ -110,7 +110,7 @@ bash train_scripts/v0_baseline/Run1/test_final_all.sh C1 42
 
 ## 7. Run1 收尾阶段（2026-12-13 起）
 
-任务书：`docs/temporary/TIER-CD_Run1_Final_Baseline_Validation.md`。目标不是再设计 baseline，而是按预登记规则确定唯一 C1，并在四数据集 strict 对照；本阶段不换骨干、不加注意力/小波/Mamba/CLIP，不依据 test 选择组合、阈值或 checkpoint。
+任务书：`docs/已归档的想法和快照/v0_baseline/TIER-CD_Run1_Final_Baseline_Validation.md`。目标不是再设计 baseline，而是按预登记规则确定唯一 C1，并在四数据集 strict 对照；本阶段不换骨干、不加注意力/小波/Mamba/CLIP，不依据 test 选择组合、阈值或 checkpoint。
 
 ### 7.1 阶段与状态
 

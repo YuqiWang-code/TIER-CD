@@ -1,5 +1,7 @@
 # TIER-CD Baseline Run1：强基线构建与训练配方优化
 
+> 已归档 · 2026-12-16　实验结果见[Run1 执行记录](Run1_执行记录.md)。
+
 - 日期：2026-12-12
 - 仓库：https://github.com/YuqiWang-code/TIER-CD
 - 执行对象：本地 DSH / 代码代理
@@ -8,7 +10,7 @@
 
 ## 0. 给执行代理的任务
 
-先完整阅读当前仓库 `README.md`、`docs/experiments/Run0_baseline.md`、`docs/temporary/HAM-CD_源码核验.md`、`models/`、`train_scripts/`、`tools/` 和四个 Run0 日志及配置。以实际仓库和服务器环境为准，核对下文涉及的接口和数据集路径。
+先完整阅读当前仓库 `README.md`、`docs/experiments/Run0_baseline.md`、`docs/已归档的想法和快照/v0_baseline/HAM-CD_源码核验.md`、`models/`、`train_scripts/`、`tools/` 和四个 Run0 日志及配置。以实际仓库和服务器环境为准，核对下文涉及的接口和数据集路径。
 
 本次目标不是设计新的论文创新模块，而是建立一个可信、足够强、轻量且稳定的 baseline。重点排查损失函数、双时相数据增强、分类偏置、骨干微调策略、时相融合和深监督；每次只改变一个主要因素。先完成代码、测试和小规模 smoke test，再按实验优先级训练。不要在没有对照的情况下直接把所有改动叠加。
 

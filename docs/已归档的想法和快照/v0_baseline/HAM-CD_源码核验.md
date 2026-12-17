@@ -1,5 +1,7 @@
 # HAM-CD 源码核验与配方对照
 
+> 已归档 · 2026-12-16　项目采用的基线配方见[Run1 定稿报告](Run1_定稿报告.md)。
+
 - 日期：2026-12-12
 - 对象：HAM-CD 官方仓库 `https://github.com/guanguanboy/ham-cd`
 - 本地浅克隆：`.tmp/ham-cd`（已 gitignore），HEAD `99ec0b2`（2026-01-19，update readme）

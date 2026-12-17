@@ -1,0 +1,77 @@
+{
+  "schema": "run4-diagnostics-1",
+  "tool_version": "diagnose_v4-1.0",
+  "generated_utc": "2026-12-17T01:07:29+00:00",
+  "run": "Run4_B_sysu_seed42_strict",
+  "dataset": "SYSU-CD-256",
+  "split": "val",
+  "checkpoint": {
+    "path": "/share_datasets/yqwang/checkpoints/TIER-CD/v1_tier/Run4_B_sysu_seed42_strict/SYSU-CD-256/SYSU-CD-256_best_F1=0.8140.pth",
+    "sha256": "adfd809c7dcbc8f93512ad44c92ac79d2f2911022c682ad38f81cb0aa1832c4e",
+    "epoch": 12,
+    "best_f1": 0.8140037901154564,
+    "file": "SYSU-CD-256_best_F1=0.8140.pth",
+    "kind": "best"
+  },
+  "config": {
+    "impl_version": "run4-router-1",
+    "router_mode": "off",
+    "ictpd_mode": "off",
+    "ecsr_mode": "off",
+    "seed": 42,
+    "protocol": "strict",
+    "ictpd_bank": null,
+    "ictpd_v4_center_stats": null
+  },
+  "config_path": "/home/yqwang/outputs/TIER-CD/v1_tier/Run4_B_sysu_seed42_strict/SYSU-CD-256/config.json",
+  "subset": {
+    "size": 256,
+    "seed": 42,
+    "fingerprint": "f31d57f2ab2f8198eb085695d27dab805409b8f197eb72cfb90b73a4a4baaabd",
+    "num_images": 256,
+    "mode": "subset"
+  },
+  "backbone": {
+    "tp": 2989172,
+    "fp": 692031,
+    "fn": 579715,
+    "tn": 12516298,
+    "precision": 0.812009552312111,
+    "recall": 0.83756420419027,
+    "f1": 0.8245889361368447,
+    "iou": 0.7015323927848413,
+    "oa": 0.9241980314254761,
+    "kappa": 0.77625635687958
+  },
+  "counterfactual": {
+    "available": false,
+    "router_mode": "off",
+    "delta_fp": null,
+    "delta_fn": null,
+    "fp_actual": null,
+    "fn_actual": null,
+    "fp_no_gate": null,
+    "fn_no_gate": null,
+    "convention": "delta_fp = fp(actual_router_gates) - fp(router_gates_zeroed); delta_fn = fn(actual_router_gates) - fn(router_gates_zeroed). Unavailable when router_mode != 'v3'."
+  },
+  "ictpd": {
+    "available": false,
+    "mode": "off",
+    "scalars": {},
+    "series": {},
+    "series_meta": {}
+  },
+  "ecsr": {
+    "available": false,
+    "mode": "off",
+    "scalars": {},
+    "series": {},
+    "series_meta": {}
+  },
+  "assets": {
+    "ictpd_v4_stats": null,
+    "ckpt_resolved": "/share_datasets/yqwang/checkpoints/TIER-CD/v1_tier/Run4_B_sysu_seed42_strict/SYSU-CD-256/SYSU-CD-256_best_F1=0.8140.pth"
+  },
+  "errors": [],
+  "warnings": []
+}

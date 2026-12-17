@@ -2,7 +2,7 @@
 """Run1 phase-1 driver: B1 -> B2 -> B3 (SYSU, seed42, strict, val-only).
 
 The decisions are made with the pre-registered rules from
-``docs/temporary/TIER-CD_Run1_Final_Baseline_Validation.md``:
+``docs/已归档的想法和快照/v0_baseline/TIER-CD_Run1_Final_Baseline_Validation.md``:
 
 * pass if Best Val F1 improves by >= 0.50 pp AND the last-20-epoch mean drops
   by no more than 0.30 pp versus the parent;

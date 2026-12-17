@@ -2,7 +2,7 @@
 
 - 审计日期：2026-12-16（本地 Windows 审计；未访问服务器、未运行测试、未修改 Run2 运行输出）
 - 审计对象：Run2 screen 三臂 `Run2_B/I2/E2_sysu_seed42_strict`（SYSU-CD-256，seed42，strict val，200 epoch）
-- 审计依据：`docs/temporary/TIER-CD_Run3_DSH.txt` §1（尤其 a) Run2 收尾要求、b) Run2 全量审计）、§3、§7；`docs/experiments/v1_tier/Run2_设计与执行记录.md`；`docs/experiments/v1_tier/Run2_plan.json`；`models/`、`tools/`、`train_scripts/v1_tier/Run2/` 的 Run2 版本；`outputs/v1_tier/Run2_*/SYSU-CD-256/` 本地下载产物。
+- 审计依据：`docs/已归档的想法和快照/v1_tier/TIER-CD_Run3_DSH.txt` §1（尤其 a) Run2 收尾要求、b) Run2 全量审计）、§3、§7；`docs/experiments/v1_tier/Run2_设计与执行记录.md`；`docs/experiments/v1_tier/Run2_plan.json`；`models/`、`tools/`、`train_scripts/v1_tier/Run2/` 的 Run2 版本；`outputs/v1_tier/Run2_*/SYSU-CD-256/` 本地下载产物。
 - 代码快照：Run2 训练对应提交为 B 臂 `d27bdc4e5fc1b830af1038d2bc70e3c387bc9fff`、I2/E2 臂 `434d50fec5ba3a5705726b03bfb7d79307f3298f`；诊断修复提交 `fb8bc6f`；审计读取的 HEAD 为 `4971dee`（Run2 收尾提交）。本报告行号以该快照/HEAD 的 `.tmp/run2_head` 提取版为准。**注意**：审计时本地工作树存在未提交的 Run3 改动（`models/build.py`、`models/engine.py`、`models/model.py`、`models/train.py`、`models/test.py`、`models/innovations/__init__.py` 修改及 `ictpd_v3.py`/`ecsr_v3.py` 等新增），未用于 Run2 审计；`outputs/_smoke/v1_tier/Run2_20261215_135850/smoke_report.json` 在工作树中被修改，亦不作为 Run2 审计证据。
 
 ## 0. 审计结论摘要
@@ -285,7 +285,7 @@
 
 ### 7.1 已读取文件（本地/代码）
 
-- 规范与记录：`docs/temporary/TIER-CD_Run3_DSH.txt`（§1、§3、§7 及全文相关条目）、`docs/experiments/v1_tier/Run2_设计与执行记录.md`（132 行，审计前 SHA256 `1ba95cb3...`）、`docs/experiments/v1_tier/Run2_plan.json`、`docs/experiments/v1_tier/Run1_设计与执行记录.md`（记录/对照引用）。
+- 规范与记录：`docs/已归档的想法和快照/v1_tier/TIER-CD_Run3_DSH.txt`（§1、§3、§7 及全文相关条目）、`docs/experiments/v1_tier/Run2_设计与执行记录.md`（132 行，审计前 SHA256 `1ba95cb3...`）、`docs/experiments/v1_tier/Run2_plan.json`、`docs/experiments/v1_tier/Run1_设计与执行记录.md`（记录/对照引用）。
 - 代码（HEAD 4971dee / `.tmp/run2_head` 提取）：`models/innovations/ictpd_v2.py`（82–114、250–321、327–462、464–607）、`models/innovations/ecsr_v2.py`（45–133、145–206）、`models/innovations/ecsr.py::real_structure`、`models/innovations/common.py::InnovationStats`、`models/engine.py`（21–25、227–267、340–471、475–534）、`models/model.py`（130–138、154–233）、`models/train.py`（48、199–273、322–395、396–537、660–706、707–782、802–844）、`models/test.py`（43–52、81–115、136–182、202–205）、`tools/diagnose_v2.py`（58、74–80、345、357–580、704–752、820–885、1025–1054）、`tools/summarize_v2_val.py`（65–78、296–453、456–535、570–755、1086–1180、1312–1477、1527–1765、2069–2098、2292–2325、2889–2917）、`tools/build_v2_freeze.py`（57、147、211、347–410、456、603、806）、`train_scripts/v1_tier/Run2/{common,prepare_bank,train_one,train_screen,train_confirm,train_all,diagnose_one,smoke,freeze,test_one,test_all}.sh` 与 `README.md`（32–34、53–72、108–113）。
 - 输出（本地）：三臂 `config.json`、`summary.json`、`complexity.json`、`train_log.csv`（全部 200 行解析）、`innovation_stats.jsonl`（全部 200 行解析）、`grad_diag.jsonl`（I2/E2）、`diagnostics_val_best.json`（B stub）；I2/E2/B 目录清单（PowerShell `Get-ChildItem`）。
 - 对照（Run1）：`outputs/v1_tier/Run1_I_sysu_seed42_strict/SYSU-CD-256/diagnostics_val_best.json` 的 scale 键结构（验证记录 §3 “stage0/stage1” 与 Run1 工具键 `0`/`1` 一致）。

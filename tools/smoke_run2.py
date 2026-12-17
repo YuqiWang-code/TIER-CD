@@ -1,5 +1,5 @@
 #!/usr/bin/env python
-"""Run2 server smoke checks for TIER-CD (docs/temporary/TIER-CD_v1_tier_Run2_Audit_and_Iteration.md 8.4).
+"""Run2 server smoke checks for TIER-CD (docs/已归档的想法和快照/v1_tier/TIER-CD_v1_tier_Run2_Audit_and_Iteration.md 8.4).
 
 Each group reports passed / failed / skipped (skipped only when the environment cannot
 supply an optional input, e.g. an old Run1 checkpoint on a CPU-only local run).

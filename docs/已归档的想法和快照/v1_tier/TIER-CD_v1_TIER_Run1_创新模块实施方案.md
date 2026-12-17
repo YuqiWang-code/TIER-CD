@@ -1,5 +1,7 @@
 # TIER-CD v1｜ICTPD + ECSR：Run1 创新模块设计与实施任务书
 
+> 已归档 · 2026-12-16　实验结果见[Run1 设计与执行记录](../../experiments/v1_tier/Run1_设计与执行记录.md)。
+
 - 仓库：https://github.com/YuqiWang-code/TIER-CD
 - 核查：2026-12-14，GitHub main tree `acc3581472fb0402ed37a4087168d1ba0f89b9f4`（tree SHA，不是 commit SHA）
 - 执行对象：本地 DSH / 服务器代码代理

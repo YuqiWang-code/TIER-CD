@@ -1,5 +1,7 @@
 # TIER-CD v1_tier / Run2：Run1 源码审计、失败原因与下一版完整实施方案
 
+> 已归档 · 2026-12-16　实验结果见[Run2 设计与执行记录](../../experiments/v1_tier/Run2_设计与执行记录.md)。
+
 - 日期：2026-12-15
 - 仓库：[YuqiWang-code/TIER-CD](https://github.com/YuqiWang-code/TIER-CD)
 - 审计快照：`12e6824f2c44af09ad940c52139c8daeaec06857`（main，提交信息 `docs(v1_tier): 记录阶段 A 结果与门判定；新增 summarize_v1_val`）。B/I/E 的实际训练 commit 为 `754857317be4e8b7bf44947952d0890e3006b398`。

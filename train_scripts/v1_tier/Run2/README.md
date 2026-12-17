@@ -2,7 +2,7 @@
 
 Shell entrypoints for the `v1_tier` Run2 protocol (strict, single GPU, 200 epochs,
 batch 16, crop 256) described in
-`docs/temporary/TIER-CD_v1_tier_Run2_Audit_and_Iteration.md` (sections 6-9).
+`docs/已归档的想法和快照/v1_tier/TIER-CD_v1_tier_Run2_Audit_and_Iteration.md` (sections 6-9).
 All scripts source `common.sh`, use the `tiercd` conda env, operate in
 `/home/yqwang/projects/TIER-CD`, and only support canonical dataset aliases
 `LEVIR | WHU | SYSU | CDD`.
@@ -116,5 +116,5 @@ approved plan and skip runs that already have complete results.
   checkpoints, arms or schedules, and `_smoke` outputs never enter the
   formal reports.
 
-See `docs/temporary/TIER-CD_v1_tier_Run2_Audit_and_Iteration.md` sections 7-9
+See `docs/已归档的想法和快照/v1_tier/TIER-CD_v1_tier_Run2_Audit_and_Iteration.md` sections 7-9
 for the full gate definitions, tool CLI contracts and execution checklist.

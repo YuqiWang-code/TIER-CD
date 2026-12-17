@@ -3,7 +3,7 @@
 > 冻结时间：2026-12-14 19:06（Asia/Shanghai）
 > 机器可读清单：[Run1_C1_freeze.json](Run1_C1_freeze.json)（manifest 含每个 checkpoint 的 SHA256）
 > 执行记录：[Run1_执行记录.md](Run1_执行记录.md)
-> 任务书：[docs/temporary/TIER-CD_Run1_Final_Baseline_Validation.md](../../temporary/TIER-CD_Run1_Final_Baseline_Validation.md)
+> 任务书：[docs/已归档的想法和快照/v0_baseline/TIER-CD_Run1_Final_Baseline_Validation.md](TIER-CD_Run1_Final_Baseline_Validation.md)
 
 ## 0. 评估协议（固定）
 

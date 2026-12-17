@@ -1,5 +1,7 @@
 # TIER-CD｜Run1 收尾实验与最终 Baseline 冻结方案
 
+> 已归档 · 2026-12-16　冻结结果见[Run1 定稿报告](Run1_定稿报告.md)。
+
 > 执行对象：本地 DSH / 代码执行代理。本文是实施任务书，不是已经完成的实验报告。
 > 核查日期：2026-12-13；仓库：https://github.com/YuqiWang-code/TIER-CD
 > 核查依据：当前 main 的 `docs/v0_baseline/Run1_执行记录.md`、`models/`、`train_scripts/v0_baseline/Run1/` 与 P0 四组真实日志。P0 配置记录的训练 commit 为 `28024562dd028d1ed6c3d75d1ce59209433d24c0`。

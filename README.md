@@ -6,6 +6,8 @@ Triadic Intervention-based Evidence Disentanglement and Repair for Lightweight R
 
 > 本仓库是 TIER-CD 的科研工程仓库。文中所有指标均为**研究目标**，不是已经取得的实验结果；未实际运行的结论一律标注为“待验证”。
 >
+> 当前状态（2026-12-17）：**v1_tier Run4（ICTPD v4 中心对照有向路由 / ECSR v4 相邻配对排序）screen 五臂已在服务器 GPU1 完成并生成正式报告**。SYSU-CD-256 seed42 strict-val Best F1：B 81.40 / A 81.32 / I4 81.23 / E4_POINT 81.60 / E4 81.28；I4、E4 的预注册 performance、vs_control、delivery 与机制门全部 fail，按停止规则不进入下一阶段、不访问 test、未冻结；详见 [Run4 设计与执行记录](docs/experiments/v1_tier/Run4_设计与执行记录.md)，五臂 strict-val 行已写入 [指标表](docs/experiment_metrics.xlsx)。训练与诊断仅使用服务器物理 GPU1（GPU0 未触碰）。
+>
 > 当前状态（2026-12-16）：**v1_tier Run2（ICTPD v2 / ECSR v2 + pulse）screen 三臂已完成并审计，Run3（路由专家 + 教师蒸馏 v3）已实现并通过本地 177 项测试与 18/19 本地冒烟**（bf16 项仅 CUDA）；Run2 screen 结果：SYSU seed42 严格 val 下 B 81.44 / I2 81.29 / E2 81.29（best F1），I2 与 E2 未通过预注册性能门（未达 +0.5 pp），未扩展 IE2；Run2 审计见 [Run2 审计报告](docs/experiments/v1_tier/Run2_审计报告.md)，Run3 实现、预注册门与执行状态见 [Run3 设计与执行记录](docs/experiments/v1_tier/Run3_设计与执行记录.md)。Run3 训练与诊断全部限定在服务器物理 GPU1（禁止占用 GPU0），经 `train_scripts/v1_tier/Run3/queue_gpu1.sh` 单一队列控制器调度。
 >
 > 当前状态（2026-12-15）：**v1_tier Run1 已按 strict 协议完成 val/test 定稿并归档；Run2（修复版 ICTPD v2 / ECSR v2 + pulse 日程）已开始**。Run1 B/I/E（SYSU seed42 strict val）best F1 = 81.41 / 81.73 / 81.55，未通过预注册门，未继续 IE2；Run1 定稿 test：SYSU 82.65、LEVIR 90.31、WHU 94.26、CDD 96.52（F1）。Run1 models 与指标快照见 `docs/已归档的想法和快照/v1.0_models_metrics_snapshot_20261215.txt`。Run2 本地 87 项测试与服务器 8/8 启动前检查通过，SYSU seed42 screen（B / I2 / E2）已在 GPU0 启动，详见 [Run2 设计与执行记录](docs/experiments/v1_tier/Run2_设计与执行记录.md)。
@@ -80,7 +82,7 @@ ECSR：真实误差引导的反事实结构修复（仅训练期）
 | 预训练权重 | ✅ MobileNetV2 ImageNet 已下载至共享目录；其余骨干待核验 |
 | 指标表 | ✅ `docs/experiment_metrics.xlsx` 已录入 Run 0 四数据集指标 |
 | 文献索引 | 🟡 五类目录已建，19/24 篇 PDF 已归档（6 篇为用户提供版权副本）；其余 5 篇仅记链接（详见 [文献索引](docs/参考文献/文献索引.md)） |
-| HAM-CD 源码核验 | ✅ [HAM-CD_源码核验](docs/temporary/HAM-CD_源码核验.md)：配方可复用，但官方循环/评估有缺陷（单 epoch、2000 iter 评估不触发） |
+| HAM-CD 源码核验 | ✅ [HAM-CD_源码核验](docs/已归档的想法和快照/v0_baseline/HAM-CD_源码核验.md)：配方可复用，但官方循环/评估有缺陷（单 epoch、2000 iter 评估不触发） |
 | 网页版项目设置 | ✅ [TIER-CD_ChatGPT项目设置.txt](docs/网页版需求/TIER-CD_ChatGPT项目设置.txt)：可直接粘贴到 ChatGPT 项目 |
 | v0 Baseline 代码 | ✅ `models/`：MobileNetV2 + Concat TFM + 轻量 Decoder，2.894M / 1.062G @256 |
 | Run 0 Baseline | ✅ 完成：LEVIR 0.9007 / WHU 0.9457 / SYSU 0.8247 / CDD 0.9567（F1，test-as-val），记录见 [Run0_baseline](docs/experiments/Run0_baseline.md) |
@@ -113,8 +115,8 @@ TIER-CD/
 │  ├─ 网页版需求/                         # 给网页版 ChatGPT 的项目设置与需求文本
 │  ├─ 参考文献/                          # 分类 PDF + 文献索引.md
 │  ├─ experiments/                      # 每个版本/Run 的正式实验记录
-│  ├─ temporary/                        # 临时文档（项目指令、源码核验、初始化记录等）
-│  └─ 已归档的想法和快照/                # 归档文档 + 代码/指标快照（含 v0_baseline/）
+│  ├─ temporary/                        # 项目指令、当前复盘与待验证方案
+│  └─ 已归档的想法和快照/                # 归档文档 + 代码/指标快照（含 v0_baseline/、v1_tier/）
 ├─ .tmp/                       # 本地临时文件、一次性脚本（不入库）
 ├─ .vscode/sftp.json           # 服务器连接配置（含密码，已被 .gitignore 排除）
 ├─ .vscode/sftp.example.json   # 连接配置模板
