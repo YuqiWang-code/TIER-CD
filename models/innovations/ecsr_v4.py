@@ -441,6 +441,7 @@ class ECSRV4(nn.Module):
 
             V = state["V"]
             valid = V[:, 0]
+            valid_cpu = valid.detach().cpu()
             batch, _, height, width = V.shape
             n_valid = int(valid.sum().item())
             device = V.device
@@ -449,13 +450,13 @@ class ECSRV4(nn.Module):
                 return x[:, 0] if (x.dim() == 4 and x.shape[1] == 1) else x
 
             def flat_f32(x):
-                return map3(x).detach().float().cpu()[valid].reshape(-1).contiguous()
+                return map3(x).detach().float().cpu()[valid_cpu].reshape(-1).contiguous()
 
             def flat_bool(x):
-                return map3(x).detach().to(torch.bool).cpu()[valid].reshape(-1).contiguous()
+                return map3(x).detach().to(torch.bool).cpu()[valid_cpu].reshape(-1).contiguous()
 
             def flat_i64(x):
-                return map3(x).detach().long().cpu()[valid].reshape(-1).contiguous()
+                return map3(x).detach().long().cpu()[valid_cpu].reshape(-1).contiguous()
 
             add = state["add"]
             rem = state["rem"]
