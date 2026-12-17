@@ -175,8 +175,17 @@ Run4 针对 Run3 复盘的两个机制缺口：I3 路由只被掩码/任务辅�
   `ecsr=True`）。修复提交 `6713d9a`，推送并 `upload models`（26/26，
   远端 `.commit=6713d9a22b16`）。
 - 2026-12-17 09:10 部署服务器端 E4 收尾 watcher（`/tmp/run4_e4_finalize.sh`，
-  日志 `Run4_queue_logs/e4_finalize.log`）：E4 `summary.json` 出现后自动执行
-  `diagnose_one.sh E4 42` 与 `summarize.sh`（生成 `Run4_screen_report.json`）。
+  日志 `Run4_queue_logs/e4_finalize.log`）：等待 `summary.json` 出现后自动执行
+  `diagnose_one.sh E4 42` 与 `summarize.sh`。随后发现 `summary.json` 在每个
+  best epoch 都会被重写（`finished` 字段仅在训练结束时才写入），watcher 在 E4 仅
+  跑到约 epoch 9–10 时提前误判完成，生成了中间诊断与中间
+  `Run4_screen_report.json`；该中间报告已改名为
+  `Run4_screen_report.premature_20261217_0910.json` 隔离，E4 训练继续运行。
+- 2026-12-17 09:13 部署修正版 watcher `/tmp/run4_e4_finalize2.sh`：以 `summary.json`
+  含 `"finished"` 为完成条件，E4 真正结束后自动重跑 `diagnose_one.sh E4 42`
+  （覆盖中间诊断）与 `summarize.sh` 生成正式 `Run4_screen_report.json`。
+  E4 单臂在 GPU1 约 39–41 s/epoch（GPU1 当前仅此任务，~2.9 GB 显存），
+  预计 2026-12-17 11:15 前后完成。
 
 ## 10. 待办
 
