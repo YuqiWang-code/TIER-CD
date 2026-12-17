@@ -156,12 +156,33 @@ Run4 针对 Run3 复盘的两个机制缺口：I3 路由只被掩码/任务辅�
   - 18:16–18:17 已并行启动 `A`（master_port 29702）、`I4`（29703）、`E4_POINT`（29704），
     与 `B`（29701）共 4 臂同时训练；GPU1 used 29760/32607 MiB（free 2352 MiB）。
   - `E4`（29705）暂挂起，待任一臂结束/空闲 ≥3000 MiB 时由编排脚本自动启动。
+- 2026-12-16 18:37 编排脚本在 GPU1 空闲 3038 MiB 时启动 `E4`（port 29705），
+  训练启动 10 s 后因 **CUDA OOM** 失败（当时 5 臂 + 其他进程同卡，尝试分配 18 MiB
+  时 GPU free 7.8 MiB；`Run4_logs/Run4_E4_sysu_seed42_strict_train.log` exit=1）。
+  `B`/`A`/`I4`/`E4_POINT` 继续训练并在 12-17 00:19–00:47 全部完成；
+  E4 训练未完成导致编排脚本一直停在 `active_arms=['E4']` 循环等待（未进入诊断）。
+- 2026-12-17 09:03–09:05 探查服务器：GPU1 空闲 32,096 MiB、无 Run4 进程；
+  编排脚本（pid 3324085）仍卡在等待 E4；GPU0 由 bqwang 任务占用
+  （31,456 MiB / 93%，未触碰）。终止卡死的编排脚本；将失败的 E4 输出与 ckpt 目录
+  改名 `*.failed_oom_20261216` 备查；09:05 在 GPU1（仅）重启 E4 训练
+  （单臂 `train_one.sh E4 42`，port 29705，日志 `Run4_queue_logs/train_E4_retry.log`，
+  ~39 s/epoch，预计约 2 h10 m 完成）。
+- 2026-12-17 09:07–09:10 对已完成的 4 臂补齐 best/last 诊断：`diagnose_one.sh`
+  `B`/`A`/`I4` 通过并写出 `diagnostics_val_best.json` / `diagnostics_val_last.json`；
+  `E4_POINT` 首次因 `models/innovations/ecsr_v4.py` diagnose 中 GPU 上 valid mask
+  索引 CPU 张量报 `RuntimeError: indices should be either on cpu or on the same device`
+  失败，修复为 `valid_cpu = valid.detach().cpu()` 后重跑通过（best/last 约 780 KB，
+  `ecsr=True`）。修复提交 `6713d9a`，推送并 `upload models`（26/26，
+  远端 `.commit=6713d9a22b16`）。
+- 2026-12-17 09:10 部署服务器端 E4 收尾 watcher（`/tmp/run4_e4_finalize.sh`，
+  日志 `Run4_queue_logs/e4_finalize.log`）：E4 `summary.json` 出现后自动执行
+  `diagnose_one.sh E4 42` 与 `summarize.sh`（生成 `Run4_screen_report.json`）。
 
 ## 10. 待办
 
 - [x] 本地实现集成与全量测试（368 passed）
 - [x] 服务器上传（低占用时刻）并核对 .commit
 - [x] 服务器 GPU1 smoke（最低 12,000 MiB 空闲才启动）
-- [ ] 5 臂 screen 并行训练（B/A/I4/E4_POINT 运行中，E4 待槽位；编排脚本自动 diagnose+summarize）
+- [ ] 5 臂 screen 并行训练（B/A/I4/E4_POINT 已完成并补齐诊断；E4 重训中，watcher 自动 diagnose+summarize）
 - [ ] 下载 doc/xlsx 产物（dry-run 先审后写），回填本记录
 - [ ] 判定门与候选下一步
