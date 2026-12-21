@@ -1,6 +1,6 @@
 # TIER-CD Run5 设计与执行记录
 
-状态：**代码、工具与脚本已就位；用户已批准 `screen` 阶段（2026-12-21）；待在服务器完成 smoke 后将 `screen` 队列排在 GPU1 现有 CASA Run5 的 8 组实验之后启动；Run5 训练尚未开始。**  
+状态：**代码、工具与脚本已上传服务器（commit `202fbad`）、服务器端 CPU smoke 通过；用户已批准 `screen` 阶段（2026-12-21）；等待器（PID `2741887`）已启动，将 Run5 `screen` 队列排在 GPU1 现有 CASA Run5 的 8 组实验之后，待其 pipeline 结束且 GPU1 空闲后自动开始；Run5 训练尚未开始。**  
 日期：2026-12-21 · 版本：`v1_tier`  
 方案来源：[Run5 改进方案](../../temporary/TIER-CD_Run5_轻量化变化检测改进方案.md)  
 机器可读注册：[Run5_plan.json](Run5_plan.json)（schema `run5-plan-1`；`screen.approved=true`，其余 stage `approved=false`）
@@ -75,7 +75,7 @@
 ## 4. 训练脚本（`train_scripts/v1_tier/Run5/`）
 
 `common.sh`、`prepare_assets.sh`、`train_one.sh`、`train_screen.sh`、`diagnose_one.sh`、
-`summarize.sh`、`queue_gpu1.sh`、`README.md` 全部就位；沿用 Run4 strict/GPU1-only 约定，
+`summarize.sh`、`queue_gpu1.sh`、`wait_then_queue_gpu1.sh`、`README.md` 全部就位；沿用 Run4 strict/GPU1-only 约定，
 包括：
 
 - 物理 GPU1 强制（`GPU!=1` 或冲突的 `CUDA_VISIBLE_DEVICES` 直接拒绝）；
@@ -87,6 +87,9 @@
 - `train_screen.sh`/`queue_gpu1.sh` 要求 `APPROVED=1` 且 plan 对应 stage `approved=true`；
 - `diagnose_one.sh` 覆盖 best/last 与 `diagnostic_epoch_010/030/059.pth`；
 - `summarize.sh` 输出 `$OUTPUT_ROOT/v1_tier/Run5_<STAGE>_report.json`。
+- `wait_then_queue_gpu1.sh` 等待 CASA Run5 pipeline（`pipeline.pid`/`pipeline_status.json`）
+  退出、确认 GPU1 无进程且空闲内存达到阈值后，自动以 `APPROVED=1 STAGE=screen` 调用
+  `queue_gpu1.sh`（等待日志 `$OUTPUT_ROOT/v1_tier/Run5_logs/wait_then_queue.log`）。
 
 ## 5. 本地验证
 
@@ -103,15 +106,20 @@
   seeds 多种子确认与 seed 42 拒绝、queue 任务顺序与 dry-run、smoke 模式校验与 CLI 全量 arm 合成烟测。
 - `tests/test_tools_v5.py::test_diagnose_error_subtypes` 覆盖 `error_subtypes` 四类子统计与总错误核对。
 - Run5 bash 脚本（含 `wait_then_queue_gpu1.sh`）已通过 Git Bash `bash -n` 语法检查（无 BOM/CRLF）。
+- 服务器端（2026-12-21 22:03 UTC+8，tiercd 环境）：`smoke_run5.py --skip-train --device cpu`
+  PASSED（10 arm configs，deploy_params 2,894,018，bank sha 校验通过）；`queue_run5.py
+  run --stage screen --dry-run` 输出 7 个任务（train/diagnose B、P、R + summarize），未写 state。
 
 ## 6. 尚未执行 / 下一步
 
-1. 上传代码/工具/脚本/文档到服务器并运行服务器端 smoke（`smoke_run5.py --skip-train --device cpu`）。
-2. 将 `screen` 队列（B/P/R）排在 GPU1 现有 CASA Run5 的 8 组实验之后：使用
-   `train_scripts/v1_tier/Run5/wait_then_queue_gpu1.sh`（默认等待
-   `/home/yqwang/outputs/CASA-CD/CASA-DualStream/Run5/pipeline.pid` 退出且 GPU1 空闲后启动
-   `queue_gpu1.sh`）；`train_one.sh`/`diagnose_one.sh` 及 `summarize_v5_val.py` 会强制校验阶段批准。
-3. `module` 需在 `screen` 结果与停止规则检查后再批准；`seeds`、`cross`、`freeze` 阶段目前为占位（`arms: []`, `pending: true`）；`seeds` 需在
+1. 上传并 smoke：**已完成**（commit `202fbad`；服务器 `.commit=202fbaddc847`；`smoke_run5.py --skip-train --device cpu` PASSED）。
+2. 排队启动：**已启动等待器**（PID `2741887`，日志
+   `/home/yqwang/outputs/TIER-CD/v1_tier/Run5_logs/wait_then_queue.log`），等待 CASA Run5
+   pipeline（PID `295273`，当前 3 个 active、0/8 completed）结束并确认 GPU1 空闲后自动启动
+   `screen` 队列；队列日志 `.../Run5_logs/screen_queue.log`，状态文件
+   `$OUTPUT_ROOT/v1_tier/Run5_queue_state.json`。
+3. 待 `screen`（B/P/R）训练、诊断、汇总完成后检查 `Run5_screen_report.json` 与停止规则；
+   `module` 需在 `screen` 结果审阅后再批准；`seeds`、`cross`、`freeze` 阶段目前为占位（`arms: []`, `pending: true`）；`seeds` 需在
    screen/module 判定后按候选填写 `{arm, seed, run?}` 条目（seed 43/44，禁止 seed 42）；
    `cross` 扩展 LEVIR/WHU/CDD 与 `freeze` 在候选复验成立后定义。
 4. 本轮未修改 `docs/experiment_metrics.xlsx`（尚无 Run5 结果）。
