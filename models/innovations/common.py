@@ -50,6 +50,27 @@ def freeze_bn_stats(*roots):
             m.train(state)
 
 
+@contextmanager
+def no_bn_update_stats(*roots):
+    """Run BatchNorms with current-batch statistics but never write running buffers.
+
+    Used by the Run5 E5 replay views: normal forward already updated the running
+    statistics once this step, and each replay must use the current batch's mean /
+    variance while leaving running_mean / running_var / num_batches_tracked intact.
+    """
+    bns = [
+        m for root in roots for m in root.modules()
+        if isinstance(m, nn.modules.batchnorm._BatchNorm) and getattr(m, "track_running_stats", False)
+    ]
+    for m in bns:
+        m.track_running_stats = False
+    try:
+        yield
+    finally:
+        for m in bns:
+            m.track_running_stats = True
+
+
 def make_generator(device, seed):
     """Deterministic per-(seed, epoch, step, rank) generator independent of DataLoader RNG."""
     gen = torch.Generator(device=device)

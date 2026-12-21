@@ -1,0 +1,244 @@
+{
+  "schema": "run5-plan-1",
+  "version": "v1_tier",
+  "dataset": "SYSU",
+  "dataset_dir": "SYSU-CD-256",
+  "seed": 42,
+  "gpu": 1,
+  "impl_version": 5,
+  "protocol": "strict",
+  "created_utc": "2026-12-21T09:08:00Z",
+  "source_doc": "docs/temporary/TIER-CD_Run5_轻量化变化检测改进方案.md",
+  "source_doc_sha256": "8c311f43d48b60eeb759c29a4fcdd66389f3ef1f14c3ca55f16aa96deba3e2ea",
+  "deployment": {
+    "params": 2894018,
+    "flops_g": 1.062109184,
+    "router_mode": "off",
+    "note": "Run5 has no router; ICTPD v5 predictors and ECSR v5 are training-only and stripped from deploy_state_dict."
+  },
+  "schedule": {
+    "innovation_start": 5,
+    "innovation_ramp": 5,
+    "innovation_decay_start": 30,
+    "innovation_end": 60,
+    "ecsr_student_start": 5,
+    "ictpd_student_start": 5,
+    "ictpd_weight": 0.0,
+    "ecsr_weight": 0.05,
+    "evidence_start": 10,
+    "student_weight_at_plateau": 0.05,
+    "teacher_loss_weight": 1.0
+  },
+  "train": {
+    "epochs": 200,
+    "batch_size": 16,
+    "seed": 42,
+    "tfm_mode": "diff_mean",
+    "loss_type": "hinge",
+    "lovasz_weight": 2.0,
+    "warmup_epochs": 5,
+    "clip_grad": 1.0,
+    "lr_backbone": 0.0001,
+    "lr_head": 0.0003,
+    "weight_decay": 0.0005,
+    "min_lr": 0.000001,
+    "eval_every": 1,
+    "diagnostic_epochs": [10, 30, 59]
+  },
+  "assets": {
+    "ictpd_bank": {
+      "path": "/share_datasets/yqwang/checkpoints/TIER-CD/v1_tier/assets/SYSU-CD-256/ictpd_bank_k16.pth",
+      "sha256": "fbe9987cea3f0b8090d93ac1535f98e68e64e19afc9d7dcb6a425ba94b8ec44c",
+      "note": "Frozen training-split prototype bank (k=16); only arms with ICTPD v5 need it. Run5 does not use the Run4 validation center statistics."
+    }
+  },
+  "gate_spec": {
+    "baseline_arm": "B",
+    "performance": {
+      "f1_baseline_pp": 0.5,
+      "iou_direction": "positive",
+      "tail20_margin_pp": -0.3
+    },
+    "vs_control_pp": 0.2,
+    "delivery_six_metrics": ["precision", "recall", "f1", "iou", "oa", "kappa"],
+    "module_controls": {
+      "R": ["P"],
+      "E5": ["P", "R"],
+      "I5": ["P", "R"]
+    },
+    "mechanism_controls": {
+      "R": ["R_NOPROTECT"],
+      "E5": ["E5_RANDOM"],
+      "I5": ["I5_SHUFFLE", "I5_NOINTERV"]
+    },
+    "mechanism_requirements": {
+      "R": {
+        "must_beat_controls": true,
+        "note": "Pre-registered controls stage: R must beat protection-off control R_NOPROTECT on best validation F1."
+      },
+      "E5": {
+        "must_beat_controls": true,
+        "must_reduce_fp_fn_vs": "R",
+        "note": "E5 must beat random-placement E5_RANDOM on best validation F1 and reduce both FP and FN vs R on the same full validation set."
+      },
+      "I5": {
+        "must_beat_controls": true,
+        "must_not_worsen_photometric": true,
+        "note": "I5 must beat I5_SHUFFLE and I5_NOINTERV on best validation F1, and neither weak-change false negatives nor perturbed-background false positives may worsen under the fixed +20% photometric perturbation."
+      }
+    },
+    "confirmation": {
+      "seeds": [43, 44],
+      "mean_delta_pp_vs_baseline": 0.5,
+      "min_positive_seeds": 2
+    },
+    "joint_tolerance_pp": 0.1,
+    "test_f1_target_pct": 84.0,
+    "test_access_rule": "Frozen candidates only; never use test for model selection."
+  },
+  "stop_rule": {
+    "type": "r_vs_p_best_f1_drop",
+    "r_vs_p_drop_pp": 0.3,
+    "require_both_fp_and_fn_increase": true,
+    "applies_to": ["module", "controls"],
+    "paused_arms": ["E5", "I5"],
+    "note": "Pre-registered Run5 §4.1: if R best F1 is at least 0.30 pp lower than P and FP and FN both increase, pause the two R-dependent groups (E5/I5) and separate coverage expansion from protection first."
+  },
+  "stages": {
+    "screen": {
+      "approved": true,
+      "requires": [],
+      "arms": [
+        {
+          "arm": "B",
+          "run": "Run5_B_sysu_seed42_strict",
+          "router_mode": "off",
+          "ictpd_mode": "off",
+          "ecsr_mode": "off",
+          "gates": []
+        },
+        {
+          "arm": "P",
+          "run": "Run5_P_sysu_seed42_strict",
+          "router_mode": "off",
+          "ictpd_mode": "off",
+          "ecsr_mode": "v4_point",
+          "gates": ["performance"]
+        },
+        {
+          "arm": "R",
+          "run": "Run5_R_sysu_seed42_strict",
+          "router_mode": "off",
+          "ictpd_mode": "off",
+          "ecsr_mode": "v5_region",
+          "controls": ["P"],
+          "gates": ["performance", "vs_control", "delivery_six_metrics_all_positive"]
+        }
+      ]
+    },
+    "module": {
+      "approved": false,
+      "requires": ["screen"],
+      "arms": [
+        {
+          "arm": "E5",
+          "run": "Run5_E5_sysu_seed42_strict",
+          "router_mode": "off",
+          "ictpd_mode": "off",
+          "ecsr_mode": "v5_full",
+          "controls": ["P", "R"],
+          "gates": ["performance", "vs_control", "delivery_six_metrics_all_positive"]
+        },
+        {
+          "arm": "I5",
+          "run": "Run5_I5_sysu_seed42_strict",
+          "router_mode": "off",
+          "ictpd_mode": "v5_full",
+          "ecsr_mode": "v5_evidence",
+          "controls": ["P", "R"],
+          "gates": ["performance", "vs_control", "delivery_six_metrics_all_positive"]
+        }
+      ]
+    },
+    "controls": {
+      "approved": false,
+      "requires": ["module"],
+      "note": "Ablations for confirmed branches: random placement, protection-off, shuffled evidence weights, no-intervention evidence.",
+      "arms": [
+        {
+          "arm": "R_NOPROTECT",
+          "run": "Run5_R_NOPROTECT_sysu_seed42_strict",
+          "for_arm": "R",
+          "router_mode": "off",
+          "ictpd_mode": "off",
+          "ecsr_mode": "v5_noprotect",
+          "gates": []
+        },
+        {
+          "arm": "E5_RANDOM",
+          "run": "Run5_E5_RANDOM_sysu_seed42_strict",
+          "for_arm": "E5",
+          "router_mode": "off",
+          "ictpd_mode": "off",
+          "ecsr_mode": "v5_random",
+          "gates": []
+        },
+        {
+          "arm": "I5_SHUFFLE",
+          "run": "Run5_I5_SHUFFLE_sysu_seed42_strict",
+          "for_arm": "I5",
+          "router_mode": "off",
+          "ictpd_mode": "v5_shuffle",
+          "ecsr_mode": "v5_evidence",
+          "gates": []
+        },
+        {
+          "arm": "I5_NOINTERV",
+          "run": "Run5_I5_NOINTERV_sysu_seed42_strict",
+          "for_arm": "I5",
+          "router_mode": "off",
+          "ictpd_mode": "v5_no_interv",
+          "ecsr_mode": "v5_evidence",
+          "gates": []
+        }
+      ]
+    },
+    "seeds": {
+      "approved": false,
+      "requires": ["module", "controls"],
+      "pending": true,
+      "note": "Fill after screen/module results: baseline B and selected candidate arm(s) (e.g. strongest simple control if it is the winner) on seed 43 and 44. Each entry is {\"arm\": \"B\"|<base arm>, \"seed\": 43|44, \"run\": \"Run5_<BASE>_sysu_seed<SEED>_strict\"}; run may be omitted and is defaulted from arm+seed. Seed 42 paired results are taken automatically from the earlier screen/module stage runs of the same base arm; the confirmation seeds are the closed set [43,44] and seed 42 must not be re-listed here. Report keys use '<base>@seed<seed>'. Three-seed paired mean dF1 >= +0.50pp vs B and at least 2/3 seeds positive are required.",
+      "arms": []
+    },
+    "joint": {
+      "approved": false,
+      "requires": ["module", "controls", "seeds"],
+      "arms": [
+        {
+          "arm": "I5_E5",
+          "run": "Run5_I5_E5_sysu_seed42_strict",
+          "router_mode": "off",
+          "ictpd_mode": "v5_full",
+          "ecsr_mode": "v5_joint",
+          "controls": ["E5", "I5"],
+          "vs_control_pp": -0.1,
+          "gates": ["performance", "vs_control", "delivery_six_metrics_all_positive"]
+        }
+      ]
+    },
+    "cross": {
+      "approved": false,
+      "requires": ["joint"],
+      "pending": true,
+      "note": "LEVIR-CD / WHU-CD / CDD unified recipe extension (same frozen recipe) to be defined after joint validation.",
+      "arms": []
+    },
+    "freeze": {
+      "approved": false,
+      "requires": ["cross"],
+      "pending": true,
+      "note": "Freeze the final recipe and only then access test split to check SYSU F1 84% target.",
+      "arms": []
+    }
+  }
+}

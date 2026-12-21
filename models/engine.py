@@ -283,8 +283,10 @@ def train_one_epoch(model, loader, optimizer, device, epoch, steps_per_epoch, to
     wi = float(getattr(args, "ictpd_weight", 0.5))
     we = float(getattr(args, "ecsr_weight", 0.5))
     ictpd_teacher_modes = ("v3_full", "v3_no_interv", "v3_match",
-                           "v4_full", "v4_no_interv")
+                           "v4_full", "v4_no_interv",
+                           "v5_full", "v5_no_interv", "v5_shuffle")
     ecsr_teacher_modes = ("v2_full", "v2_no_cf", "v2_match", "v3_full", "v3_match", "v3_nocf")
+    evidence_start = int(getattr(args, "evidence_start", 10))
 
     if innovation_on and policy == "pulse":
         i_pulse = pulse_schedule(epoch, ictpd_student_start, ramp_epochs, decay_start, end) if ictpd_mode != "off" else 0.0
@@ -332,7 +334,8 @@ def train_one_epoch(model, loader, optimizer, device, epoch, steps_per_epoch, to
         if innovation_on and innovation_active:
             gens = {}
             if policy == "pulse":
-                for stream in ("ictpd_view", "ictpd_gate", "ecsr_cf", "ecsr_gate"):
+                for stream in ("ictpd_view", "ictpd_gate", "ecsr_cf", "ecsr_gate",
+                               "ecsr_sel", "ecsr_rand", "ecsr_shuffle"):
                     gens[stream] = stream_generator(device, seed0, epoch, step, rank, stream)
                 gens["ictpd"] = gens["ictpd_view"]
                 gens["ecsr"] = gens["ecsr_cf"]
@@ -345,7 +348,8 @@ def train_one_epoch(model, loader, optimizer, device, epoch, steps_per_epoch, to
         with torch.autocast(device_type="cuda", dtype=torch.bfloat16, enabled=amp):
             if innovation_on and innovation_active:
                 out = model(t1, t2, mask=mask, aux_generator=gens,
-                            innovation_active=True, student_active=student_active)
+                            innovation_active=True, student_active=student_active,
+                            evidence_active=bool(epoch >= evidence_start))
             else:
                 # Pulse policy with ramp=0: innovations exist but must not run a forward.
                 # Pass innovation_active=False so the model keeps the pure main path.
@@ -464,10 +468,12 @@ def train_one_epoch(model, loader, optimizer, device, epoch, steps_per_epoch, to
                                                    "i2_pred", "i2_common", "i2_rank", "i2_inv", "i2_evidence",
                                                    "i3_route", "i3_partition", "i3_w_mean", "i3_teacher",
                                                    "i4_route", "i4_pos_loss", "i4_neg_loss", "i4_teacher",
+                                                   "i5_teacher", "i5_q_fn_mean", "i5_q_fp_mean",
                                                    "ecsr_action", "ecsr_fixed_rate", "ecsr_damage_rate",
                                                    "e2_teacher", "e2_student",
                                                    "e3_student", "e3_teacher", "e3_raw_precision",
-                                                   "e4_student", "e4_pair_selected_frac")
+                                                   "e4_student", "e4_pair_selected_frac",
+                                                   "e5_loss", "e5_error", "e5_protect", "e5_area")
                     if k in cur
                 )
             print_fn(
@@ -486,6 +492,8 @@ def train_one_epoch(model, loader, optimizer, device, epoch, steps_per_epoch, to
     if innovation_on:
         out["i_weight_eff"] = i_weight_eff
         out["e_weight_eff"] = e_weight_eff
+    if innovation_on:
+        out["evidence_active"] = 1.0 if bool(epoch >= evidence_start) else 0.0
     if torch.cuda.is_available() and torch.device(device).type == "cuda":
         out["peak_alloc_mb"] = float(torch.cuda.max_memory_allocated(device) / (1024 ** 2))
         out["peak_reserved_mb"] = float(torch.cuda.max_memory_reserved(device) / (1024 ** 2))

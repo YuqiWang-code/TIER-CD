@@ -33,15 +33,18 @@ import torch.nn.functional as F
 
 from .backbones import MobileNetV2Encoder
 from .backbones.mobilenetv2 import DEFAULT_WEIGHTS
-from .innovations.common import freeze_bn_stats
+from .innovations import ecsr_v5 as _ecsr_v5
+from .innovations.common import freeze_bn_stats, no_bn_update_stats
 from .innovations.ecsr import ECSR, error_weight_control
 from .innovations.ecsr_v2 import ECSRV2
 from .innovations.ecsr_v3 import ECSRV3
 from .innovations.ecsr_v4 import ECSRV4
+from .innovations.ecsr_v5 import ECSRV5, windows_to_feature
 from .innovations.ictpd import ICTPD, photometric
 from .innovations.ictpd_v2 import ICTPDV2
 from .innovations.ictpd_v3 import ICTPDV3
 from .innovations.ictpd_v4 import ICTPDV4
+from .innovations.ictpd_v5 import ICTPDV5
 
 DEFAULT_CHANNELS = (64, 96, 160, 256)
 TFM_MODES = ("concat", "diff_mean")
@@ -51,12 +54,14 @@ ICTPD_MODES = (
     "v2_full", "v2_no_pred", "v2_no_interv", "v2_match",
     "v3_full", "v3_no_pred", "v3_no_interv", "v3_match",
     "v4_full", "v4_no_interv", "v4_sign",
+    "v5_full", "v5_no_interv", "v5_shuffle",
 )
 ECSR_MODES = (
     "off", "full", "no_cf", "weight",
     "v2_full", "v2_no_cf", "v2_weight", "v2_match",
     "v3_full", "v3_weight", "v3_match", "v3_nocf",
     "v4_full", "v4_point", "v4_pair",
+    "v5_region", "v5_noprotect", "v5_evidence", "v5_full", "v5_random", "v5_joint",
 )
 ROUTER_MODES = ("off", "v3")
 ROUTER_STAGES = (1, 2)  # feature-map indices -> stage2 (96ch,32x32), stage3 (160ch,16x16)
@@ -151,6 +156,12 @@ class TIERBaseline(nn.Module):
             raise ValueError("ICTPD v3 modes require router_mode='v3'")
         if ictpd_mode.startswith("v4_") and router_mode != "v3":
             raise ValueError("ICTPD v4 modes require router_mode='v3'")
+        if (ictpd_mode.startswith("v5_") or ecsr_mode.startswith("v5_")) and router_mode != "off":
+            raise ValueError("Run5 v5 modes require router_mode='off' (router removed)")
+        if ecsr_mode == "v5_evidence" and not ictpd_mode.startswith("v5_"):
+            raise ValueError("ECSR v5_evidence requires an ICTPD v5 teacher")
+        if ecsr_mode == "v5_joint" and not ictpd_mode.startswith("v5_"):
+            raise ValueError("ECSR v5_joint requires an ICTPD v5 teacher for evidence weights")
         if router_mode == "v3" and tfm_mode != "diff_mean":
             raise ValueError("router_mode='v3' requires tfm_mode='diff_mean'")
         if (ictpd_mode != "off" or ecsr_mode != "off") and deep_supervision:
@@ -192,7 +203,9 @@ class TIERBaseline(nn.Module):
             if router_mode == "v3":
                 self.routers = nn.ModuleList([EvidenceRouter(channels[s]) for s in ROUTER_STAGES])
             if ictpd_mode != "off":
-                if ictpd_mode.startswith("v4_"):
+                if ictpd_mode.startswith("v5_"):
+                    self.ictpd = ICTPDV5(scales=(channels[1], channels[2]), k=16, mode=ictpd_mode)
+                elif ictpd_mode.startswith("v4_"):
                     self.ictpd = ICTPDV4(scales=(channels[1], channels[2]), k=16, mode=ictpd_mode)
                 elif ictpd_mode.startswith("v3_"):
                     self.ictpd = ICTPDV3(scales=(channels[1], channels[2]), k=16, mode=ictpd_mode)
@@ -200,7 +213,9 @@ class TIERBaseline(nn.Module):
                     self.ictpd = ICTPDV2(scales=(channels[1], channels[2]), k=16, mode=ictpd_mode)
                 else:
                     self.ictpd = ICTPD(scales=(channels[1], channels[2]))
-            if ecsr_mode.startswith("v4_"):
+            if ecsr_mode.startswith("v5_"):
+                self.ecsr = ECSRV5(mode=ecsr_mode)
+            elif ecsr_mode.startswith("v4_"):
                 self.ecsr = ECSRV4(mode=ecsr_mode)
             elif ecsr_mode.startswith("v3_"):
                 self.ecsr = ECSRV3(mode=ecsr_mode)
@@ -224,7 +239,71 @@ class TIERBaseline(nn.Module):
         p2 = [proj(f) for proj, f in zip(self.proj, f2)]
         return p1, p2
 
-    def forward(self, t1, t2, mask=None, aux_generator=None, innovation_active=True, student_active=True):
+    def _ecsr_v5_e5(self, p1, p2, feats, main, mask, gens, strength=None, evidence=None):
+        """E5: region loss on normal/+20%/-20% local-difference replays.
+
+        The selected error groups, windows and protection masks come from the normal
+        view and stay fixed across the three losses.  Encoder/proj features are not
+        recomputed; only TFM stages 2/3, decoder and head are replayed with current
+        batch BN statistics and without writing running buffers.
+        """
+        cf_gen = gens.get("ecsr_cf", gens.get("ecsr"))
+        sel_gen = gens.get("ecsr_sel", cf_gen)
+        rand_gen = gens.get("ecsr_rand", sel_gen)
+        shuffle_gen = gens.get("ecsr_shuffle", gens.get("ecsr_gate", cf_gen))
+        device_type = p1[0].device.type
+        eps = _ecsr_v5.INTERVENTION_STRENGTH if strength is None else float(strength)
+        with torch.autocast(device_type=device_type, enabled=False):
+            main_f = main.float()
+            state = self.ecsr.select(
+                main_f, mask, mode=self.ecsr_mode, generator=sel_gen, random_generator=rand_gen
+            )
+            area_normal, normal_stats = self.ecsr.region_loss(
+                main_f, mask, state, evidence=evidence, shuffle_generator=shuffle_gen
+            )
+            stats = {}
+            stats.update(self.ecsr.select_stats(state))
+            stats.update(normal_stats)
+            m2 = windows_to_feature(state["intervention_win"], tuple(feats[1].shape[-2:]), torch.float32)
+            m3 = windows_to_feature(state["intervention_win"], tuple(feats[2].shape[-2:]), torch.float32)
+            p1_2, p2_2 = p1[1].float(), p2[1].float()
+            p1_3, p2_3 = p1[2].float(), p2[2].float()
+            d2 = (p1_2 - p2_2).abs()
+            mean2 = (p1_2 + p2_2) * 0.5
+            d3 = (p1_3 - p2_3).abs()
+            mean3 = (p1_3 + p2_3) * 0.5
+            d4 = feats[3].float()
+            f0 = feats[0].float()
+            replay_areas = {}
+            with no_bn_update_stats(self.tfm[1], self.tfm[2], self.dec3, self.dec2, self.dec1):
+                for sign, label in ((1.0, "plus"), (-1.0, "minus")):
+                    f2 = self.tfm[1](
+                        None, None, dm=(d2 * (1.0 + sign * eps * m2), mean2)
+                    )
+                    f3 = self.tfm[2](
+                        None, None, dm=(d3 * (1.0 + sign * eps * m3), mean3)
+                    )
+                    e3 = self.dec3(d4, f3)
+                    e2 = self.dec2(e3, f2)
+                    e1 = self.dec1(e2, f0)
+                    logits_r = self.head(e1)
+                    main_r = F.interpolate(
+                        logits_r, size=mask.shape[-2:], mode="bilinear", align_corners=False
+                    )
+                    area_r, stats_r = self.ecsr.region_loss(
+                        main_r, mask, state, evidence=evidence,
+                        shuffle_generator=shuffle_gen, suffix=f"_{label}",
+                    )
+                    replay_areas[label] = area_r
+                    stats.update(stats_r)
+            loss = 0.5 * area_normal + 0.25 * (replay_areas["plus"] + replay_areas["minus"])
+            stats["e5_loss"] = loss.detach()
+        return loss, stats
+
+    def forward(
+        self, t1, t2, mask=None, aux_generator=None, innovation_active=True,
+        student_active=True, evidence_active=True,
+    ):
         f1, f2 = self.encode(t1, t2)
         p1 = [proj(f) for proj, f in zip(self.proj, f1)]
         p2 = [proj(f) for proj, f in zip(self.proj, f2)]
@@ -259,10 +338,32 @@ class TIERBaseline(nn.Module):
                 raise ValueError("innovation modes require mask= and aux_generator=")
             gens = aux_generator if isinstance(aux_generator, dict) else {"ictpd": aux_generator, "ecsr": aux_generator}
             losses, teacher_losses, stats = {}, {}, {}
+            evidence = None
             if self.ictpd_mode != "off":
                 view_gen = gens.get("ictpd_view", gens.get("ictpd"))
                 gate_gen = gens.get("ictpd_gate")
-                if self.ictpd_mode.startswith("v4_"):
+                if self.ictpd_mode.startswith("v5_"):
+                    ev1 = ev2 = g1 = g2 = None
+                    with freeze_bn_stats(self.encoder, self.proj):
+                        with torch.no_grad():
+                            ev1, ev2 = self.project_until3(t1, t2)
+                        if self.ictpd_mode == "v5_no_interv":
+                            g1, g2 = ev1, ev2
+                        else:
+                            with torch.no_grad():
+                                g1, g2 = self.project_until3(
+                                    photometric(t1, view_gen), photometric(t2, view_gen)
+                                )
+                    with torch.autocast(device_type=t1.device.type, enabled=False):
+                        s_loss, t_loss, s, evidence = self.ictpd(
+                            t1, t2, p1, p2, ev1, ev2, g1, g2, None, mask, main,
+                            mode=self.ictpd_mode, generator=gate_gen, return_evidence=True,
+                        )
+                    if student_active:
+                        losses["ictpd"] = s_loss
+                    teacher_losses["ictpd"] = t_loss
+                    stats.update(s)
+                elif self.ictpd_mode.startswith("v4_"):
                     ev1 = ev2 = g1 = g2 = None
                     if self.ictpd_mode != "v4_sign":
                         with freeze_bn_stats(self.encoder, self.proj):
@@ -338,7 +439,43 @@ class TIERBaseline(nn.Module):
                         )
                     stats.update(s)
             if self.ecsr_mode != "off":
-                if self.ecsr_mode.startswith("v4_"):
+                if self.ecsr_mode.startswith("v5_"):
+                    cf_gen = gens.get("ecsr_cf", gens.get("ecsr"))
+                    sel_gen = gens.get("ecsr_sel", cf_gen)
+                    rand_gen = gens.get("ecsr_rand", sel_gen)
+                    shuf_gen = gens.get("ecsr_shuffle", gens.get("ecsr_gate", cf_gen))
+                    if self.ecsr_mode in ("v5_full", "v5_random", "v5_joint"):
+                        eff = evidence if (self.ecsr_mode == "v5_joint" and evidence_active) else None
+                        if self.ecsr_mode == "v5_joint" and evidence_active and eff is None:
+                            raise RuntimeError(
+                                "ECSR v5_joint with evidence_active=True requires evidence "
+                                "from an ICTPD v5 teacher"
+                            )
+                        s_loss, s = self._ecsr_v5_e5(
+                            p1, p2, feats, main, mask, gens, evidence=eff
+                        )
+                        if student_active:
+                            losses["ecsr"] = s_loss
+                        teacher_losses["ecsr"] = None
+                        stats.update(s)
+                    else:
+                        eff = evidence if (self.ecsr_mode == "v5_evidence" and evidence_active) else None
+                        if self.ecsr_mode == "v5_evidence" and evidence_active and eff is None:
+                            raise RuntimeError(
+                                "ECSR v5_evidence with evidence_active=True requires evidence "
+                                "from an ICTPD v5 teacher"
+                            )
+                        with torch.autocast(device_type=t1.device.type, enabled=False):
+                            s_loss, t_loss, s = self.ecsr(
+                                d1.float(), d2.float(), main.float(), mask,
+                                generator=sel_gen, mode=self.ecsr_mode, evidence=eff,
+                                shuffle_generator=shuf_gen, random_generator=rand_gen,
+                            )
+                        if student_active:
+                            losses["ecsr"] = s_loss
+                        teacher_losses["ecsr"] = t_loss
+                        stats.update(s)
+                elif self.ecsr_mode.startswith("v4_"):
                     cf_gen = gens.get("ecsr_cf", gens.get("ecsr"))
                     with torch.autocast(device_type=t1.device.type, enabled=False):
                         s_loss, t_loss, s = self.ecsr(
