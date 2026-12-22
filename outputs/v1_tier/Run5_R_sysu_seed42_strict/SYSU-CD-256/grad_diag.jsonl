@@ -1,0 +1,5 @@
+{"epoch": 5, "main_grad_norm": 7.692786693572998, "innovation_grad_norm": 0.034562211483716965, "cos": 0.5609191060066223}
+{"epoch": 6, "main_grad_norm": 5.227437973022461, "innovation_grad_norm": 0.06610191613435745, "cos": 0.606662929058075}
+{"epoch": 10, "main_grad_norm": 5.659751892089844, "innovation_grad_norm": 0.21569499373435974, "cos": 0.6240517497062683}
+{"epoch": 30, "main_grad_norm": 4.557408332824707, "innovation_grad_norm": 0.2810344398021698, "cos": 0.6786206960678101}
+{"epoch": 59, "main_grad_norm": 6.618975639343262, "innovation_grad_norm": 0.015022474341094494, "cos": 0.5020590424537659}

@@ -1,0 +1,4 @@
+
+[queue5 2026-12-22T07:52:46Z] task=summarize attempt=1 cmd=bash train_scripts/v1_tier/Run5/summarize.sh
+[2026-12-22T07:52:46Z] [summary] stage=screen plan=/home/yqwang/projects/TIER-CD/docs/experiments/v1_tier/Run5_plan.json report=/home/yqwang/outputs/TIER-CD/v1_tier/Run5_screen_report.json
+{"schema": "run5-candidate-next-stage-1", "stage": "screen", "complete": true, "stage_approved": true, "dry_run": false, "candidate_next_stage_allowed": false, "next_stage": "module", "passed_arms": [], "passed_branches": [], "mechanism_passed_branches": [], "confirmation_passed_candidates": [], "stop_rule_action": "continue", "stop_rule_pause_module": false, "blocked_reasons": ["screen: R did not pass all pre-registered gates"], "verdicts": {"B": {"passed": null, "role": "baseline"}, "P": {"passed": false, "failed_gates": ["performance"], "role": "candidate"}, "R": {"passed": false, "failed_gates": ["performance", "delivery_six_metrics_all_positive"], "role": "candidate"}}}

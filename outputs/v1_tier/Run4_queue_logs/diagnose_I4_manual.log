@@ -1,0 +1,9 @@
+[2026-12-17T01:07:42Z] [diag] arm=I4 seed=42 kind=best run=Run4_I4_sysu_seed42_strict device=cuda:0 (physical GPU1) ckpt=/share_datasets/yqwang/checkpoints/TIER-CD/v1_tier/Run4_I4_sysu_seed42_strict/SYSU-CD-256/SYSU-CD-256_best_F1=0.8123.pth
+[2026-12-17T01:07:42Z] [diag] output=/home/yqwang/outputs/TIER-CD/v1_tier/Run4_I4_sysu_seed42_strict/SYSU-CD-256/diagnostics_val_best.json
+[diagnose_v4] wrote /home/yqwang/outputs/TIER-CD/v1_tier/Run4_I4_sysu_seed42_strict/SYSU-CD-256/diagnostics_val_best.json subset=256 f1=0.8234 tp=2958471 fp=658264 fn=610416 tn=12550065 ictpd=True ecsr=False cf=True
+[2026-12-17T01:07:48Z] [diag] wrote /home/yqwang/outputs/TIER-CD/v1_tier/Run4_I4_sysu_seed42_strict/SYSU-CD-256/diagnostics_val_best.json
+[2026-12-17T01:07:48Z] [diag] arm=I4 seed=42 kind=last run=Run4_I4_sysu_seed42_strict device=cuda:0 (physical GPU1) ckpt=/share_datasets/yqwang/checkpoints/TIER-CD/v1_tier/Run4_I4_sysu_seed42_strict/SYSU-CD-256/last.pth
+[2026-12-17T01:07:48Z] [diag] output=/home/yqwang/outputs/TIER-CD/v1_tier/Run4_I4_sysu_seed42_strict/SYSU-CD-256/diagnostics_val_last.json
+[diagnose_v4] wrote /home/yqwang/outputs/TIER-CD/v1_tier/Run4_I4_sysu_seed42_strict/SYSU-CD-256/diagnostics_val_last.json subset=256 f1=0.8077 tp=2760557 fp=506455 fn=808330 tn=12701874 ictpd=True ecsr=False cf=True
+[2026-12-17T01:07:54Z] [diag] wrote /home/yqwang/outputs/TIER-CD/v1_tier/Run4_I4_sysu_seed42_strict/SYSU-CD-256/diagnostics_val_last.json
+[2026-12-17T01:07:54Z] [diag] DONE arm=I4 seed=42 run=Run4_I4_sysu_seed42_strict

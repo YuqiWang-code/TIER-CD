@@ -1,0 +1,29 @@
+[transition] start 2026-12-22T02:33:38Z
+[transition] 2026-12-22T02:33:38Z still running: B=14, P=11, R=11
+[transition] 2026-12-22T02:34:38Z still running: B=10, P=11, R=11
+[transition] 2026-12-22T02:35:38Z still running: B=0, P=15, R=11
+[transition] start v2 2026-12-22T02:36:59Z
+[transition] marked train:P running (port=29702)
+[transition] marked train:R running (port=29703)
+[transition] 2026-12-22T02:36:59Z train:B -> failed (done_line=False, failed_line=False)
+[transition] start v2 2026-12-22T02:38:31Z
+[transition] launched diagnose:B pid=2618449 log=/home/yqwang/outputs/TIER-CD/v1_tier/Run5_queue_logs/diagnose_B.log
+[transition] 2026-12-22T02:38:41Z diagnose:B -> failed rc=2
+[transition] start v2 2026-12-22T02:39:27Z
+[transition] launched diagnose:B pid=2628694 log=/home/yqwang/outputs/TIER-CD/v1_tier/Run5_queue_logs/diagnose_B.log
+[transition] 2026-12-22T02:39:38Z diagnose:B -> failed rc=5
+[transition] start v2 2026-12-22T02:40:14Z
+[transition] launched diagnose:B pid=2637115 log=/home/yqwang/outputs/TIER-CD/v1_tier/Run5_queue_logs/diagnose_B.log
+[transition] 2026-12-22T02:40:54Z diagnose:B -> done rc=0
+[transition] 2026-12-22T07:40:09Z train:P -> done (done_line=True, failed_line=False)
+[transition] launched diagnose:P pid=1725690 log=/home/yqwang/outputs/TIER-CD/v1_tier/Run5_queue_logs/diagnose_P.log
+[transition] 2026-12-22T07:41:10Z diagnose:P -> done rc=0
+[transition] 2026-12-22T07:51:25Z train:R -> done (done_line=True, failed_line=False)
+[transition] launched diagnose:R pid=1845639 log=/home/yqwang/outputs/TIER-CD/v1_tier/Run5_queue_logs/diagnose_R.log
+[transition] 2026-12-22T07:52:46Z diagnose:R -> done rc=0
+[transition] all train/diagnose terminal at 2026-12-22T07:52:46Z; starting summarize via queue_run5
+[queue5] run stage=screen seed=42 max_parallel=4
+[queue5] start summarize cmd=bash train_scripts/v1_tier/Run5/summarize.sh log=/home/yqwang/outputs/TIER-CD/v1_tier/Run5_queue_logs/summarize.log
+[queue5] done  summarize rc=0
+[queue5] summary counts={'done': 7} all_done=True
+[transition] queue finished rc=0 at 2026-12-22T07:52:49Z

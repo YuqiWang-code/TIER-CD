@@ -1,0 +1,158 @@
+[2026-12-16T10:37:29Z] [train] arm=E4 seed=42 run=Run4_E4_sysu_seed42_strict
+[2026-12-16T10:37:29Z] [train] flags: router=off ictpd=off ecsr=v4_full need_bank=0 need_stats=0
+[2026-12-16T10:37:29Z] [train] resume=none master_port=29705 output_root=/home/yqwang/outputs/TIER-CD ckpt_root=/share_datasets/yqwang/checkpoints/TIER-CD
+[2026-12-16T10:37:29Z] [train] gpu=1 CUDA_VISIBLE_DEVICES=1
+[2026-12-16T10:37:29Z] [train] log=/home/yqwang/outputs/TIER-CD/v1_tier/Run4_logs/Run4_E4_sysu_seed42_strict_train.log
+[2026-12-16T10:37:29Z] [train] cmd: /home/yqwang/miniforge3/envs/tiercd/bin/torchrun --nproc_per_node=1 --master_port 29705 -- /home/yqwang/projects/TIER-CD/models/train.py --dataset SYSU --version v1_tier --run Run4_E4_sysu_seed42_strict --seed 42 --protocol strict --tfm-mode diff_mean --batch-size 16 --epochs 200 --aug basic --loss-type hinge --lovasz-weight 2.0 --warmup-epochs 5 --clip-grad 1.0 --workers 8 --eval-workers 4 --eval-batch-size 8 --lr-backbone 1e-4 --lr-head 3e-4 --weight-decay 5e-4 --min-lr 1e-6 --eval-every 1 --resume none --impl-version 4 --router-mode off --ictpd-mode off --ecsr-mode v4_full --innovation-policy pulse --innovation-start 5 --innovation-ramp 5 --innovation-decay-start 30 --innovation-end 60 --ictpd-weight 0.10 --ecsr-weight 0.05 --ecsr-student-start 5 --ictpd-student-start 5 --master-port 29705 --data-root /share_datasets/CD --output-root /home/yqwang/outputs/TIER-CD --ckpt-root /share_datasets/yqwang/checkpoints/TIER-CD
+/home/yqwang/miniforge3/envs/tiercd/lib/python3.10/site-packages/torch/jit/_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+[model] deploy=2.894M train=2.894M flops=1.062G @ 256
+[W1216 18:37:37.413006681 CUDACachingAllocator.cpp:528] expandable_segments: memory mapping failed with OOM on device 0 while trying to map 20971520 bytes (free: 8192000, total: 33670758400).
+[W1216 18:37:37.413062746 CUDACachingAllocator.cpp:528] expandable_segments: memory mapping failed with OOM on device 0 while trying to map 20971520 bytes (free: 8192000, total: 33670758400).
+[W1216 18:37:37.424323236 CUDACachingAllocator.cpp:528] expandable_segments: memory mapping failed with OOM on device 0 while trying to map 20971520 bytes (free: 8192000, total: 33670758400).
+[W1216 18:37:37.424383306 CUDACachingAllocator.cpp:528] expandable_segments: memory mapping failed with OOM on device 0 while trying to map 20971520 bytes (free: 8192000, total: 33670758400).
+[W1216 18:37:37.425713402 CUDACachingAllocator.cpp:528] expandable_segments: memory mapping failed with OOM on device 0 while trying to map 20971520 bytes (free: 8192000, total: 33670758400).
+[W1216 18:37:37.425767453 CUDACachingAllocator.cpp:528] expandable_segments: memory mapping failed with OOM on device 0 while trying to map 20971520 bytes (free: 8192000, total: 33670758400).
+[W1216 18:37:37.426385435 CUDACachingAllocator.cpp:528] expandable_segments: memory mapping failed with OOM on device 0 while trying to map 20971520 bytes (free: 8192000, total: 33670758400).
+[W1216 18:37:37.426436102 CUDACachingAllocator.cpp:528] expandable_segments: memory mapping failed with OOM on device 0 while trying to map 20971520 bytes (free: 8192000, total: 33670758400).
+[W1216 18:37:37.426826290 CUDACachingAllocator.cpp:528] expandable_segments: memory mapping failed with OOM on device 0 while trying to map 20971520 bytes (free: 8192000, total: 33670758400).
+[W1216 18:37:37.426872249 CUDACachingAllocator.cpp:528] expandable_segments: memory mapping failed with OOM on device 0 while trying to map 20971520 bytes (free: 8192000, total: 33670758400).
+[W1216 18:37:37.427229628 CUDACachingAllocator.cpp:528] expandable_segments: memory mapping failed with OOM on device 0 while trying to map 20971520 bytes (free: 8192000, total: 33670758400).
+[W1216 18:37:37.427277310 CUDACachingAllocator.cpp:528] expandable_segments: memory mapping failed with OOM on device 0 while trying to map 20971520 bytes (free: 8192000, total: 33670758400).
+[W1216 18:37:37.427613657 CUDACachingAllocator.cpp:528] expandable_segments: memory mapping failed with OOM on device 0 while trying to map 20971520 bytes (free: 8192000, total: 33670758400).
+[W1216 18:37:37.427658745 CUDACachingAllocator.cpp:528] expandable_segments: memory mapping failed with OOM on device 0 while trying to map 20971520 bytes (free: 8192000, total: 33670758400).
+[W1216 18:37:37.427989484 CUDACachingAllocator.cpp:528] expandable_segments: memory mapping failed with OOM on device 0 while trying to map 20971520 bytes (free: 8192000, total: 33670758400).
+[W1216 18:37:37.428042985 CUDACachingAllocator.cpp:528] expandable_segments: memory mapping failed with OOM on device 0 while trying to map 20971520 bytes (free: 8192000, total: 33670758400).
+[W1216 18:37:37.428378010 CUDACachingAllocator.cpp:528] expandable_segments: memory mapping failed with OOM on device 0 while trying to map 20971520 bytes (free: 8192000, total: 33670758400).
+[W1216 18:37:37.428422507 CUDACachingAllocator.cpp:528] expandable_segments: memory mapping failed with OOM on device 0 while trying to map 20971520 bytes (free: 8192000, total: 33670758400).
+[W1216 18:37:37.428749410 CUDACachingAllocator.cpp:528] expandable_segments: memory mapping failed with OOM on device 0 while trying to map 20971520 bytes (free: 8192000, total: 33670758400).
+[W1216 18:37:37.428793236 CUDACachingAllocator.cpp:528] expandable_segments: memory mapping failed with OOM on device 0 while trying to map 20971520 bytes (free: 8192000, total: 33670758400).
+[W1216 18:37:37.429126659 CUDACachingAllocator.cpp:528] expandable_segments: memory mapping failed with OOM on device 0 while trying to map 20971520 bytes (free: 8192000, total: 33670758400).
+[W1216 18:37:37.429171497 CUDACachingAllocator.cpp:528] expandable_segments: memory mapping failed with OOM on device 0 while trying to map 20971520 bytes (free: 8192000, total: 33670758400).
+[W1216 18:37:37.429516377 CUDACachingAllocator.cpp:528] expandable_segments: memory mapping failed with OOM on device 0 while trying to map 20971520 bytes (free: 8192000, total: 33670758400).
+[W1216 18:37:37.429561765 CUDACachingAllocator.cpp:528] expandable_segments: memory mapping failed with OOM on device 0 while trying to map 20971520 bytes (free: 8192000, total: 33670758400).
+[W1216 18:37:37.429896510 CUDACachingAllocator.cpp:528] expandable_segments: memory mapping failed with OOM on device 0 while trying to map 20971520 bytes (free: 8192000, total: 33670758400).
+[W1216 18:37:37.429939134 CUDACachingAllocator.cpp:528] expandable_segments: memory mapping failed with OOM on device 0 while trying to map 20971520 bytes (free: 8192000, total: 33670758400).
+[W1216 18:37:37.430273999 CUDACachingAllocator.cpp:528] expandable_segments: memory mapping failed with OOM on device 0 while trying to map 20971520 bytes (free: 8192000, total: 33670758400).
+[W1216 18:37:37.430317695 CUDACachingAllocator.cpp:528] expandable_segments: memory mapping failed with OOM on device 0 while trying to map 20971520 bytes (free: 8192000, total: 33670758400).
+[W1216 18:37:37.430673201 CUDACachingAllocator.cpp:528] expandable_segments: memory mapping failed with OOM on device 0 while trying to map 20971520 bytes (free: 8192000, total: 33670758400).
+[W1216 18:37:37.430716657 CUDACachingAllocator.cpp:528] expandable_segments: memory mapping failed with OOM on device 0 while trying to map 20971520 bytes (free: 8192000, total: 33670758400).
+[W1216 18:37:37.431057641 CUDACachingAllocator.cpp:528] expandable_segments: memory mapping failed with OOM on device 0 while trying to map 20971520 bytes (free: 8192000, total: 33670758400).
+[W1216 18:37:37.431101186 CUDACachingAllocator.cpp:528] expandable_segments: memory mapping failed with OOM on device 0 while trying to map 20971520 bytes (free: 8192000, total: 33670758400).
+[W1216 18:37:37.431433938 CUDACachingAllocator.cpp:528] expandable_segments: memory mapping failed with OOM on device 0 while trying to map 20971520 bytes (free: 8192000, total: 33670758400).
+[W1216 18:37:37.431476262 CUDACachingAllocator.cpp:528] expandable_segments: memory mapping failed with OOM on device 0 while trying to map 20971520 bytes (free: 8192000, total: 33670758400).
+[W1216 18:37:37.431799820 CUDACachingAllocator.cpp:528] expandable_segments: memory mapping failed with OOM on device 0 while trying to map 20971520 bytes (free: 8192000, total: 33670758400).
+[W1216 18:37:37.431842634 CUDACachingAllocator.cpp:528] expandable_segments: memory mapping failed with OOM on device 0 while trying to map 20971520 bytes (free: 8192000, total: 33670758400).
+[W1216 18:37:37.432176007 CUDACachingAllocator.cpp:528] expandable_segments: memory mapping failed with OOM on device 0 while trying to map 20971520 bytes (free: 8192000, total: 33670758400).
+[W1216 18:37:37.432218782 CUDACachingAllocator.cpp:528] expandable_segments: memory mapping failed with OOM on device 0 while trying to map 20971520 bytes (free: 8192000, total: 33670758400).
+[W1216 18:37:37.432545224 CUDACachingAllocator.cpp:528] expandable_segments: memory mapping failed with OOM on device 0 while trying to map 20971520 bytes (free: 8192000, total: 33670758400).
+[W1216 18:37:37.432588389 CUDACachingAllocator.cpp:528] expandable_segments: memory mapping failed with OOM on device 0 while trying to map 20971520 bytes (free: 8192000, total: 33670758400).
+[W1216 18:37:37.432919518 CUDACachingAllocator.cpp:528] expandable_segments: memory mapping failed with OOM on device 0 while trying to map 20971520 bytes (free: 8192000, total: 33670758400).
+[W1216 18:37:37.432965698 CUDACachingAllocator.cpp:528] expandable_segments: memory mapping failed with OOM on device 0 while trying to map 20971520 bytes (free: 8192000, total: 33670758400).
+[W1216 18:37:37.433296166 CUDACachingAllocator.cpp:528] expandable_segments: memory mapping failed with OOM on device 0 while trying to map 20971520 bytes (free: 8192000, total: 33670758400).
+[W1216 18:37:37.433341575 CUDACachingAllocator.cpp:528] expandable_segments: memory mapping failed with OOM on device 0 while trying to map 20971520 bytes (free: 8192000, total: 33670758400).
+[W1216 18:37:37.433662839 CUDACachingAllocator.cpp:528] expandable_segments: memory mapping failed with OOM on device 0 while trying to map 20971520 bytes (free: 8192000, total: 33670758400).
+[W1216 18:37:37.433707116 CUDACachingAllocator.cpp:528] expandable_segments: memory mapping failed with OOM on device 0 while trying to map 20971520 bytes (free: 8192000, total: 33670758400).
+[W1216 18:37:37.434036302 CUDACachingAllocator.cpp:528] expandable_segments: memory mapping failed with OOM on device 0 while trying to map 20971520 bytes (free: 8192000, total: 33670758400).
+[W1216 18:37:37.434078947 CUDACachingAllocator.cpp:528] expandable_segments: memory mapping failed with OOM on device 0 while trying to map 20971520 bytes (free: 8192000, total: 33670758400).
+[W1216 18:37:37.434403556 CUDACachingAllocator.cpp:528] expandable_segments: memory mapping failed with OOM on device 0 while trying to map 20971520 bytes (free: 8192000, total: 33670758400).
+[W1216 18:37:37.434447442 CUDACachingAllocator.cpp:528] expandable_segments: memory mapping failed with OOM on device 0 while trying to map 20971520 bytes (free: 8192000, total: 33670758400).
+[W1216 18:37:37.434767275 CUDACachingAllocator.cpp:528] expandable_segments: memory mapping failed with OOM on device 0 while trying to map 20971520 bytes (free: 8192000, total: 33670758400).
+[W1216 18:37:37.434811872 CUDACachingAllocator.cpp:528] expandable_segments: memory mapping failed with OOM on device 0 while trying to map 20971520 bytes (free: 8192000, total: 33670758400).
+[W1216 18:37:37.435158334 CUDACachingAllocator.cpp:528] expandable_segments: memory mapping failed with OOM on device 0 while trying to map 20971520 bytes (free: 8192000, total: 33670758400).
+[W1216 18:37:37.435203653 CUDACachingAllocator.cpp:528] expandable_segments: memory mapping failed with OOM on device 0 while trying to map 20971520 bytes (free: 8192000, total: 33670758400).
+[W1216 18:37:37.435538748 CUDACachingAllocator.cpp:528] expandable_segments: memory mapping failed with OOM on device 0 while trying to map 20971520 bytes (free: 8192000, total: 33670758400).
+[W1216 18:37:37.435582384 CUDACachingAllocator.cpp:528] expandable_segments: memory mapping failed with OOM on device 0 while trying to map 20971520 bytes (free: 8192000, total: 33670758400).
+[W1216 18:37:37.435911770 CUDACachingAllocator.cpp:528] expandable_segments: memory mapping failed with OOM on device 0 while trying to map 20971520 bytes (free: 8192000, total: 33670758400).
+[W1216 18:37:37.435954535 CUDACachingAllocator.cpp:528] expandable_segments: memory mapping failed with OOM on device 0 while trying to map 20971520 bytes (free: 8192000, total: 33670758400).
+[W1216 18:37:37.436291363 CUDACachingAllocator.cpp:528] expandable_segments: memory mapping failed with OOM on device 0 while trying to map 20971520 bytes (free: 8192000, total: 33670758400).
+[W1216 18:37:37.436334808 CUDACachingAllocator.cpp:528] expandable_segments: memory mapping failed with OOM on device 0 while trying to map 20971520 bytes (free: 8192000, total: 33670758400).
+[W1216 18:37:37.436661391 CUDACachingAllocator.cpp:528] expandable_segments: memory mapping failed with OOM on device 0 while trying to map 20971520 bytes (free: 8192000, total: 33670758400).
+[W1216 18:37:37.436704456 CUDACachingAllocator.cpp:528] expandable_segments: memory mapping failed with OOM on device 0 while trying to map 20971520 bytes (free: 8192000, total: 33670758400).
+[W1216 18:37:37.442998677 CUDACachingAllocator.cpp:528] expandable_segments: memory mapping failed with OOM on device 0 while trying to map 20971520 bytes (free: 8192000, total: 33670758400).
+[W1216 18:37:37.443049674 CUDACachingAllocator.cpp:528] expandable_segments: memory mapping failed with OOM on device 0 while trying to map 20971520 bytes (free: 8192000, total: 33670758400).
+Traceback (most recent call last):
+  File "/home/yqwang/projects/TIER-CD/models/train.py", line 1132, in <module>
+    main()
+  File "/home/yqwang/projects/TIER-CD/models/train.py", line 925, in main
+    losses = train_one_epoch(
+  File "/home/yqwang/projects/TIER-CD/models/engine.py", line 352, in train_one_epoch
+    out = model(t1, t2, innovation_active=False)
+  File "/home/yqwang/miniforge3/envs/tiercd/lib/python3.10/site-packages/torch/nn/modules/module.py", line 1783, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+  File "/home/yqwang/miniforge3/envs/tiercd/lib/python3.10/site-packages/torch/nn/modules/module.py", line 1794, in _call_impl
+    return forward_call(*args, **kwargs)
+  File "/home/yqwang/projects/TIER-CD/models/model.py", line 228, in forward
+    f1, f2 = self.encode(t1, t2)
+  File "/home/yqwang/projects/TIER-CD/models/model.py", line 217, in encode
+    return self.encoder(t1), self.encoder(t2)
+  File "/home/yqwang/miniforge3/envs/tiercd/lib/python3.10/site-packages/torch/nn/modules/module.py", line 1783, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+  File "/home/yqwang/miniforge3/envs/tiercd/lib/python3.10/site-packages/torch/nn/modules/module.py", line 1794, in _call_impl
+    return forward_call(*args, **kwargs)
+  File "/home/yqwang/projects/TIER-CD/models/backbones/mobilenetv2.py", line 61, in forward
+    x = self.features[start:end](x)
+  File "/home/yqwang/miniforge3/envs/tiercd/lib/python3.10/site-packages/torch/nn/modules/module.py", line 1783, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+  File "/home/yqwang/miniforge3/envs/tiercd/lib/python3.10/site-packages/torch/nn/modules/module.py", line 1794, in _call_impl
+    return forward_call(*args, **kwargs)
+  File "/home/yqwang/miniforge3/envs/tiercd/lib/python3.10/site-packages/torch/nn/modules/container.py", line 259, in forward
+    input = module(input)
+  File "/home/yqwang/miniforge3/envs/tiercd/lib/python3.10/site-packages/torch/nn/modules/module.py", line 1783, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+  File "/home/yqwang/miniforge3/envs/tiercd/lib/python3.10/site-packages/torch/nn/modules/module.py", line 1794, in _call_impl
+    return forward_call(*args, **kwargs)
+  File "/home/yqwang/miniforge3/envs/tiercd/lib/python3.10/site-packages/torchvision/models/mobilenetv2.py", line 64, in forward
+    return self.conv(x)
+  File "/home/yqwang/miniforge3/envs/tiercd/lib/python3.10/site-packages/torch/nn/modules/module.py", line 1783, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+  File "/home/yqwang/miniforge3/envs/tiercd/lib/python3.10/site-packages/torch/nn/modules/module.py", line 1794, in _call_impl
+    return forward_call(*args, **kwargs)
+  File "/home/yqwang/miniforge3/envs/tiercd/lib/python3.10/site-packages/torch/nn/modules/container.py", line 259, in forward
+    input = module(input)
+  File "/home/yqwang/miniforge3/envs/tiercd/lib/python3.10/site-packages/torch/nn/modules/module.py", line 1783, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+  File "/home/yqwang/miniforge3/envs/tiercd/lib/python3.10/site-packages/torch/nn/modules/module.py", line 1794, in _call_impl
+    return forward_call(*args, **kwargs)
+  File "/home/yqwang/miniforge3/envs/tiercd/lib/python3.10/site-packages/torch/nn/modules/container.py", line 259, in forward
+    input = module(input)
+  File "/home/yqwang/miniforge3/envs/tiercd/lib/python3.10/site-packages/torch/nn/modules/module.py", line 1783, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+  File "/home/yqwang/miniforge3/envs/tiercd/lib/python3.10/site-packages/torch/nn/modules/module.py", line 1794, in _call_impl
+    return forward_call(*args, **kwargs)
+  File "/home/yqwang/miniforge3/envs/tiercd/lib/python3.10/site-packages/torch/nn/modules/batchnorm.py", line 210, in forward
+    return F.batch_norm(
+  File "/home/yqwang/miniforge3/envs/tiercd/lib/python3.10/site-packages/torch/nn/functional.py", line 2904, in batch_norm
+    return torch.batch_norm(
+torch.OutOfMemoryError: CUDA out of memory. Tried to allocate 18.00 MiB. GPU 0 has a total capacity of 31.36 GiB of which 7.81 MiB is free. Process 2972857 has 2.67 GiB memory in use. Process 3294079 has 9.14 GiB memory in use. Process 3324449 has 2.69 GiB memory in use. Process 3328189 has 2.95 GiB memory in use. Process 3332138 has 2.82 GiB memory in use. Process 3567814 has 9.14 GiB memory in use. Including non-PyTorch memory, this process has 1.87 GiB memory in use. Of the allocated memory 1.25 GiB is allocated by PyTorch, and 21.33 MiB is reserved by PyTorch but unallocated.
+E1216 18:37:38.653000 3570163 site-packages/torch/distributed/elastic/multiprocessing/api.py:1002] failed (exitcode: 1) local_rank: 0 (pid: 3570381) of binary: /home/yqwang/miniforge3/envs/tiercd/bin/python
+Traceback (most recent call last):
+  File "/home/yqwang/miniforge3/envs/tiercd/bin/torchrun", line 6, in <module>
+    sys.exit(main())
+  File "/home/yqwang/miniforge3/envs/tiercd/lib/python3.10/site-packages/torch/distributed/elastic/multiprocessing/errors/__init__.py", line 380, in wrapper
+    return f(*args, **kwargs)
+  File "/home/yqwang/miniforge3/envs/tiercd/lib/python3.10/site-packages/torch/distributed/run.py", line 1138, in main
+    run(args)
+  File "/home/yqwang/miniforge3/envs/tiercd/lib/python3.10/site-packages/torch/distributed/run.py", line 1129, in run
+    elastic_launch(
+  File "/home/yqwang/miniforge3/envs/tiercd/lib/python3.10/site-packages/torch/distributed/launcher/api.py", line 197, in __call__
+    return launch_agent(
+  File "/home/yqwang/miniforge3/envs/tiercd/lib/python3.10/site-packages/torch/distributed/launcher/api.py", line 386, in launch_agent
+    raise ChildFailedError(
+torch.distributed.elastic.multiprocessing.errors.ChildFailedError: 
+============================================================
+/home/yqwang/projects/TIER-CD/models/train.py FAILED
+------------------------------------------------------------
+Failures:
+  <NO_OTHER_FAILURES>
+------------------------------------------------------------
+Root Cause (first observed failure):
+[0]:
+  time      : 2026-12-16_18:37:38
+  host      : RSML-3
+  rank      : 0 (local_rank: 0)
+  exitcode  : 1 (pid: 3570381) 
+  error_file: <N/A>
+  traceback : To enable traceback see: https://pytorch.org/docs/stable/elastic/errors.html
+============================================================
+[2026-12-16T10:37:39Z] [train] FAILED arm=E4 seed=42 run=Run4_E4_sysu_seed42_strict exit=1 elapsed=10s log=/home/yqwang/outputs/TIER-CD/v1_tier/Run4_logs/Run4_E4_sysu_seed42_strict_train.log

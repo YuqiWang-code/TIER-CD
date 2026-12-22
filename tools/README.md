@@ -2,37 +2,51 @@
 
 | 工具 | 用途 |
 |---|---|
-| `server_sync.py` | 本地 ↔ 服务器同步（paramiko SFTP），上传代码/文档，下载 outputs；自动忽略大文件与本地凭据 |
+| `server_sync.py` | 本地 ↔ 服务器同步（paramiko SFTP）：`upload`（默认 `models tools train_scripts docs tests README.md AGENTS.md .gitignore .gitattributes`，并写远端 `.commit`）、`download`（默认 `outputs`）、`exec`（远端命令）、`check`；自动忽略 `.vscode`、`.tmp`、权重等大文件 |
 | `remote_run.py` | 在服务器后台启动/查看/停止训练任务，日志写入 `<remotePath>/logs/` |
 | `dataset_stats.py` | 数据集划分、完整性、变化像素比统计（需在服务器 tiercd 环境运行） |
 | `smoke_check.py` | 服务器环境 + 数据集 + 预训练权重 + 骨干前向/FLOPs 的端到端自检 |
-| `collect_metrics.py` | 从 `outputs/*/*/*/train_log.csv` 汇总 best 指标，写入 `docs/experiment_metrics.xlsx` |
+| `collect_metrics.py` | 从 `outputs/<version>/*/*/train_log.csv` 汇总 best 指标写入 `docs/experiment_metrics.xlsx`；支持 `--version <v>`、`--dry-run`；Run3–Run5 行校验 run 名/impl_version/protocol/seed/modes 与 summary best_f1 |
+| `build_snapshot.py` | 将 `models/` 全部源码 + 指定 metrics-version 的 xlsx 指标合成 `docs/已归档的想法和快照/vX.Y_models_metrics_snapshot_YYYYMMDD.txt`；`--section-file` 可替换第 4 部分 |
+| `build_ictpd_bank.py` | 构建 K=16 训练集原型库 tar.gz（Run2/Run4/Run5 共用冻结资产） |
+| `build_ictpd_v4_stats.py` | 从 Run3 固定 val 子集生成 Run4 ICTPD v4 中心统计（Run5 不使用） |
+| `build_run1_freeze.py` / `build_v1_freeze.py` / `build_v2_freeze.py` / `build_v3_freeze.py` | 各轮资产/权重/结果冻结清单生成（Run4/5 的冻结配置在 `docs/experiments/v1_tier/Run4_asset_freeze.json` 与 `Run5_plan.json`） |
+| `diagnose_v1.py` … `diagnose_v5.py` | 固定验证子集机制诊断；Run5 的 `diagnose_v5.py`（schema `run5-diagnostics-1`）：全量六项、阈值曲线、错误分组与四类子统计、±20% 局部/光度扰动、同图像素转移、ICTPD 证据与参考模型对比；只读 val |
+| `summarize_run1_val.py` / `summarize_v1_val.py` … `summarize_v5_val.py` | 汇总各臂 strict-val 指标并评估预注册门槛；Run5 支持 `--check-run`、`--emit-stage`、`--dry-run`，输出 `run5-screen-report-1`（含 gates/mechanism/confirmation/stop_rule/screen_summary） |
+| `queue_run4.py` / `queue_run5.py` / `queue_gpu1.py` | GPU1-only 串行队列（等 GPU1 空闲内存；train→diagnose→summarize；`run/status/reset-failed/--dry-run`）；Run5 队列强制 stage 及其 `requires` 前序审批 |
+| `smoke_run2.py` … `smoke_run5.py` | 本地 CPU / 服务器 smoke：资产、plan、脚本存在性、模型/模式前向反向、部署参数与合并一致性；Run5 支持 `--skip-train`（缺 bank）与 `--device cpu` |
 
 ## 常用命令
 
 ```bash
-# 同步代码与文档
-python tools/server_sync.py upload models tools train_scripts docs README.md
-# 下载训练日志（远端绝对路径；Git Bash 下用 // 前缀避免 MSYS 把 /home 转成 C:/Users/...）
+# 同步代码与文档（默认项）
+python tools/server_sync.py upload
+# 下载训练输出（远端绝对路径；Git Bash 下用 // 前缀避免 MSYS 路径转换）
 python tools/server_sync.py download outputs --source-abs //home/yqwang/outputs/TIER-CD
 
-# 远端执行
-python tools/server_sync.py exec "source ~/miniforge3/etc/profile.d/conda.sh && conda activate tiercd && python tools/smoke_check.py"
+# 远端执行（非交互 shell）
+python tools/server_sync.py exec "source ~/miniforge3/etc/profile.d/conda.sh && conda activate tiercd && cd /home/yqwang/projects/TIER-CD && python tools/smoke_run5.py --device cpu --skip-train"
 
-# 后台训练（或直接用 train_scripts 里的脚本 + tmux）
-python tools/remote_run.py start --name run0_levir_s42 --gpu 0 --cmd "torchrun --nproc_per_node=2 --master_port=29521 -- models/train.py --dataset LEVIR --version v0_baseline --run Run0_levir_seed42"
-python tools/remote_run.py list
-python tools/remote_run.py tail --name run0_levir_s42 --lines 80
-python tools/remote_run.py stop --name run0_levir_s42
+# 汇总指标（先 dry-run 预览；写入后 proposals 不自动审批 stage）
+python tools/collect_metrics.py --version v1_tier --dry-run
+python tools/collect_metrics.py --version v1_tier
 
-# 汇总指标（先下载 outputs；--dry-run 只打印）
-python tools/collect_metrics.py --dry-run
-python tools/collect_metrics.py
+# Run5 本地自检
+python tools/smoke_run5.py --device cpu --skip-train
+python tools/queue_run5.py run --plan docs/experiments/v1_tier/Run5_plan.json --stage screen --dry-run
+python tools/summarize_v5_val.py --plan docs/experiments/v1_tier/Run5_plan.json --stage screen --output-root /home/yqwang/outputs/TIER-CD --dry-run
+
+# 生成 v1.2 快照（先提交代码与指标表，使快照记录正确 HEAD）
+python tools/build_snapshot.py --version 1.2 --metrics-version v1_tier \
+  --summary "Run4 + Run5 screen 后 models 源码与 v1_tier 指标" \
+  --section-file .tmp/section4_text.txt \
+  --out docs/已归档的想法和快照/v1.2_models_metrics_snapshot_20261222.txt
 ```
 
 ## 约定
 
 - 工具只放通用、可复用的脚本；一次性的分析脚本放 `.tmp/`（不提交）。
-- 所有工具读取 `.vscode/sftp.json`，该文件含密码，已在 `.gitignore` 中排除。
-- 改动工具后先在本地 `python -m py_compile`，再同步到服务器验证。
-- `server_sync.py` 的 `download` 默认从项目根下的相对路径取；同步项目之外的绝对目录用 `--source-abs`。
+- 所有需要服务器的工具读取 `.vscode/sftp.json`（含密码，已 gitignore）。`server_sync.py` 的 `download` 默认取项目相对路径；同步项目之外绝对目录用 `--source-abs`。
+- 改动工具后先在本地 `python -m py_compile` 并运行 `python -m pytest tests -q`；Run5 相关工具改后跑 `tests/test_tools_v5.py` 与 `python tools/smoke_run5.py --device cpu --skip-train`。
+- `diagnose_*` 只允许 `--split val`；`summarize_*` 只读运行产物，不修改训练输出。
+- 服务器 GPU1-only 策略由 `queue_run5.py`/`queue_run4.py` 与 `train_scripts/v1_tier/RunN/common.sh` 强制；不得新增默认使用 GPU0 的入口。

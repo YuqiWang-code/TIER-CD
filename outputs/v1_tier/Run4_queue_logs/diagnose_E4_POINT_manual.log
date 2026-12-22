@@ -1,0 +1,24 @@
+[2026-12-17T01:07:54Z] [diag] arm=E4_POINT seed=42 kind=best run=Run4_E4_POINT_sysu_seed42_strict device=cuda:0 (physical GPU1) ckpt=/share_datasets/yqwang/checkpoints/TIER-CD/v1_tier/Run4_E4_POINT_sysu_seed42_strict/SYSU-CD-256/SYSU-CD-256_best_F1=0.8160.pth
+[2026-12-17T01:07:54Z] [diag] output=/home/yqwang/outputs/TIER-CD/v1_tier/Run4_E4_POINT_sysu_seed42_strict/SYSU-CD-256/diagnostics_val_best.json
+Traceback (most recent call last):
+  File "/home/yqwang/projects/TIER-CD/tools/diagnose_v4.py", line 1420, in <module>
+    sys.exit(main())
+  File "/home/yqwang/projects/TIER-CD/tools/diagnose_v4.py", line 1403, in main
+    report = run_diagnostics(args)
+  File "/home/yqwang/projects/TIER-CD/tools/diagnose_v4.py", line 1200, in run_diagnostics
+    out = model.ecsr.diagnose_batch(
+  File "/home/yqwang/projects/TIER-CD/models/innovations/ecsr_v4.py", line 519, in diagnose_batch
+    "y": flat_f32(state["Y"]),
+  File "/home/yqwang/projects/TIER-CD/models/innovations/ecsr_v4.py", line 452, in flat_f32
+    return map3(x).detach().float().cpu()[valid].reshape(-1).contiguous()
+RuntimeError: indices should be either on cpu or on the same device as the indexed tensor (cpu)
+ERROR: diagnose_v4.py failed (arm=E4_POINT seed=42 kind=best)
+[2026-12-17T01:09:58Z] [diag] arm=E4_POINT seed=42 kind=best run=Run4_E4_POINT_sysu_seed42_strict device=cuda:0 (physical GPU1) ckpt=/share_datasets/yqwang/checkpoints/TIER-CD/v1_tier/Run4_E4_POINT_sysu_seed42_strict/SYSU-CD-256/SYSU-CD-256_best_F1=0.8160.pth
+[2026-12-17T01:09:58Z] [diag] output=/home/yqwang/outputs/TIER-CD/v1_tier/Run4_E4_POINT_sysu_seed42_strict/SYSU-CD-256/diagnostics_val_best.json
+[diagnose_v4] wrote /home/yqwang/outputs/TIER-CD/v1_tier/Run4_E4_POINT_sysu_seed42_strict/SYSU-CD-256/diagnostics_val_best.json subset=256 f1=0.8250 tp=2982960 fp=679188 fn=585927 tn=12529141 ictpd=False ecsr=True cf=False
+[2026-12-17T01:10:03Z] [diag] wrote /home/yqwang/outputs/TIER-CD/v1_tier/Run4_E4_POINT_sysu_seed42_strict/SYSU-CD-256/diagnostics_val_best.json
+[2026-12-17T01:10:03Z] [diag] arm=E4_POINT seed=42 kind=last run=Run4_E4_POINT_sysu_seed42_strict device=cuda:0 (physical GPU1) ckpt=/share_datasets/yqwang/checkpoints/TIER-CD/v1_tier/Run4_E4_POINT_sysu_seed42_strict/SYSU-CD-256/last.pth
+[2026-12-17T01:10:03Z] [diag] output=/home/yqwang/outputs/TIER-CD/v1_tier/Run4_E4_POINT_sysu_seed42_strict/SYSU-CD-256/diagnostics_val_last.json
+[diagnose_v4] wrote /home/yqwang/outputs/TIER-CD/v1_tier/Run4_E4_POINT_sysu_seed42_strict/SYSU-CD-256/diagnostics_val_last.json subset=256 f1=0.8038 tp=2716609 fp=474192 fn=852278 tn=12734137 ictpd=False ecsr=True cf=False
+[2026-12-17T01:10:09Z] [diag] wrote /home/yqwang/outputs/TIER-CD/v1_tier/Run4_E4_POINT_sysu_seed42_strict/SYSU-CD-256/diagnostics_val_last.json
+[2026-12-17T01:10:09Z] [diag] DONE arm=E4_POINT seed=42 run=Run4_E4_POINT_sysu_seed42_strict

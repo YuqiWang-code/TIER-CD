@@ -4,17 +4,18 @@
 
 Triadic Intervention-based Evidence Disentanglement and Repair for Lightweight Remote Sensing Change Detection
 
-> 本仓库是 TIER-CD 的科研工程仓库。文中所有指标均为**研究目标**，不是已经取得的实验结果；未实际运行的结论一律标注为“待验证”。
+> 本仓库是 TIER-CD 的科研工程仓库。文中所有指标均为**实际实验记录**或明确标注的**研究目标**；未实际运行的结论一律标注为“待验证”。
 >
-> 当前状态（2026-12-17）：**v1_tier Run4（ICTPD v4 中心对照有向路由 / ECSR v4 相邻配对排序）screen 五臂已在服务器 GPU1 完成并生成正式报告**。SYSU-CD-256 seed42 strict-val Best F1：B 81.40 / A 81.32 / I4 81.23 / E4_POINT 81.60 / E4 81.28；I4、E4 的预注册 performance、vs_control、delivery 与机制门全部 fail，按停止规则不进入下一阶段、不访问 test、未冻结；详见 [Run4 设计与执行记录](docs/experiments/v1_tier/Run4_设计与执行记录.md)，五臂 strict-val 行已写入 [指标表](docs/experiment_metrics.xlsx)。训练与诊断仅使用服务器物理 GPU1（GPU0 未触碰）。
+> **当前状态（2026-12-22）**：`v1_tier` **Run5 screen 阶段（B / P / R 三臂）已在服务器 GPU1 完成 200 轮训练、诊断与汇总**（SYSU-CD-256 strict-val，seed 42）。最佳 F1：B 81.592 / P 81.295 / R 81.666；相对 B 的 F1 差值：P −0.297 pp、R +0.074 pp；R 相对 P +0.372 pp。预注册判定：P 仅 `performance` 失败；R `performance` 失败且六项齐升门（`delivery_six_metrics_all_positive`）失败（Precision/OA/Kappa 为负），`vs_control` 通过；`candidate_next_stage_allowed=false`，按停止规则 `action=continue`、`pause_module=false`，**module 阶段（E5/I5）尚未批准、未训练，test 未访问、未冻结**。详见 [Run5 设计与执行记录](docs/experiments/v1_tier/Run5_设计与执行记录.md) 与 [Run5_screen_report.json](docs/experiments/v1_tier/Run5_screen_report.json)；B/P/R 三行 strict-val 指标已写入 [指标表](docs/experiment_metrics.xlsx)。
 >
-> 当前状态（2026-12-16）：**v1_tier Run2（ICTPD v2 / ECSR v2 + pulse）screen 三臂已完成并审计，Run3（路由专家 + 教师蒸馏 v3）已实现并通过本地 177 项测试与 18/19 本地冒烟**（bf16 项仅 CUDA）；Run2 screen 结果：SYSU seed42 严格 val 下 B 81.44 / I2 81.29 / E2 81.29（best F1），I2 与 E2 未通过预注册性能门（未达 +0.5 pp），未扩展 IE2；Run2 审计见 [Run2 审计报告](docs/experiments/v1_tier/Run2_审计报告.md)，Run3 实现、预注册门与执行状态见 [Run3 设计与执行记录](docs/experiments/v1_tier/Run3_设计与执行记录.md)。Run3 训练与诊断全部限定在服务器物理 GPU1（禁止占用 GPU0），经 `train_scripts/v1_tier/Run3/queue_gpu1.sh` 单一队列控制器调度。
->
-> 当前状态（2026-12-15）：**v1_tier Run1 已按 strict 协议完成 val/test 定稿并归档；Run2（修复版 ICTPD v2 / ECSR v2 + pulse 日程）已开始**。Run1 B/I/E（SYSU seed42 strict val）best F1 = 81.41 / 81.73 / 81.55，未通过预注册门，未继续 IE2；Run1 定稿 test：SYSU 82.65、LEVIR 90.31、WHU 94.26、CDD 96.52（F1）。Run1 models 与指标快照见 `docs/已归档的想法和快照/v1.0_models_metrics_snapshot_20261215.txt`。Run2 本地 87 项测试与服务器 8/8 启动前检查通过，SYSU seed42 screen（B / I2 / E2）已在 GPU0 启动，详见 [Run2 设计与执行记录](docs/experiments/v1_tier/Run2_设计与执行记录.md)。
->
-> 当前状态（2026-12-14）：**v1_tier 已进入首轮训练**。ICTPD/ECSR 已按实施方案接入（本地 55 项单测通过，服务器单卡/双卡冒烟通过，部署图 2.894M / 1.062G 实测无漂移）；SYSU-CD seed42 的 B/I/E 三臂正在共享服务器上并行训练，val 结果决定 IE 是否开跑，test 只在冻结清单登记后运行一次。
->
-> 当前状态（2026-12-12）：**Run 0 Baseline 已完成**。四数据集 200 epoch 顺序训练完毕（12:21→21:01，约 8h40m）：LEVIR F1 0.9007 / WHU 0.9457 / SYSU 0.8247 / CDD 0.9567；模型 2.894M / 1.062G FLOPs @256。Run 0 暴露的主要问题是 SYSU 在 epoch 6 即达到 best、随后过拟合，作为 Run 1 的改进输入。
+> **历史进展**：
+> - 2026-12-17：Run4（ICTPD v4 有向路由 / ECSR v4 相邻配对）screen 五臂完成（B 81.40 / A 81.32 / I4 81.23 / E4_POINT 81.60 / E4 81.28）；候选门全 fail，未进入下一阶段、未访问 test；Run5 方案据此提出“E4_POINT 单点监督 + E5_REGION 真实错误区域修复 + I5 跨时相证据选样”。各轮结果见 [实验记录](docs/experiments/v1_tier/)。
+> - 2026-12-16：Run3（路由/证据/ICTPD v3/ECSR v3）screen 完成（门 fail）；Run2（ICTPD v2/ECSR v2 + pulse）screen 完成（B 81.44 / I2 81.29 / E2 81.29，未过门）。
+> - 2026-12-15：Run1（ICTPD/ECSR 原版）B/I/E 三臂 strict val / test 定稿并归档：SYSU 82.65、LEVIR 90.31、WHU 94.26、CDD 96.52（F1，C1 严格测试）；快照 `docs/已归档的想法和快照/v1.0_models_metrics_snapshot_20261215.txt`。
+> - 2026-12-14：v0_baseline strict C1 四数据集定稿（test）：SYSU 83.17（seed42）、LEVIR 90.31、WHU 94.26、CDD 96.52，部署 2.894M / 1.062G FLOPs；快照 `v0.1_models_metrics_snapshot_20261214.txt`。
+> - 2026-12-12：Run 0 Baseline（test-as-val）完成：LEVIR 0.9007 / WHU 0.9457 / SYSU 0.8247 / CDD 0.9567。
+
+新对话/新成员请先读 [AGENTS.md](AGENTS.md)：项目背景、目录职责、长期维护文档、GitHub 与服务器信息入口都在那里。
 
 ## 1. 研究任务与硬约束
 
@@ -24,12 +25,12 @@ Triadic Intervention-based Evidence Disentanglement and Repair for Lightweight R
 | 输入 | 配准后的 RGB 双时相图像 `T1, T2 ∈ R^{B×3×256×256}` |
 | 输出 | `256×256` 单通道二值变化图（或双类别 logits） |
 | 骨干 | 预训练、T1/T2 共享权重、默认全量微调；冻结仅作对照 |
-| 部署参数量 | **严格 < 5M（硬约束）**，争取 ≈3M 或更低 |
-| 部署计算量 | 初始目标 ≈3G FLOPs，以实际统计为准，不作为未验证承诺 |
-| 训练期机制 | ICTPD / ECSR 的辅助模块优先在部署时完全移除，且需实测验证 |
-| 数据集 | LEVIR-CD、SYSU-CD、WHU-CD、CDD-CD（256×256 版本） |
+| 部署参数量 | **严格 < 5M（硬约束）**，当前固定 C1 为 2.894018M |
+| 部署计算量 | C1 实测 1.062109184G FLOPs（fvcore 计数，1 MAC = 2 FLOPs，256×256） |
+| 训练期机制 | ICTPD / ECSR 等辅助模块只在训练期生效，部署时完全移除；筛选焦点是**召回与误检同时改善** |
+| 数据集 | LEVIR-CD、SYSU-CD、WHU-CD、CDD-CD（256×256 版本；本仓库目录名 LEVIR-CD-256 等） |
 
-### 1.1 指标目标
+### 1.1 指标目标（研究目标，非已取得结果）
 
 | 数据集 | 变化类 F1 目标 (%) | 关注重点 |
 |---|---:|---|
@@ -39,198 +40,161 @@ Triadic Intervention-based Evidence Disentanglement and Repair for Lightweight R
 | CDD-CD | ≥ 97.00 | 外观变化鲁棒性、跨域泛化 |
 | Macro F1 | ≥ 92.00 | 四数据集 F1 的算术平均 |
 
-以上为研究目标。需在相同数据划分、评价协议和复杂度口径下持续核查公开工作，不得写成已证明的 SOTA。
+以上为研究目标；需在相同数据划分、评价协议和复杂度口径下持续核查公开工作，不得写成已证明的 SOTA。
 
-### 1.2 每个 epoch 必须记录的指标
+### 1.2 指标口径与协议
 
-在 **test 划分**上直接评估（Test-as-Val 协议，见 §7），每个 epoch 记录：
+- 六项指标 `Recall / Precision / OA / F1 / IoU / Kappa` 均由整个验证/测试集累计的 `TP/FP/FN/TN` 计算，不是逐图 F1 平均；`argmax` 判决（不做阈值调参）。
+- `strict`（默认，Run1 起）：每 epoch 只在官方 **val** 上评估并按**未舍入 F1** 选 best（同分取更早轮）；test 只在候选冻结后由 `models/test.py --split test` 运行一次。`test-as-val`（Run0）仅用于与 ChangeMamba/HAM-CD 体系对照，存在选模偏差。
+- 每个 epoch 记录：`Recall` · `Precision` · `OA` · `F1` · `IoU` · `Kappa` · `Params(M)` · `FLOPs(G)`（后两项结构确定后复测）。
+- 每组保留 best 与 last 权重；Run5 额外保留 epoch 10/30/59 诊断检查点与固定 256 对 val 子集诊断（错误分组、阈值扫描、同图像素转移、±20% 局部/光度扰动、参考模型对比）。
+- 多种子正式结论至少 3 个 seed（42/43/44），报告 mean ± std 与配对增量；不挑最高单 seed。
 
-`Recall` · `Precision` · `OA` · `F1` · `IoU` · `Kappa` · `Params(M)` · `FLOPs(G)`
-
-其中 Params/FLOPs 在模型结构确定后统计一次并在指标表中复用；结构变化时必须重新统计。选模以 test F1 为准（与 ChangeMamba 体系一致），同时明确该结果的“测试集参与选模”偏差。
-
-## 2. 方法框架（待验证）
+## 2. 方法框架
 
 ```text
 T1 / T2 (RGB 256×256)
       │
-共享轻量预训练 Encoder（4 个尺度：64/32/16/8）
+共享轻量预训练 Encoder（MobileNetV2，4 个尺度：64/96/160/256）
       │
-ICTPD：Common / Change / Nuisance 三元证据解耦
-      │        └── 训练期：双向离散语义预测 + 成像条件干预 + Nuisance 监督
+TFM：Concat / 均值差融合 / Run3–Run4 的路由差分门控
       │
-ECSR：真实误差引导的反事实结构修复（仅训练期）
+ICTPD：双向原型预测 + 成像干预稳定性（仅训练期辅助；Run5 教师仅输出训练权重）
       │
-共享由粗到细轻量 Decoder
+ECSR：真实误差引导的结构选择 / 反事实修复 / 区域与邻域保护损失（仅训练期辅助）
       │
-1×1 预测头 + 双线性上采样 → 256×256 变化图
+共享由粗到细轻量 Decoder（FusionBlock ×3）
+      │
+1×1 预测头 + 双线性上采样 → 256×256 变化图（部署仅此 C1 路径）
 ```
 
-- **ICTPD（Intervention-aware Cross-Temporal Predictability Disentanglement）**：用双向离散语义预测与保持标签的成像干预，把共有语义、真实变化、无关差异做任务导向的功能性分离。
-- **ECSR（Error-Guided Counterfactual Structural Repair）**：用训练集上的真实误差画像，在特征空间主动构造结构缺陷，由同一个 Decoder 学习补漏、去误、保持正确结构。
-
-统一主线是**变化判别准确性 + 空间结构完整性 + 极低部署复杂度**。完整设计、公式、消融与风险见 [项目指令](docs/temporary/TIER-CD_Project_Instructions.md)。
+- **ICTPD（Intervention-aware Cross-Temporal Predictability Disentanglement）**：用双向离散语义预测与保持标签的成像干预，把共有语义、真实变化、无关差异做任务导向的功能性分离。Run2–Run4 逐步改为可验证的脉冲式辅助；Run5 I5 仅作为难例权重教师（stop-grad）。
+- **ECSR（Error-Guided Counterfactual Structural Repair）**：用训练集上的真实误差画像，在特征空间主动构造结构缺陷，由同一个 Decoder 学习补漏、去误、保持正确结构。Run4 的 `E4_POINT`（单点监督）和 Run5 的 `E5_REGION`（四组区域+邻域保护）、E5（双向 ±20% 局部差分干预）是当前主线。
+- 统一主线是**变化判别准确性 + 空间结构完整性 + 极低部署复杂度**。研究约束原文档已归档：[项目指令](docs/已归档的想法和快照/TIER-CD_Project_Instructions.md)；Run5 设计原文见 [Run5 改进方案](docs/temporary/TIER-CD_Run5_轻量化变化检测改进方案.md)。
 
 ## 3. 当前状态
 
 | 事项 | 状态 |
 |---|---|
-| 本地仓库 / GitHub 远端 | ✅ 已初始化并推送 |
-| 目录结构与职责 | ✅ 已建立（见 §4） |
-| 服务器环境 | ✅ `tiercd` conda 环境，2×RTX 5090 可用，BF16 通过 |
-| 数据集审计 | ✅ 四数据集完整、互斥、无缺失；变化像素比已实测（见服务器文档） |
-| 预训练权重 | ✅ MobileNetV2 ImageNet 已下载至共享目录；其余骨干待核验 |
-| 指标表 | ✅ `docs/experiment_metrics.xlsx` 已录入 Run 0 四数据集指标 |
-| 文献索引 | 🟡 五类目录已建，19/24 篇 PDF 已归档（6 篇为用户提供版权副本）；其余 5 篇仅记链接（详见 [文献索引](docs/参考文献/文献索引.md)） |
-| HAM-CD 源码核验 | ✅ [HAM-CD_源码核验](docs/已归档的想法和快照/v0_baseline/HAM-CD_源码核验.md)：配方可复用，但官方循环/评估有缺陷（单 epoch、2000 iter 评估不触发） |
-| 网页版项目设置 | ✅ [TIER-CD_ChatGPT项目设置.txt](docs/网页版需求/TIER-CD_ChatGPT项目设置.txt)：可直接粘贴到 ChatGPT 项目 |
-| v0 Baseline 代码 | ✅ `models/`：MobileNetV2 + Concat TFM + 轻量 Decoder，2.894M / 1.062G @256 |
-| Run 0 Baseline | ✅ 完成：LEVIR 0.9007 / WHU 0.9457 / SYSU 0.8247 / CDD 0.9567（F1，test-as-val），记录见 [Run0_baseline](docs/experiments/Run0_baseline.md) |
-| Run 1 基线（strict） | ✅ B/I/E 三臂完成 strict val+test 并归档；val 门未过（B 81.41 / I 81.73 / E 81.55 vs 历史 T1 81.86）；定稿 test：SYSU 82.65、LEVIR 90.31、WHU 94.26、CDD 96.52；见 [Run1_v1_tier_Run1_设计与执行记录](docs/experiments/v1_tier/Run1_设计与执行记录.md) |
-| ICTPD / ECSR（Run1 原版） | 🟡 已接入并完成三臂；val 未通过预注册门，原版机制停用；ICTPD 诊断与 ECSR 教师损害见 [Run1 设计与执行记录](docs/experiments/v1_tier/Run1_设计与执行记录.md) 与 `outputs/v1_tier/Run1_*/diagnostics_val_*.json` |
-| ICTPD v2 / ECSR v2（Run2） | 🟡 代码/工具/脚本完成（本地 87 项测试、服务器 smoke 8/8）；SYSU seed42 screen（B / I2 / E2）已在 GPU0 启动；详见 [Run2 设计与执行记录](docs/experiments/v1_tier/Run2_设计与执行记录.md) |
+| 本地仓库 / GitHub 远端 | ✅ 已初始化并推送（main） |
+| 目录结构与职责 | ✅ 已建立（见 [AGENTS.md](AGENTS.md) 与 §4） |
+| 服务器环境 | ✅ `tiercd` conda（Python 3.10.21，torch 2.14.0+cu132），2×RTX 5090，BF16 通过；**仅使用物理 GPU1** |
+| 数据集审计 | ✅ 四数据集完整、互斥、无缺失；变化像素比已实测（见 [服务器环境与数据说明](docs/TIER-CD_服务器环境与数据说明.md)） |
+| 预训练权重 | ✅ MobileNetV2 ImageNet 权重已就位于 `/share_datasets/yqwang/pretrained_weight/torchvision/mobilenet_v2-b0353104.pth` |
+| 指标表 | ✅ [docs/experiment_metrics.xlsx](docs/experiment_metrics.xlsx)：v0_baseline 21 行 + v1_tier 19 行（含 Run1–Run5 screen）；`tools/collect_metrics.py --version v1_tier` 可复现 |
+| 代码/指标快照 | ✅ `v0.1`（2026-12-14）、`v1.0`（2026-12-15）、`v1.1`（2026-12-16）、`v1.2`（2026-12-22，Run5 后代码与指标），见 [归档区](docs/已归档的想法和快照/README.md) |
+| 文献索引 | 🟡 五类目录已建（见 [文献索引](docs/参考文献/文献索引.md)） |
+| v0 Baseline 代码与 Run0 | ✅ `models/` 当前代码；Run0 记录见 [Run0_baseline](docs/experiments/Run0_baseline.md) |
+| Run1（ICTPD/ECSR 原版） | ✅ strict val B/I/E 对照与 C1 定稿 test 完成；未过门，原版停用（[记录](docs/experiments/v1_tier/Run1_设计与执行记录.md)） |
+| Run2（v2 + pulse） | ✅ screen 完成（B 81.44 / I2 81.29 / E2 81.29），未过门（[记录](docs/experiments/v1_tier/Run2_设计与执行记录.md)、[审计](docs/experiments/v1_tier/Run2_审计报告.md)） |
+| Run3（路由/证据 v3） | ✅ screen 完成，未过门（[记录](docs/experiments/v1_tier/Run3_设计与执行记录.md)） |
+| Run4（路由 v4/配对 v4） | ✅ screen 五臂完成，未过门（[记录](docs/experiments/v1_tier/Run4_设计与执行记录.md)） |
+| **Run5（E5_REGION/E5/I5）** | 🟡 代码、工具、脚本、plan 与文档就绪（404 tests，本地/服务器 smoke 通过）；**screen（B/P/R）已完成，P/R 未过全部门槛**；module（E5/I5）待审阅批准（[记录](docs/experiments/v1_tier/Run5_设计与执行记录.md)、[plan](docs/experiments/v1_tier/Run5_plan.json)） |
+| 最终 test（Run2–Run5） | ⏳ 未运行（未产生通过预注册门槛并冻结的候选）；Run1 test 已定稿 |
+
+### 3.1 Run5 screen 指标（SYSU-CD-256 strict-val，seed 42，200 轮，GPU1）
+
+| 臂 | 最佳轮 | Precision | Recall | F1 | IoU | OA | Kappa | Tail20 F1 | 相对 B 的 F1 (pp) | 门槛 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
+| B（C1 全关） | 17 | 83.9531 | 79.3596 | 81.5917 | 68.9071 | 92.2905 | 76.7209 | 79.7305 | — | 基线 |
+| P（E4_POINT 复用） | 14 | 84.8687 | 78.0093 | 81.2946 | 68.4843 | 92.2712 | 76.4348 | 79.5887 | −0.297 | performance fail |
+| R（E5_REGION） | 17 | 82.2308 | 81.1093 | 81.6662 | 68.9947 | 92.1595 | 76.6800 | 79.6501 | +0.074 | performance、六项齐升 fail；vs_control 通过 |
+
+> 表格为未舍入值乘 100 后显示 4 位小数；精确值与差值见 [Run5_screen_report.json](docs/experiments/v1_tier/Run5_screen_report.json)。测试集始终未访问。
 
 ## 4. 目录结构
 
 ```text
 TIER-CD/
-├─ models/                     # 所有实验代码；每次迭代都在这里修改
-│  ├─ model.py                 # TIERBaseline：TFM(concat/diff_mean) / FusionBlock / 双时相融合
-│  ├─ build.py                 # 按 ckpt args 重建模型、部署权重过滤与 strict 加载
-│  ├─ backbones/               # MobileNetV2 预训练骨干（timm/torchvision 权重）
-│  ├─ losses/                  # CE + Lovász（binary hinge 与 softmax 两种）、辅助深监督 CE
-│  ├─ data/                    # A/B/label + list 数据集，basic/strong 增强与归一化
-│  ├─ metrics.py               # 全局混淆矩阵 → 6 指标
-│  ├─ complexity.py            # fvcore Params / FLOPs
-│  ├─ engine.py                # DDP、BF16、warmup+cosine、训练/评估循环
-│  ├─ train.py / test.py       # 入口
-│  └─ README.md                # 代码组织约定
-├─ train_scripts/              # 每个版本、每个 Run 的训练/测试启动脚本
-│  └─ <Version>/<Run>/         # 例如 TIER-CD-Baseline/Run1/train_levir.sh
-├─ tools/                      # 长期使用的工具（服务器同步、远程执行、数据统计等）
-├─ outputs/                    # 与服务器 /home/yqwang/outputs/TIER-CD 同步
+├─ models/                     # 模型、数据、训练/测试入口（每次迭代在此修改；见 models/README.md）
+├─ train_scripts/              # 训练/诊断/汇总/队列/测试启动脚本（README + <Version>/<Run>/）
+│  ├─ v0_baseline/Run0|Run1/   # Run0 test-as-val 四数据集；Run1 strict C1 定稿
+│  └─ v1_tier/Run1…Run5/       # 各轮脚本（Run5：common/prepare_assets/train_one/train_screen/diagnose_one/summarize/queue_gpu1/wait_then_queue_gpu1/README）
+├─ tools/                      # 长期工具：server_sync.py、remote_run.py、collect_metrics.py、build_snapshot.py、diagnose_v1–v5、summarize_v1–v5、smoke_run2–5、queue_run4/5、build_ictpd_bank/v4_stats、build_vN_freeze 等（见 tools/README.md）
+├─ tests/                      # 本地 CPU 测试（pytest；当前 404 passed）
+├─ outputs/                    # 与服务器 /home/yqwang/outputs/TIER-CD 同步的运行日志/配置/诊断（Git 跟踪）
 ├─ docs/
-│  ├─ TIER-CD_服务器环境与数据说明.md   # 服务器、环境、数据集、路径（长期维护，先读）
-│  ├─ experiment_metrics.xlsx            # 每次迭代的指标汇总（长期维护）
-│  ├─ 网页版需求/                         # 给网页版 ChatGPT 的项目设置与需求文本
-│  ├─ 参考文献/                          # 分类 PDF + 文献索引.md
-│  ├─ experiments/                      # 每个版本/Run 的正式实验记录
-│  ├─ temporary/                        # 项目指令、当前复盘与待验证方案
-│  └─ 已归档的想法和快照/                # 归档文档 + 代码/指标快照（含 v0_baseline/、v1_tier/）
-├─ .tmp/                       # 本地临时文件、一次性脚本（不入库）
-├─ .vscode/sftp.json           # 服务器连接配置（含密码，已被 .gitignore 排除）
-├─ .vscode/sftp.example.json   # 连接配置模板
-└─ README.md
+│  ├─ TIER-CD_服务器环境与数据说明.md   # 服务器、环境、数据、路径（长期维护，先读）
+│  ├─ experiment_metrics.xlsx           # 指标汇总（长期维护；由 collect_metrics.py 写入）
+│  ├─ experiments/                     # 正式实验记录：README + Run0_baseline.md + v1_tier/Run1–Run5 记录/plan/report/冻结资产
+│  ├─ temporary/                       # 当前讨论稿/待验证方案（现为 Run5 方案 + README）
+│  ├─ 已归档的想法和快照/               # 归档文档 + models/指标 txt 快照（v0.1/v1.0/v1.1/v1.2）+ v0_baseline/、v1_tier/
+│  ├─ 参考文献/                         # 分类 PDF + 文献索引.md
+│  └─ 网页版需求/                       # 网页版 ChatGPT 项目设置文本
+├─ AGENTS.md                    # 新对话交接文档（项目背景/目录职责/长期维护入口/GitHub/服务器）
+├─ README.md
+├─ .tmp/                        # 本地临时文件、一次性脚本（不入库、不同步）
+├─ .vscode/sftp.json            # 服务器连接配置（含密码，已 gitignore；只保留 sftp.example.json 模板）
+└─ .gitignore / .gitattributes / .pytest_cache
 ```
 
-## 5. 服务器与数据
+## 5. 服务器、数据与同步
 
-完整信息见 [TIER-CD 服务器环境与数据说明](docs/TIER-CD_服务器环境与数据说明.md)。
+完整信息见 [TIER-CD 服务器环境与数据说明](docs/TIER-CD_服务器环境与数据说明.md)；服务器操作速查见 [AGENTS.md](AGENTS.md)。
 
 | 用途 | 服务器路径 |
 |---|---|
-| 项目代码 | `/home/yqwang/projects/TIER-CD/` |
+| 项目代码 | `/home/yqwang/projects/TIER-CD/`（远端 `outputs` 为 `/home/yqwang/outputs/TIER-CD` 的软链） |
 | 训练日志 / 实验输出 | `/home/yqwang/outputs/TIER-CD/` |
-| best / last 权重 | `/share_datasets/yqwang/checkpoints/TIER-CD/` |
-| 预训练权重 | `/share_datasets/yqwang/pretrained_weight/` |
-| 数据集 | `/share_datasets/CD/` |
+| best / last / 诊断权重 | `/share_datasets/yqwang/checkpoints/TIER-CD/` |
+| 预训练权重 | `/share_datasets/yqwang/pretrained_weight/torchvision/mobilenet_v2-b0353104.pth` |
+| 数据集 | `/share_datasets/CD/<LEVIR-CD|WHU-CD|SYSU-CD|CDD>-256/` |
 
-连接：`ssh yqwang@172.18.232.202`（密钥已配置；密码见本地 `.vscode/sftp.json`）。训练环境：`conda activate tiercd`。
+连接：`ssh yqwang@172.18.232.202`（RSML-3；密钥/密码见本地 `.vscode/sftp.json`，禁止提交）。环境：`/home/yqwang/miniforge3/envs/tiercd/bin/python`。**训练/诊断只使用物理 GPU1（`CUDA_VISIBLE_DEVICES=1`）**，GPU0 有他人任务，不得占用。
 
-### 5.1 权重与日志命名
+同步（本地执行）：
+
+```bash
+python tools/server_sync.py upload                        # 默认 models tools train_scripts docs tests README.md AGENTS.md 等并更新远端 .commit
+python tools/server_sync.py download outputs --source-abs //home/yqwang/outputs/TIER-CD
+python tools/server_sync.py exec "source ~/miniforge3/etc/profile.d/conda.sh && conda activate tiercd && python tools/smoke_run5.py --device cpu --skip-train"
+```
+
+### 5.1 输出与权重命名
 
 ```text
 /home/yqwang/outputs/TIER-CD/<Version>/<Run>/<Dataset>/
-├─ config.json                # 完整参数快照
-├─ complexity.json           # Params / FLOPs
-├─ train_log.csv              # 每 epoch：loss、6 指标、Params(M)、FLOPs(G)、耗时
-└─ summary.json               # best F1、结束时间
+├─ config.json / complexity.json
+├─ train_log.csv / innovation_stats.jsonl / grad_diag.jsonl (Run3+)
+├─ summary.json                # best F1/epoch（未舍入）、最后一行指标、best/last 权重路径
+└─ diagnostics_val_{best,last}.json、diagnostics_val_epoch_{010,030,059}.json (Run5)
 
 /share_datasets/yqwang/checkpoints/TIER-CD/<Version>/<Run>/<Dataset>/
-├─ <Dataset>_best_F1=0.xxxx.pth   # 文件名直接写 F1，方便人工查看
-└─ last.pth                       # optimizer/epoch/best_f1，用于续训
+├─ <Dataset>_best_F1=0.xxxx.pth
+├─ last.pth
+└─ diagnostic_epoch_XXX.pth (Run5 指定)
 ```
 
-**只保留 best 与 last**，其余中间权重及时清理；大文件不下载到本地，只在文档/指标表中记录服务器路径。
-
-> 目录中的 `<Run>` 是实际运行名：脚本显式传 `--run` 时用该值；不传时 `train.py` 自动生成 `Run0_<dataset>_seed<seed>`（例如 `Run0_levir_seed42`），避免同版本多数据集重跑时互相覆盖。
+`<Run>` 示例：`Run4_B_sysu_seed42_strict`、`Run5_R_sysu_seed42_strict`、`Run5_E5_...`。权重与大型日志只留服务器，本地仅同步 CSV/JSON/诊断并记录远端路径。
 
 ## 6. 实验工作流
 
-1. 在 `models/` 中修改/新增代码；结构变化必须在 `models/README.md` 或对应 Run 文档记录。
-2. 在 `train_scripts/<Version>/<Run>/` 写 `train_<dataset>.sh` 与 `test_<dataset>.sh`，固定 seed、数据路径、超参、GPU 编号、输出路径。
-3. 用 SFTP（`.vscode/sftp.json`，手动上传）或 `python tools/server_sync.py upload ...` 同步代码到服务器。
-4. 服务器 `tmux` + `conda activate tiercd` 启动训练；日志重定向到 `/home/yqwang/outputs/TIER-CD/...`。
-5. Run0 复现用 `test-as-val`（每 epoch 在 test 上评估并选 best）；Run1 起主消融用 `strict`（每 epoch 只在 val 上选 best，冻结后 `models/test.py --split test` 只跑一次），6 项指标与 Params/FLOPs 仍每 epoch 记录。
-6. 训练结束后把日志同步回本地：
-   ```bash
-   python tools/server_sync.py download
-   ```
-7. 把该 Run 的指标写入 `docs/experiment_metrics.xlsx`，把配置、结论、失败原因写入 `docs/experiments/<Version>/<Run>/README.md`。
-8. 需要归档时，将 `models/` 代码与指标表整合为 txt 快照，连同阶段文档放入 `docs/已归档的想法和快照/`。
-9. 代码、文档、指标表、实验记录提交 GitHub；权重与事件文件不入库。
+1. 在 `models/` 修改/新增代码；结构或模式变化同步更新 `models/README.md`、tests 与对应 Run 文档。
+2. 在 `train_scripts/v1_tier/RunN/` 固化脚本与预注册 plan（`docs/experiments/v1_tier/RunN_plan.json`），先本地 pytest+smoke，再同步服务器做 smoke。
+3. 按 plan 阶段审批（`stage.approved=true`）后，用 `queue_gpu1.sh`/`queue_runN.py` 在 GPU1 串行/并行调度；训练日志写 `$OUTPUT_ROOT/v1_tier/RunN_logs/`。
+4. 训练结束先 `diagnose_one`，再 `summarize` 生成 `RunN_<stage>_report.json`，检查 gates / stop-rule / 六项差值；不通过不进入下一阶段，不接触 test。
+5. 将输出同步回本地（`server_sync download`），运行 `python tools/collect_metrics.py --version v1_tier` 写入 [指标表](docs/experiment_metrics.xlsx)（Run3–Run5 行会校验 run 名、impl_version/协议/种子/模式）。
+6. 把结论、失败原因、下一阶段决定写入 Run 记录；需要归档时用 `tools/build_snapshot.py` 生成 `v<X.Y>_models_metrics_snapshot_YYYYMMDD.txt` 放入 [归档区](docs/已归档的想法和快照/)。
+7. 提交并推送 GitHub（代码、脚本、tests、xlsx、docs、outputs 文本产物）；随后 `server_sync.py upload` 并核对远端 `.commit`。
 
-## 7. 评价协议与指标口径
+## 7. 仓库约定
 
-### 7.1 双协议
+- 代码只在 `models/` 修改；`train_scripts/` 只放启动/调度脚本，不复制模型代码；一次性脚本放 `.tmp/`（不入库）。
+- 每次迭代改 `models/` 后必须跑 `python -m pytest tests -q`（当前 404 passed，CPU 上约 2–3 分钟）；Run5 自检：`python tools/smoke_run5.py --device cpu --skip-train`。
+- 训练脚本固定：GPU1-only、`--protocol strict`、单卡全局 batch 16、200 轮、seed 42（主）；Run5 的完整固定项见 [Run5 设计与执行记录](docs/experiments/v1_tier/Run5_设计与执行记录.md) §2。
+- 临时文档放 `docs/temporary/`；阶段结束后按 `docs/temporary/README.md` 移入 `docs/已归档的想法和快照/` 并在文件头注明归档日期/替代文档。
+- checkpoint、预训练权重、大型数据集只留服务器；`.vscode/sftp.json` 含密码，禁止提交（仓库只保留 `sftp.example.json`）。
+- 任何“零额外部署开销”“参数 <5M”“FLOPs 下降”等结论都必须有 `model_complexity()` 实测记录；未运行写“未验证”。
+- 负结果、失败 seed、调参过程保留在实验记录中，不筛除、不伪造；Run0–Run5 的全部 gate 失败记录均保留。
 
-| 协议 | 用途 | 说明 |
-|---|---|---|
-| **Legacy / Test-as-Val** | 与 ChangeMamba / HAM-CD 体系对照；本仓库默认 | 每个 epoch 用 test 评估并按 F1 选模。结果存在测试集参与选模偏差，不能称为独立盲测 |
-| **Strict / Train-Val-Test** | 可靠科研结论 | 用官方 val 划分做模型选择与早停，test 只在最终固定后评估一次 |
-
-四数据集均已有 `list/val.txt`，可直接支持 strict 协议。两种协议的结果分开记录，不得把 Test-as-Val 的结果改名为严格泛化结果。
-
-### 7.2 指标定义
-
-- 基于整个数据集累计的 `TP/FP/TN/FN` 计算，**不是逐图 F1 的简单平均**：
-  - `Precision = TP/(TP+FP)`，`Recall = TP/(TP+FN)`
-  - `F1 = 2TP/(2TP+FP+FN)`，`IoU = TP/(TP+FP+FN)`
-  - `OA = (TP+TN)/(TP+FP+TN+FN)`
-  - `Kappa = (OA - p_e)/(1 - p_e)`，`p_e` 由混淆矩阵边际概率计算
-- 二值化：双类别输出取 `argmax`；单通道输出固定阈值 `0.5`。默认关闭 TTA，若开启需单独注明。
-- 效率：`Params` 区分部署/训练/可训练；共享 Encoder 只计一次。`FLOPs` 统计双时相完整推理路径，注明 1 MAC = 2 FLOPs 的换算与 profiler 未覆盖的算子。
-- 多种子：正式结论至少 3 个 seed，报告 mean ± std 与配对增量；不挑最高单 seed。
-
-## 8. 版本与脚本约定
-
-| 约定 | 说明 |
-|---|---|
-| 版本目录 | `train_scripts/<Version>/<Run>/`，如 `TIER-CD-Baseline/Run1` |
-| 每 Run 三件套 | `README.md`（目的/配置/结论）、`train_*.sh`、`test_*.sh` |
-| 命名 | 数据集用 `levir/sysu/whu/cdd`；变体加后缀，如 `train_levir_nobackbone.sh` |
-| 固定项 | 数据划分、增强、优化器、预算、评价脚本在同一对比组内保持一致 |
-| 随机种子 | 42、123、3407（至少三种，配对比较） |
-| 环境记录 | 脚本内注释 conda 环境、GPU、启动命令、git commit |
-
-## 9. 参考文献
-
-所有参考文献/参考工作的名称与链接统一登记在 [文献索引](docs/参考文献/文献索引.md)；PDF 按主题放入 `docs/参考文献/<分类>/`。2026 年条目与未正式出版条目一律先标“待核验”，不得直接作为正式引用。
-
-## 10. 首轮计划
-
-| 阶段 | 内容 | 完成判据 |
-|---|---|---|
-| P0 源码核验 | HAM-CD 训练/数据代码、Loss、迭代定义、预训练加载、评价协议；补核 M2M-LINet、ChangeViT | 配置来源表 + 差异清单 |
-| P1 骨干核查 | MobileNetV2 / EMOv2-2M / TinyNeXt-M 的官方权重、四级输出 shape、许可、算子可用性 | 权重加载报告 + Params/FLOPs 表 |
-| P2 Run 0 | 简单 Baseline（Concat+1×1 TFM、轻量四级 Decoder、1×1 Head）、数据加载、CE+2×Lovász、训练/验证/测试、日志与 checkpoint | 端到端短训 + 指标正确性检查 |
-| P3 Run 1 | 相同训练配方下比较骨干，部署 <5M | 多数据集短训对比 |
-| P4 之后 | ICTPD（Run 3）→ ECSR（Run 4）→ 组合与消融（Run 5/6） | 见项目指令 §9 |
-
-## 11. 项目规范
-
-- 代码只在 `models/` 中修改；`train_scripts/` 只放启动脚本，不复制模型代码。
-- 临时文档放 `docs/temporary/`；归档文档与快照放 `docs/已归档的想法和快照/`。
-- 临时文件、一次性工具放 `.tmp/`，不入库、不同步。
-- checkpoint、预训练权重、大型数据集只留在服务器；本地仅记录路径。
-- `.vscode/sftp.json` 含服务器密码，**禁止提交**；仓库只保留 `sftp.example.json`。
-- 任何“零额外部署开销”“参数量 <5M”“FLOPs 下降”等结论都必须有实测记录；未运行就写“未验证”。
-- 负结果、失败 seed、调参过程保留在实验记录中，不筛除、不伪造。
-
-## 12. 链接
+## 8. 链接
 
 - GitHub：<https://github.com/YuqiWang-code/TIER-CD>
-- 项目指令：[docs/temporary/TIER-CD_Project_Instructions.md](docs/temporary/TIER-CD_Project_Instructions.md)
+- 新对话交接：[AGENTS.md](AGENTS.md)
 - 服务器与数据：[docs/TIER-CD_服务器环境与数据说明.md](docs/TIER-CD_服务器环境与数据说明.md)
-- 文献索引：[docs/参考文献/文献索引.md](docs/参考文献/文献索引.md)
 - 指标表：[docs/experiment_metrics.xlsx](docs/experiment_metrics.xlsx)
+- 实验记录：[docs/experiments/README.md](docs/experiments/README.md)（Run5: [设计与执行记录](docs/experiments/v1_tier/Run5_设计与执行记录.md)）
+- 当前方案：[docs/temporary/TIER-CD_Run5_轻量化变化检测改进方案.md](docs/temporary/TIER-CD_Run5_轻量化变化检测改进方案.md)
+- 归档与快照：[docs/已归档的想法和快照/README.md](docs/已归档的想法和快照/README.md)
+- 文献索引：[docs/参考文献/文献索引.md](docs/参考文献/文献索引.md)
+- 研究约束原件（已归档）：[docs/已归档的想法和快照/TIER-CD_Project_Instructions.md](docs/已归档的想法和快照/TIER-CD_Project_Instructions.md)

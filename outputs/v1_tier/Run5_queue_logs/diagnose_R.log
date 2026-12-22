@@ -1,0 +1,22 @@
+[plan] arm 'R' seed 42 stage 'screen' approved (router=off ictpd=off ecsr=v5_region run=Run5_R_sysu_seed42_strict)
+[2026-12-22T07:51:25Z] [diag] arm=R seed=42 kind=best run=Run5_R_sysu_seed42_strict device=cuda:0 (physical GPU1) ckpt=/share_datasets/yqwang/checkpoints/TIER-CD/v1_tier/Run5_R_sysu_seed42_strict/SYSU-CD-256/SYSU-CD-256_best_F1=0.8167.pth
+[2026-12-22T07:51:25Z] [diag] output=/home/yqwang/outputs/TIER-CD/v1_tier/Run5_R_sysu_seed42_strict/SYSU-CD-256/diagnostics_val_best.json
+[diagnose_v5] wrote /home/yqwang/outputs/TIER-CD/v1_tier/Run5_R_sysu_seed42_strict/SYSU-CD-256/diagnostics_val_best.json schema=run5-diagnostics-1 split=val subset=256 f1=0.817736
+[2026-12-22T07:51:41Z] [diag] wrote /home/yqwang/outputs/TIER-CD/v1_tier/Run5_R_sysu_seed42_strict/SYSU-CD-256/diagnostics_val_best.json
+[2026-12-22T07:51:41Z] [diag] arm=R seed=42 kind=last run=Run5_R_sysu_seed42_strict device=cuda:0 (physical GPU1) ckpt=/share_datasets/yqwang/checkpoints/TIER-CD/v1_tier/Run5_R_sysu_seed42_strict/SYSU-CD-256/last.pth
+[2026-12-22T07:51:41Z] [diag] output=/home/yqwang/outputs/TIER-CD/v1_tier/Run5_R_sysu_seed42_strict/SYSU-CD-256/diagnostics_val_last.json
+[diagnose_v5] wrote /home/yqwang/outputs/TIER-CD/v1_tier/Run5_R_sysu_seed42_strict/SYSU-CD-256/diagnostics_val_last.json schema=run5-diagnostics-1 split=val subset=256 f1=0.809636
+[2026-12-22T07:51:57Z] [diag] wrote /home/yqwang/outputs/TIER-CD/v1_tier/Run5_R_sysu_seed42_strict/SYSU-CD-256/diagnostics_val_last.json
+[2026-12-22T07:51:57Z] [diag] arm=R seed=42 kind=epoch_010 run=Run5_R_sysu_seed42_strict device=cuda:0 (physical GPU1) ckpt=/share_datasets/yqwang/checkpoints/TIER-CD/v1_tier/Run5_R_sysu_seed42_strict/SYSU-CD-256/diagnostic_epoch_010.pth
+[2026-12-22T07:51:57Z] [diag] output=/home/yqwang/outputs/TIER-CD/v1_tier/Run5_R_sysu_seed42_strict/SYSU-CD-256/diagnostics_val_epoch_010.json
+[diagnose_v5] wrote /home/yqwang/outputs/TIER-CD/v1_tier/Run5_R_sysu_seed42_strict/SYSU-CD-256/diagnostics_val_epoch_010.json schema=run5-diagnostics-1 split=val subset=256 f1=0.813774
+[2026-12-22T07:52:12Z] [diag] wrote /home/yqwang/outputs/TIER-CD/v1_tier/Run5_R_sysu_seed42_strict/SYSU-CD-256/diagnostics_val_epoch_010.json
+[2026-12-22T07:52:12Z] [diag] arm=R seed=42 kind=epoch_030 run=Run5_R_sysu_seed42_strict device=cuda:0 (physical GPU1) ckpt=/share_datasets/yqwang/checkpoints/TIER-CD/v1_tier/Run5_R_sysu_seed42_strict/SYSU-CD-256/diagnostic_epoch_030.pth
+[2026-12-22T07:52:12Z] [diag] output=/home/yqwang/outputs/TIER-CD/v1_tier/Run5_R_sysu_seed42_strict/SYSU-CD-256/diagnostics_val_epoch_030.json
+[diagnose_v5] wrote /home/yqwang/outputs/TIER-CD/v1_tier/Run5_R_sysu_seed42_strict/SYSU-CD-256/diagnostics_val_epoch_030.json schema=run5-diagnostics-1 split=val subset=256 f1=0.801468
+[2026-12-22T07:52:27Z] [diag] wrote /home/yqwang/outputs/TIER-CD/v1_tier/Run5_R_sysu_seed42_strict/SYSU-CD-256/diagnostics_val_epoch_030.json
+[2026-12-22T07:52:27Z] [diag] arm=R seed=42 kind=epoch_059 run=Run5_R_sysu_seed42_strict device=cuda:0 (physical GPU1) ckpt=/share_datasets/yqwang/checkpoints/TIER-CD/v1_tier/Run5_R_sysu_seed42_strict/SYSU-CD-256/diagnostic_epoch_059.pth
+[2026-12-22T07:52:27Z] [diag] output=/home/yqwang/outputs/TIER-CD/v1_tier/Run5_R_sysu_seed42_strict/SYSU-CD-256/diagnostics_val_epoch_059.json
+[diagnose_v5] wrote /home/yqwang/outputs/TIER-CD/v1_tier/Run5_R_sysu_seed42_strict/SYSU-CD-256/diagnostics_val_epoch_059.json schema=run5-diagnostics-1 split=val subset=256 f1=0.819180
+[2026-12-22T07:52:42Z] [diag] wrote /home/yqwang/outputs/TIER-CD/v1_tier/Run5_R_sysu_seed42_strict/SYSU-CD-256/diagnostics_val_epoch_059.json
+[2026-12-22T07:52:42Z] [diag] DONE arm=R seed=42 run=Run5_R_sysu_seed42_strict (best, last, and diagnostic epochs if present)

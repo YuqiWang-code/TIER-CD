@@ -1,0 +1,2 @@
+[queue5] GPU1 free=32096 MiB >= 12000 MiB
+[queue5] start train:B cmd=bash train_scripts/v1_tier/Run5/train_one.sh B 42 log=/home/yqwang/outputs/TIER-CD/v1_tier/Run5_queue_logs/train_B.log

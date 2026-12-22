@@ -11,6 +11,8 @@
 - strict：日志只用于 val 选模记录；正式 test 指标必须来自同目录 test_metrics.json
   （由 models/test.py 在冻结 checkpoint 上生成）。没有 final test 时写 strict-val 行，
   备注 "final test pending"，不与正式 test 表混淆；
+- v1_tier Run3/Run4/Run5 的行额外校验运行名、impl_version、协议、种子与模式组合，
+  防止把别的 Run 或错误 impl 的输出混进指标表；
 - 同一 (Version, Run, Dataset) 重复执行会更新原行；
 - 默认只读本地 outputs/，先执行
   `python tools/server_sync.py download outputs --source-abs //home/yqwang/outputs/TIER-CD`。
@@ -44,6 +46,22 @@ RUN4_ARM_MODES = {
     "E4_POINT": ("off", "off", "v4_point"),
     "E4": ("off", "off", "v4_full"),
 }
+RUN5_RE = re.compile(
+    r"^Run5_(?P<arm>[A-Z0-9_]+)_(?P<ds>levir|whu|sysu|cdd)_seed(?P<seed>[0-9]+)_strict$"
+)
+EXPECTED_RUN5_IMPL = "run5-evidence-1"
+RUN5_ARM_MODES = {
+    "B": ("off", "off", "off"),
+    "P": ("off", "off", "v4_point"),
+    "R": ("off", "off", "v5_region"),
+    "E5": ("off", "off", "v5_full"),
+    "I5": ("off", "v5_full", "v5_evidence"),
+    "R_NOPROTECT": ("off", "off", "v5_noprotect"),
+    "E5_RANDOM": ("off", "off", "v5_random"),
+    "I5_SHUFFLE": ("off", "v5_shuffle", "v5_evidence"),
+    "I5_NOINTERV": ("off", "v5_no_interv", "v5_evidence"),
+    "I5_E5": ("off", "v5_full", "v5_joint"),
+}
 HEADERS = [
     "Version", "Run", "Dataset", "Protocol", "Seed", "Best Epoch",
     "Recall", "Precision", "OA", "F1", "IoU", "Kappa",
@@ -65,6 +83,14 @@ def _run4_meta(version: str, run: str) -> dict | None:
     if version != "v1_tier":
         return None
     m = RUN4_RE.match(run or "")
+    return m.groupdict() if m else None
+
+
+def _run5_meta(version: str, run: str) -> dict | None:
+    """Return parsed Run5 run-name parts for strict v1_tier Run5 rows, else None."""
+    if version != "v1_tier":
+        return None
+    m = RUN5_RE.match(run or "")
     return m.groupdict() if m else None
 
 
@@ -119,6 +145,48 @@ def _check_run4_identity(version: str, run: str, dataset: str, parsed: dict, cfg
             f"{run}: config.impl_version={cfg.get('impl_version')!r}, need {EXPECTED_RUN4_IMPL!r}"
         )
     expected_modes = RUN4_ARM_MODES.get(meta["arm"])
+    if expected_modes is not None:
+        actual = (
+            cfg.get("router_mode"),
+            cfg.get("ictpd_mode"),
+            cfg.get("ecsr_mode"),
+        )
+        if actual != expected_modes:
+            raise RuntimeError(
+                f"{run}: modes (router, ictpd, ecsr)={actual}, need {expected_modes} for arm {meta['arm']}"
+            )
+    if summary:
+        if summary.get("run") != run:
+            raise RuntimeError(f"{run}: summary.run={summary.get('run')!r} != run dir {run!r}")
+        if summary.get("protocol") != "strict":
+            raise RuntimeError(f"{run}: summary.protocol={summary.get('protocol')!r}, need 'strict'")
+        sb = summary.get("best_f1")
+        if sb is not None and abs(float(sb) - float(parsed["f1"])) > 1e-4:
+            raise RuntimeError(
+                f"{run}: summary.best_f1={sb!r} != train_log max f1={parsed['f1']!r}"
+            )
+
+
+def _check_run5_identity(version: str, run: str, dataset: str, parsed: dict, cfg: dict, summary: dict) -> None:
+    """Validate Run5 strict-val rows before they reach the xlsx table."""
+    meta = _run5_meta(version, run)
+    if not meta:
+        return
+    if cfg.get("version") != "v1_tier":
+        raise RuntimeError(f"{run}: config.version={cfg.get('version')!r}, need 'v1_tier'")
+    if cfg.get("run") != run:
+        raise RuntimeError(f"{run}: config.run={cfg.get('run')!r} != run dir {run!r}")
+    if cfg.get("protocol") != "strict":
+        raise RuntimeError(f"{run}: config.protocol={cfg.get('protocol')!r}, need 'strict'")
+    if str(cfg.get("seed", "")) != meta["seed"]:
+        raise RuntimeError(f"{run}: config.seed={cfg.get('seed')!r} != run seed {meta['seed']}")
+    if cfg.get("dataset") != dataset:
+        raise RuntimeError(f"{run}: config.dataset={cfg.get('dataset')!r} != {dataset!r}")
+    if cfg.get("impl_version") != EXPECTED_RUN5_IMPL:
+        raise RuntimeError(
+            f"{run}: config.impl_version={cfg.get('impl_version')!r}, need {EXPECTED_RUN5_IMPL!r}"
+        )
+    expected_modes = RUN5_ARM_MODES.get(meta["arm"])
     if expected_modes is not None:
         actual = (
             cfg.get("router_mode"),
@@ -203,6 +271,7 @@ def build_record(ds_dir: Path, log: Path, parsed: dict, cfg: dict, comp: dict) -
     summary = _json(ds_dir / "summary.json")
     _check_run3_identity(version, run, dataset, parsed, cfg, summary)
     _check_run4_identity(version, run, dataset, parsed, cfg, summary)
+    _check_run5_identity(version, run, dataset, parsed, cfg, summary)
 
     if protocol == "strict" and test_json.get("split") == "test":
         _check_strict_test(ds_dir, test_json, summary, cfg)
@@ -239,6 +308,13 @@ def build_record(ds_dir: Path, log: Path, parsed: dict, cfg: dict, comp: dict) -
         arm = _run4_meta(version, run)["arm"]
         note += (
             f"; Run4 arm={arm} impl={cfg.get('impl_version', '')}"
+            f" router={cfg.get('router_mode', '')}"
+            f" ictpd={cfg.get('ictpd_mode', '')} ecsr={cfg.get('ecsr_mode', '')}"
+        )
+    if _run5_meta(version, run) is not None:
+        arm = _run5_meta(version, run)["arm"]
+        note += (
+            f"; Run5 arm={arm} impl={cfg.get('impl_version', '')}"
             f" router={cfg.get('router_mode', '')}"
             f" ictpd={cfg.get('ictpd_mode', '')} ecsr={cfg.get('ecsr_mode', '')}"
         )

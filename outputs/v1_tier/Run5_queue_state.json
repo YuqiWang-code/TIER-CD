@@ -1,0 +1,139 @@
+{
+  "schema": "run5-queue-1",
+  "plan": "/home/yqwang/projects/TIER-CD/docs/experiments/v1_tier/Run5_plan.json",
+  "plan_sha256": "acf1f4c88f147d6c2dfd74dff18916a70dcaf0a243bc83ed1a0e37eab19535ef",
+  "stage": "screen",
+  "seed": 42,
+  "output_root": "/home/yqwang/outputs/TIER-CD",
+  "created_utc": "2026-12-22T00:30:50Z",
+  "updated_utc": "2026-12-22T07:52:49Z",
+  "tasks": [
+    {
+      "id": "train:B",
+      "kind": "train",
+      "arm": "B",
+      "run": "Run5_B_sysu_seed42_strict",
+      "cmd": [
+        "bash",
+        "train_scripts/v1_tier/Run5/train_one.sh",
+        "B",
+        "42"
+      ],
+      "status": "done",
+      "attempts": 1,
+      "rc": 0,
+      "started_utc": "2026-12-22T00:30:50Z",
+      "finished_utc": "2026-12-22T02:34:53Z",
+      "log": "/home/yqwang/outputs/TIER-CD/v1_tier/Run5_queue_logs/train_B.log",
+      "master_port": 29701
+    },
+    {
+      "id": "diagnose:B",
+      "kind": "diagnose",
+      "arm": "B",
+      "run": "Run5_B_sysu_seed42_strict",
+      "cmd": [
+        "bash",
+        "train_scripts/v1_tier/Run5/diagnose_one.sh",
+        "B",
+        "42"
+      ],
+      "status": "done",
+      "attempts": 3,
+      "rc": 0,
+      "finished_utc": "2026-12-22T02:40:54Z",
+      "log": "/home/yqwang/outputs/TIER-CD/v1_tier/Run5_queue_logs/diagnose_B.log",
+      "started_utc": "2026-12-22T02:40:14Z"
+    },
+    {
+      "id": "train:P",
+      "kind": "train",
+      "arm": "P",
+      "run": "Run5_P_sysu_seed42_strict",
+      "cmd": [
+        "bash",
+        "train_scripts/v1_tier/Run5/train_one.sh",
+        "P",
+        "42"
+      ],
+      "status": "done",
+      "attempts": 1,
+      "rc": 0,
+      "started_utc": "2026-12-22T02:36:59Z",
+      "finished_utc": "2026-12-22T07:40:09Z",
+      "log": "/home/yqwang/outputs/TIER-CD/v1_tier/Run5_queue_logs/train_P.log",
+      "master_port": 29702
+    },
+    {
+      "id": "diagnose:P",
+      "kind": "diagnose",
+      "arm": "P",
+      "run": "Run5_P_sysu_seed42_strict",
+      "cmd": [
+        "bash",
+        "train_scripts/v1_tier/Run5/diagnose_one.sh",
+        "P",
+        "42"
+      ],
+      "status": "done",
+      "attempts": 1,
+      "rc": 0,
+      "started_utc": "2026-12-22T07:40:09Z",
+      "finished_utc": "2026-12-22T07:41:10Z",
+      "log": "/home/yqwang/outputs/TIER-CD/v1_tier/Run5_queue_logs/diagnose_P.log"
+    },
+    {
+      "id": "train:R",
+      "kind": "train",
+      "arm": "R",
+      "run": "Run5_R_sysu_seed42_strict",
+      "cmd": [
+        "bash",
+        "train_scripts/v1_tier/Run5/train_one.sh",
+        "R",
+        "42"
+      ],
+      "status": "done",
+      "attempts": 1,
+      "rc": 0,
+      "started_utc": "2026-12-22T02:36:59Z",
+      "finished_utc": "2026-12-22T07:51:25Z",
+      "log": "/home/yqwang/outputs/TIER-CD/v1_tier/Run5_queue_logs/train_R.log",
+      "master_port": 29703
+    },
+    {
+      "id": "diagnose:R",
+      "kind": "diagnose",
+      "arm": "R",
+      "run": "Run5_R_sysu_seed42_strict",
+      "cmd": [
+        "bash",
+        "train_scripts/v1_tier/Run5/diagnose_one.sh",
+        "R",
+        "42"
+      ],
+      "status": "done",
+      "attempts": 1,
+      "rc": 0,
+      "started_utc": "2026-12-22T07:51:25Z",
+      "finished_utc": "2026-12-22T07:52:46Z",
+      "log": "/home/yqwang/outputs/TIER-CD/v1_tier/Run5_queue_logs/diagnose_R.log"
+    },
+    {
+      "id": "summarize",
+      "kind": "summarize",
+      "arm": null,
+      "run": null,
+      "cmd": [
+        "bash",
+        "train_scripts/v1_tier/Run5/summarize.sh"
+      ],
+      "status": "done",
+      "attempts": 1,
+      "rc": 0,
+      "started_utc": "2026-12-22T07:52:46Z",
+      "finished_utc": "2026-12-22T07:52:49Z",
+      "log": "/home/yqwang/outputs/TIER-CD/v1_tier/Run5_queue_logs/summarize.log"
+    }
+  ]
+}

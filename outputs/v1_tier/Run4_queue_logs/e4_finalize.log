@@ -1,0 +1,36 @@
+[finalize] watcher start 2026-12-17T01:10:43Z
+[finalize] E4 summary present 2026-12-17T01:10:48Z
+[2026-12-17T01:10:48Z] [diag] arm=E4 seed=42 kind=best run=Run4_E4_sysu_seed42_strict device=cuda:0 (physical GPU1) ckpt=/share_datasets/yqwang/checkpoints/TIER-CD/v1_tier/Run4_E4_sysu_seed42_strict/SYSU-CD-256/SYSU-CD-256_best_F1=0.8088.pth
+[2026-12-17T01:10:48Z] [diag] output=/home/yqwang/outputs/TIER-CD/v1_tier/Run4_E4_sysu_seed42_strict/SYSU-CD-256/diagnostics_val_best.json
+[diagnose_v4] wrote /home/yqwang/outputs/TIER-CD/v1_tier/Run4_E4_sysu_seed42_strict/SYSU-CD-256/diagnostics_val_best.json subset=256 f1=0.8120 tp=3079738 fp=936954 fn=489149 tn=12271375 ictpd=False ecsr=True cf=False
+[2026-12-17T01:10:53Z] [diag] wrote /home/yqwang/outputs/TIER-CD/v1_tier/Run4_E4_sysu_seed42_strict/SYSU-CD-256/diagnostics_val_best.json
+[2026-12-17T01:10:53Z] [diag] arm=E4 seed=42 kind=last run=Run4_E4_sysu_seed42_strict device=cuda:0 (physical GPU1) ckpt=/share_datasets/yqwang/checkpoints/TIER-CD/v1_tier/Run4_E4_sysu_seed42_strict/SYSU-CD-256/last.pth
+[2026-12-17T01:10:53Z] [diag] output=/home/yqwang/outputs/TIER-CD/v1_tier/Run4_E4_sysu_seed42_strict/SYSU-CD-256/diagnostics_val_last.json
+[diagnose_v4] wrote /home/yqwang/outputs/TIER-CD/v1_tier/Run4_E4_sysu_seed42_strict/SYSU-CD-256/diagnostics_val_last.json subset=256 f1=0.8169 tp=2812591 fp=504631 fn=756296 tn=12703698 ictpd=False ecsr=True cf=False
+[2026-12-17T01:10:58Z] [diag] wrote /home/yqwang/outputs/TIER-CD/v1_tier/Run4_E4_sysu_seed42_strict/SYSU-CD-256/diagnostics_val_last.json
+[2026-12-17T01:10:58Z] [diag] DONE arm=E4 seed=42 run=Run4_E4_sysu_seed42_strict
+[finalize] diagnose rc=0 2026-12-17T01:10:58Z
+[2026-12-17T01:10:58Z] [summarize] plan=/home/yqwang/projects/TIER-CD/docs/experiments/v1_tier/Run4_plan.json output_root=/home/yqwang/outputs/TIER-CD stage=screen report=/home/yqwang/outputs/TIER-CD/v1_tier/Run4_screen_report.json
+{"stage":"screen","emit_stage":true,"candidate_next_stage":[],"passing_arms":[]}
+[2026-12-17T01:10:58Z] [summarize] report written: /home/yqwang/outputs/TIER-CD/v1_tier/Run4_screen_report.json
+[finalize] summarize rc=0 2026-12-17T01:10:58Z
+-rw------- 1 yqwang yqwang 28594 12月 17 09:10 /home/yqwang/outputs/TIER-CD/v1_tier/Run4_screen_report.json
+[finalize] ALL DONE 2026-12-17T01:10:58Z
+[finalize2] watcher start 2026-12-17T01:13:30Z
+[finalize2] E4 finished marker present 2026-12-17T03:07:38Z
+[2026-12-17T03:07:38Z] [diag] arm=E4 seed=42 kind=best run=Run4_E4_sysu_seed42_strict device=cuda:0 (physical GPU1) ckpt=/share_datasets/yqwang/checkpoints/TIER-CD/v1_tier/Run4_E4_sysu_seed42_strict/SYSU-CD-256/SYSU-CD-256_best_F1=0.8128.pth
+[2026-12-17T03:07:38Z] [diag] output=/home/yqwang/outputs/TIER-CD/v1_tier/Run4_E4_sysu_seed42_strict/SYSU-CD-256/diagnostics_val_best.json
+[diagnose_v4] wrote /home/yqwang/outputs/TIER-CD/v1_tier/Run4_E4_sysu_seed42_strict/SYSU-CD-256/diagnostics_val_best.json subset=256 f1=0.8088 tp=2937151 fp=756660 fn=631736 tn=12451669 ictpd=False ecsr=True cf=False
+[2026-12-17T03:07:43Z] [diag] wrote /home/yqwang/outputs/TIER-CD/v1_tier/Run4_E4_sysu_seed42_strict/SYSU-CD-256/diagnostics_val_best.json
+[2026-12-17T03:07:43Z] [diag] arm=E4 seed=42 kind=last run=Run4_E4_sysu_seed42_strict device=cuda:0 (physical GPU1) ckpt=/share_datasets/yqwang/checkpoints/TIER-CD/v1_tier/Run4_E4_sysu_seed42_strict/SYSU-CD-256/last.pth
+[2026-12-17T03:07:43Z] [diag] output=/home/yqwang/outputs/TIER-CD/v1_tier/Run4_E4_sysu_seed42_strict/SYSU-CD-256/diagnostics_val_last.json
+[diagnose_v4] wrote /home/yqwang/outputs/TIER-CD/v1_tier/Run4_E4_sysu_seed42_strict/SYSU-CD-256/diagnostics_val_last.json subset=256 f1=0.8224 tp=2808305 fp=452594 fn=760582 tn=12755735 ictpd=False ecsr=True cf=False
+[2026-12-17T03:07:48Z] [diag] wrote /home/yqwang/outputs/TIER-CD/v1_tier/Run4_E4_sysu_seed42_strict/SYSU-CD-256/diagnostics_val_last.json
+[2026-12-17T03:07:48Z] [diag] DONE arm=E4 seed=42 run=Run4_E4_sysu_seed42_strict
+[finalize2] diagnose rc=0 2026-12-17T03:07:48Z
+[2026-12-17T03:07:48Z] [summarize] plan=/home/yqwang/projects/TIER-CD/docs/experiments/v1_tier/Run4_plan.json output_root=/home/yqwang/outputs/TIER-CD stage=screen report=/home/yqwang/outputs/TIER-CD/v1_tier/Run4_screen_report.json
+{"stage":"screen","emit_stage":true,"candidate_next_stage":[],"passing_arms":[]}
+[2026-12-17T03:07:48Z] [summarize] report written: /home/yqwang/outputs/TIER-CD/v1_tier/Run4_screen_report.json
+[finalize2] summarize rc=0 2026-12-17T03:07:48Z
+-rw------- 1 yqwang yqwang 31863 12月 17 11:07 /home/yqwang/outputs/TIER-CD/v1_tier/Run4_screen_report.json
+[finalize2] ALL DONE 2026-12-17T03:07:48Z

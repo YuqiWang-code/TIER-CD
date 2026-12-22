@@ -1,0 +1,102 @@
+[2026-12-16T10:16:05Z] orchestrator start pending=['A', 'I4', 'E4_POINT', 'E4'] B_done=False free=10624 MiB
+[2026-12-16T10:16:05Z] launched train:A pid=3324097 port=29702 log=/home/yqwang/outputs/TIER-CD/v1_tier/Run4_queue_logs/train_A_manual.log free_before=10624 MiB
+[2026-12-16T10:16:25Z] after launch A: free=7862 MiB; still pending=['I4', 'E4_POINT', 'E4']
+[2026-12-16T10:16:25Z] launched train:I4 pid=3327975 port=29703 log=/home/yqwang/outputs/TIER-CD/v1_tier/Run4_queue_logs/train_I4_manual.log free_before=7862 MiB
+[2026-12-16T10:16:45Z] after launch I4: free=5093 MiB; still pending=['E4_POINT', 'E4']
+[2026-12-16T10:16:45Z] launched train:E4_POINT pid=3331979 port=29704 log=/home/yqwang/outputs/TIER-CD/v1_tier/Run4_queue_logs/train_E4_POINT_manual.log free_before=5093 MiB
+[2026-12-16T10:17:05Z] after launch E4_POINT: free=2352 MiB; still pending=['E4']
+[2026-12-16T10:17:05Z] status: pending=['E4'] active_arms=['B', 'A', 'I4', 'E4_POINT', 'E4'] free=2352 MiB
+[2026-12-16T10:27:07Z] status: pending=['E4'] active_arms=['B', 'A', 'I4', 'E4_POINT', 'E4'] free=2350 MiB
+[2026-12-16T10:37:09Z] status: pending=['E4'] active_arms=['B', 'A', 'I4', 'E4_POINT', 'E4'] free=1934 MiB
+[2026-12-16T10:37:29Z] launched train:E4 pid=3570146 port=29705 log=/home/yqwang/outputs/TIER-CD/v1_tier/Run4_queue_logs/train_E4_manual.log free_before=3038 MiB
+[2026-12-16T10:37:49Z] after launch E4: free=1922 MiB; still pending=[]
+[2026-12-16T10:37:49Z] train:E4 exited rc=1 summary_finished=False free=1922 MiB
+[2026-12-16T10:47:09Z] status: pending=[] active_arms=['B', 'A', 'I4', 'E4_POINT', 'E4'] free=1922 MiB
+[2026-12-16T10:57:10Z] status: pending=[] active_arms=['B', 'A', 'I4', 'E4_POINT', 'E4'] free=1922 MiB
+[2026-12-16T11:07:10Z] status: pending=[] active_arms=['B', 'A', 'I4', 'E4_POINT', 'E4'] free=1922 MiB
+[2026-12-16T11:17:11Z] status: pending=[] active_arms=['B', 'A', 'I4', 'E4_POINT', 'E4'] free=1976 MiB
+[2026-12-16T11:27:12Z] status: pending=[] active_arms=['B', 'A', 'I4', 'E4_POINT', 'E4'] free=2030 MiB
+[2026-12-16T11:37:12Z] status: pending=[] active_arms=['B', 'A', 'I4', 'E4_POINT', 'E4'] free=2030 MiB
+[2026-12-16T11:47:13Z] status: pending=[] active_arms=['B', 'A', 'I4', 'E4_POINT', 'E4'] free=11339 MiB
+[2026-12-16T11:57:13Z] status: pending=[] active_arms=['B', 'A', 'I4', 'E4_POINT', 'E4'] free=11339 MiB
+[2026-12-16T12:07:14Z] status: pending=[] active_arms=['B', 'A', 'I4', 'E4_POINT', 'E4'] free=20648 MiB
+[2026-12-16T12:17:14Z] status: pending=[] active_arms=['B', 'A', 'I4', 'E4_POINT', 'E4'] free=20648 MiB
+[2026-12-16T12:27:15Z] status: pending=[] active_arms=['B', 'A', 'I4', 'E4_POINT', 'E4'] free=20648 MiB
+[2026-12-16T12:37:15Z] status: pending=[] active_arms=['B', 'A', 'I4', 'E4_POINT', 'E4'] free=20648 MiB
+[2026-12-16T12:47:16Z] status: pending=[] active_arms=['B', 'A', 'I4', 'E4_POINT', 'E4'] free=20648 MiB
+[2026-12-16T12:57:17Z] status: pending=[] active_arms=['B', 'A', 'I4', 'E4_POINT', 'E4'] free=20648 MiB
+[2026-12-16T13:07:17Z] status: pending=[] active_arms=['B', 'A', 'I4', 'E4_POINT', 'E4'] free=20648 MiB
+[2026-12-16T13:17:18Z] status: pending=[] active_arms=['B', 'A', 'I4', 'E4_POINT', 'E4'] free=20648 MiB
+[2026-12-16T13:27:18Z] status: pending=[] active_arms=['B', 'A', 'I4', 'E4_POINT', 'E4'] free=20648 MiB
+[2026-12-16T13:37:19Z] status: pending=[] active_arms=['B', 'A', 'I4', 'E4_POINT', 'E4'] free=20648 MiB
+[2026-12-16T13:47:19Z] status: pending=[] active_arms=['B', 'A', 'I4', 'E4_POINT', 'E4'] free=20648 MiB
+[2026-12-16T13:57:20Z] status: pending=[] active_arms=['B', 'A', 'I4', 'E4_POINT', 'E4'] free=20648 MiB
+[2026-12-16T14:07:20Z] status: pending=[] active_arms=['B', 'A', 'I4', 'E4_POINT', 'E4'] free=20648 MiB
+[2026-12-16T14:17:21Z] status: pending=[] active_arms=['B', 'A', 'I4', 'E4_POINT', 'E4'] free=20648 MiB
+[2026-12-16T14:27:22Z] status: pending=[] active_arms=['B', 'A', 'I4', 'E4_POINT', 'E4'] free=20648 MiB
+[2026-12-16T14:37:22Z] status: pending=[] active_arms=['B', 'A', 'I4', 'E4_POINT', 'E4'] free=20648 MiB
+[2026-12-16T14:47:23Z] status: pending=[] active_arms=['B', 'A', 'I4', 'E4_POINT', 'E4'] free=12503 MiB
+[2026-12-16T14:57:23Z] status: pending=[] active_arms=['B', 'A', 'I4', 'E4_POINT', 'E4'] free=12501 MiB
+[2026-12-16T15:07:24Z] status: pending=[] active_arms=['B', 'A', 'I4', 'E4_POINT', 'E4'] free=12501 MiB
+[2026-12-16T15:17:24Z] status: pending=[] active_arms=['B', 'A', 'I4', 'E4_POINT', 'E4'] free=12501 MiB
+[2026-12-16T15:27:25Z] status: pending=[] active_arms=['B', 'A', 'I4', 'E4_POINT', 'E4'] free=12501 MiB
+[2026-12-16T15:37:25Z] status: pending=[] active_arms=['B', 'A', 'I4', 'E4_POINT', 'E4'] free=12501 MiB
+[2026-12-16T15:47:26Z] status: pending=[] active_arms=['A', 'I4', 'E4_POINT', 'E4'] free=15242 MiB
+[2026-12-16T15:57:27Z] status: pending=[] active_arms=['A', 'I4', 'E4_POINT', 'E4'] free=15240 MiB
+[2026-12-16T16:07:27Z] status: pending=[] active_arms=['A', 'I4', 'E4_POINT', 'E4'] free=15240 MiB
+[2026-12-16T16:10:27Z] train:A exited rc=0 summary_finished=True free=18002 MiB
+[2026-12-16T16:17:28Z] status: pending=[] active_arms=['I4', 'E4_POINT', 'E4'] free=18002 MiB
+[2026-12-16T16:20:08Z] train:E4_POINT exited rc=0 summary_finished=True free=20899 MiB
+[2026-12-16T16:27:08Z] train:I4 exited rc=0 summary_finished=True free=23940 MiB
+[2026-12-16T16:27:28Z] status: pending=[] active_arms=['E4'] free=23940 MiB
+[2026-12-16T16:37:29Z] status: pending=[] active_arms=['E4'] free=23940 MiB
+[2026-12-16T16:47:29Z] status: pending=[] active_arms=['E4'] free=23940 MiB
+[2026-12-16T16:57:30Z] status: pending=[] active_arms=['E4'] free=23940 MiB
+[2026-12-16T17:07:31Z] status: pending=[] active_arms=['E4'] free=23940 MiB
+[2026-12-16T17:17:31Z] status: pending=[] active_arms=['E4'] free=23940 MiB
+[2026-12-16T17:27:32Z] status: pending=[] active_arms=['E4'] free=23940 MiB
+[2026-12-16T17:37:32Z] status: pending=[] active_arms=['E4'] free=23940 MiB
+[2026-12-16T17:47:33Z] status: pending=[] active_arms=['E4'] free=23940 MiB
+[2026-12-16T17:57:34Z] status: pending=[] active_arms=['E4'] free=23940 MiB
+[2026-12-16T18:07:34Z] status: pending=[] active_arms=['E4'] free=23940 MiB
+[2026-12-16T18:17:35Z] status: pending=[] active_arms=['E4'] free=23940 MiB
+[2026-12-16T18:27:35Z] status: pending=[] active_arms=['E4'] free=23940 MiB
+[2026-12-16T18:37:36Z] status: pending=[] active_arms=['E4'] free=23940 MiB
+[2026-12-16T18:47:36Z] status: pending=[] active_arms=['E4'] free=23940 MiB
+[2026-12-16T18:57:37Z] status: pending=[] active_arms=['E4'] free=23940 MiB
+[2026-12-16T19:07:37Z] status: pending=[] active_arms=['E4'] free=23940 MiB
+[2026-12-16T19:17:38Z] status: pending=[] active_arms=['E4'] free=23940 MiB
+[2026-12-16T19:27:38Z] status: pending=[] active_arms=['E4'] free=23940 MiB
+[2026-12-16T19:37:39Z] status: pending=[] active_arms=['E4'] free=23940 MiB
+[2026-12-16T19:47:40Z] status: pending=[] active_arms=['E4'] free=23940 MiB
+[2026-12-16T19:57:40Z] status: pending=[] active_arms=['E4'] free=23940 MiB
+[2026-12-16T20:07:41Z] status: pending=[] active_arms=['E4'] free=23940 MiB
+[2026-12-16T20:17:41Z] status: pending=[] active_arms=['E4'] free=23940 MiB
+[2026-12-16T20:27:42Z] status: pending=[] active_arms=['E4'] free=23940 MiB
+[2026-12-16T20:37:43Z] status: pending=[] active_arms=['E4'] free=23940 MiB
+[2026-12-16T20:47:43Z] status: pending=[] active_arms=['E4'] free=23940 MiB
+[2026-12-16T20:57:44Z] status: pending=[] active_arms=['E4'] free=23940 MiB
+[2026-12-16T21:07:44Z] status: pending=[] active_arms=['E4'] free=23940 MiB
+[2026-12-16T21:17:45Z] status: pending=[] active_arms=['E4'] free=23940 MiB
+[2026-12-16T21:27:45Z] status: pending=[] active_arms=['E4'] free=23940 MiB
+[2026-12-16T21:37:46Z] status: pending=[] active_arms=['E4'] free=23940 MiB
+[2026-12-16T21:47:47Z] status: pending=[] active_arms=['E4'] free=23940 MiB
+[2026-12-16T21:57:47Z] status: pending=[] active_arms=['E4'] free=23940 MiB
+[2026-12-16T22:07:48Z] status: pending=[] active_arms=['E4'] free=23940 MiB
+[2026-12-16T22:17:48Z] status: pending=[] active_arms=['E4'] free=23940 MiB
+[2026-12-16T22:27:49Z] status: pending=[] active_arms=['E4'] free=23940 MiB
+[2026-12-16T22:37:50Z] status: pending=[] active_arms=['E4'] free=32096 MiB
+[2026-12-16T22:47:50Z] status: pending=[] active_arms=['E4'] free=32096 MiB
+[2026-12-16T22:57:51Z] status: pending=[] active_arms=['E4'] free=32096 MiB
+[2026-12-16T23:07:51Z] status: pending=[] active_arms=['E4'] free=32096 MiB
+[2026-12-16T23:17:52Z] status: pending=[] active_arms=['E4'] free=32096 MiB
+[2026-12-16T23:27:52Z] status: pending=[] active_arms=['E4'] free=32096 MiB
+[2026-12-16T23:37:53Z] status: pending=[] active_arms=['E4'] free=32096 MiB
+[2026-12-16T23:47:53Z] status: pending=[] active_arms=['E4'] free=32096 MiB
+[2026-12-16T23:57:54Z] status: pending=[] active_arms=['E4'] free=32096 MiB
+[2026-12-17T00:07:54Z] status: pending=[] active_arms=['E4'] free=32096 MiB
+[2026-12-17T00:17:55Z] status: pending=[] active_arms=['E4'] free=32096 MiB
+[2026-12-17T00:27:56Z] status: pending=[] active_arms=['E4'] free=32096 MiB
+[2026-12-17T00:37:56Z] status: pending=[] active_arms=['E4'] free=32096 MiB
+[2026-12-17T00:47:57Z] status: pending=[] active_arms=['E4'] free=32096 MiB
+[2026-12-17T00:57:57Z] status: pending=[] active_arms=['E4'] free=32096 MiB
