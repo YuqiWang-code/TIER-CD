@@ -8,6 +8,8 @@ Triadic Intervention-based Evidence Disentanglement and Repair for Lightweight R
 >
 > **当前状态（2026-12-22）**：`v1_tier` **Run5 screen 阶段（B / P / R 三臂）已在服务器 GPU1 完成 200 轮训练、诊断与汇总**（SYSU-CD-256 strict-val，seed 42）。最佳 F1：B 81.592 / P 81.295 / R 81.666；相对 B 的 F1 差值：P −0.297 pp、R +0.074 pp；R 相对 P +0.372 pp。预注册判定：P 仅 `performance` 失败；R `performance` 失败且六项齐升门（`delivery_six_metrics_all_positive`）失败（Precision/OA/Kappa 为负），`vs_control` 通过；`candidate_next_stage_allowed=false`，按停止规则 `action=continue`、`pause_module=false`，**module 阶段（E5/I5）尚未批准、未训练，test 未访问、未冻结**。详见 [Run5 设计与执行记录](docs/experiments/v1_tier/Run5_设计与执行记录.md) 与 [Run5_screen_report.json](docs/experiments/v1_tier/Run5_screen_report.json)；B/P/R 三行 strict-val 指标已写入 [指标表](docs/experiment_metrics.xlsx)。
 >
+> **Run6（2026-12-22）**：按 [Run6 改进方案](docs/temporary/TIER-CD_Run6_双时相证据解耦与结构修复改进方案.md) 完成 `models/innovations/ictpd_v6.py`、`ecsr_v6.py` 与 `model.py`/`engine.py`/`train.py` 的 v6 接入，以及 `tools/{diagnose_v6,summarize_v6_val,queue_run6,smoke_run6}.py`、`tools/collect_metrics.py` Run6 校验和 `train_scripts/v1_tier/Run6/` 全套脚本（8 臂：LEVIR-CD-256 / SYSU-CD-256 × ALL/E/I/B，2×2 消融）。本地 CPU 验证：**416 passed**、`tools/smoke_run6.py --device cpu` 通过、queue/summarize/collect_metrics dry-run 通过；**尚未上服务器训练**，`Run6_plan.json` 的 `stages.main.approved=false`，LEVIR-CD-256 原型库待建（sha 为 null）。详见 [Run6 设计与执行记录](docs/experiments/v1_tier/Run6_设计与执行记录.md) 与 [Run6_plan.json](docs/experiments/v1_tier/Run6_plan.json)。
+>
 > **历史进展**：
 > - 2026-12-17：Run4（ICTPD v4 有向路由 / ECSR v4 相邻配对）screen 五臂完成（B 81.40 / A 81.32 / I4 81.23 / E4_POINT 81.60 / E4 81.28）；候选门全 fail，未进入下一阶段、未访问 test；Run5 方案据此提出“E4_POINT 单点监督 + E5_REGION 真实错误区域修复 + I5 跨时相证据选样”。各轮结果见 [实验记录](docs/experiments/v1_tier/)。
 > - 2026-12-16：Run3（路由/证据/ICTPD v3/ECSR v3）screen 完成（门 fail）；Run2（ICTPD v2/ECSR v2 + pulse）screen 完成（B 81.44 / I2 81.29 / E2 81.29，未过门）。
@@ -90,6 +92,7 @@ ECSR：真实误差引导的结构选择 / 反事实修复 / 区域与邻域保�
 | Run3（路由/证据 v3） | ✅ screen 完成，未过门（[记录](docs/experiments/v1_tier/Run3_设计与执行记录.md)） |
 | Run4（路由 v4/配对 v4） | ✅ screen 五臂完成，未过门（[记录](docs/experiments/v1_tier/Run4_设计与执行记录.md)） |
 | **Run5（E5_REGION/E5/I5）** | 🟡 代码、工具、脚本、plan 与文档就绪（404 tests，本地/服务器 smoke 通过）；**screen（B/P/R）已完成，P/R 未过全部门槛**；module（E5/I5）待审阅批准（[记录](docs/experiments/v1_tier/Run5_设计与执行记录.md)、[plan](docs/experiments/v1_tier/Run5_plan.json)） |
+| **Run6（ICTPS-v6 / ECSR-v6 2×2 消融）** | 🟡 代码、工具、脚本、plan 与文档已就绪（416 tests；本地 CPU smoke 8 臂通过）；**未上服务器训练**，`main.approved=false`；LEVIR 原型库待建（[记录](docs/experiments/v1_tier/Run6_设计与执行记录.md)、[plan](docs/experiments/v1_tier/Run6_plan.json)） |
 | 最终 test（Run2–Run5） | ⏳ 未运行（未产生通过预注册门槛并冻结的候选）；Run1 test 已定稿 |
 
 ### 3.1 Run5 screen 指标（SYSU-CD-256 strict-val，seed 42，200 轮，GPU1）
@@ -109,15 +112,15 @@ TIER-CD/
 ├─ models/                     # 模型、数据、训练/测试入口（每次迭代在此修改；见 models/README.md）
 ├─ train_scripts/              # 训练/诊断/汇总/队列/测试启动脚本（README + <Version>/<Run>/）
 │  ├─ v0_baseline/Run0|Run1/   # Run0 test-as-val 四数据集；Run1 strict C1 定稿
-│  └─ v1_tier/Run1…Run5/       # 各轮脚本（Run5：common/prepare_assets/train_one/train_screen/diagnose_one/summarize/queue_gpu1/wait_then_queue_gpu1/README）
+│  └─ v1_tier/Run1…Run6/       # 各轮脚本（Run6：common/prepare_assets/train_one/train_screen/diagnose_one/summarize/queue_gpu1/README）
 ├─ tools/                      # 长期工具：server_sync.py、remote_run.py、collect_metrics.py、build_snapshot.py、diagnose_v1–v5、summarize_v1–v5、smoke_run2–5、queue_run4/5、build_ictpd_bank/v4_stats、build_vN_freeze 等（见 tools/README.md）
 ├─ tests/                      # 本地 CPU 测试（pytest；当前 404 passed）
 ├─ outputs/                    # 与服务器 /home/yqwang/outputs/TIER-CD 同步的运行日志/配置/诊断（Git 跟踪）
 ├─ docs/
 │  ├─ TIER-CD_服务器环境与数据说明.md   # 服务器、环境、数据、路径（长期维护，先读）
 │  ├─ experiment_metrics.xlsx           # 指标汇总（长期维护；由 collect_metrics.py 写入）
-│  ├─ experiments/                     # 正式实验记录：README + Run0_baseline.md + v1_tier/Run1–Run5 记录/plan/report/冻结资产
-│  ├─ temporary/                       # 当前讨论稿/待验证方案（现为 Run5 方案 + README）
+│  ├─ experiments/                     # 正式实验记录：README + Run0_baseline.md + v1_tier/Run1–Run6 记录/plan/report/冻结资产
+│  ├─ temporary/                       # 当前讨论稿/待验证方案（现为 Run6 方案 + README）
 │  ├─ 已归档的想法和快照/               # 归档文档 + models/指标 txt 快照（v0.1/v1.0/v1.1/v1.2）+ v0_baseline/、v1_tier/
 │  ├─ 参考文献/                         # 分类 PDF + 文献索引.md
 │  └─ 网页版需求/                       # 网页版 ChatGPT 项目设置文本
@@ -180,7 +183,7 @@ python tools/server_sync.py exec "source ~/miniforge3/etc/profile.d/conda.sh && 
 ## 7. 仓库约定
 
 - 代码只在 `models/` 修改；`train_scripts/` 只放启动/调度脚本，不复制模型代码；一次性脚本放 `.tmp/`（不入库）。
-- 每次迭代改 `models/` 后必须跑 `python -m pytest tests -q`（当前 404 passed，CPU 上约 2–3 分钟）；Run5 自检：`python tools/smoke_run5.py --device cpu --skip-train`。
+- 每次迭代改 `models/` 后必须跑 `python -m pytest tests -q`（当前 416 passed，CPU 上约 2–3 分钟）；Run6 自检：`python tools/smoke_run6.py --device cpu`。
 - 训练脚本固定：GPU1-only、`--protocol strict`、单卡全局 batch 16、200 轮、seed 42（主）；Run5 的完整固定项见 [Run5 设计与执行记录](docs/experiments/v1_tier/Run5_设计与执行记录.md) §2。
 - 临时文档放 `docs/temporary/`；阶段结束后按 `docs/temporary/README.md` 移入 `docs/已归档的想法和快照/` 并在文件头注明归档日期/替代文档。
 - checkpoint、预训练权重、大型数据集只留服务器；`.vscode/sftp.json` 含密码，禁止提交（仓库只保留 `sftp.example.json`）。
@@ -194,7 +197,7 @@ python tools/server_sync.py exec "source ~/miniforge3/etc/profile.d/conda.sh && 
 - 服务器与数据：[docs/TIER-CD_服务器环境与数据说明.md](docs/TIER-CD_服务器环境与数据说明.md)
 - 指标表：[docs/experiment_metrics.xlsx](docs/experiment_metrics.xlsx)
 - 实验记录：[docs/experiments/README.md](docs/experiments/README.md)（Run5: [设计与执行记录](docs/experiments/v1_tier/Run5_设计与执行记录.md)）
-- 当前方案：[docs/temporary/TIER-CD_Run5_轻量化变化检测改进方案.md](docs/temporary/TIER-CD_Run5_轻量化变化检测改进方案.md)
+- 最新方案：[docs/temporary/TIER-CD_Run6_双时相证据解耦与结构修复改进方案.md](docs/temporary/TIER-CD_Run6_双时相证据解耦与结构修复改进方案.md)（Run6: [设计与执行记录](docs/experiments/v1_tier/Run6_设计与执行记录.md)、[plan](docs/experiments/v1_tier/Run6_plan.json)）
 - 归档与快照：[docs/已归档的想法和快照/README.md](docs/已归档的想法和快照/README.md)
 - 文献索引：[docs/参考文献/文献索引.md](docs/参考文献/文献索引.md)
 - 研究约束原件（已归档）：[docs/已归档的想法和快照/TIER-CD_Project_Instructions.md](docs/已归档的想法和快照/TIER-CD_Project_Instructions.md)

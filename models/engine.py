@@ -284,7 +284,8 @@ def train_one_epoch(model, loader, optimizer, device, epoch, steps_per_epoch, to
     we = float(getattr(args, "ecsr_weight", 0.5))
     ictpd_teacher_modes = ("v3_full", "v3_no_interv", "v3_match",
                            "v4_full", "v4_no_interv",
-                           "v5_full", "v5_no_interv", "v5_shuffle")
+                           "v5_full", "v5_no_interv", "v5_shuffle",
+                           "v6_full")
     ecsr_teacher_modes = ("v2_full", "v2_no_cf", "v2_match", "v3_full", "v3_match", "v3_nocf")
     evidence_start = int(getattr(args, "evidence_start", 10))
 
@@ -469,11 +470,18 @@ def train_one_epoch(model, loader, optimizer, device, epoch, steps_per_epoch, to
                                                    "i3_route", "i3_partition", "i3_w_mean", "i3_teacher",
                                                    "i4_route", "i4_pos_loss", "i4_neg_loss", "i4_teacher",
                                                    "i5_teacher", "i5_q_fn_mean", "i5_q_fp_mean",
+                                                   "i6_teacher", "i6_teacher_self", "i6_teacher_cross",
+                                                   "i6_student", "i6_H0_n", "i6_H1_n",
+                                                   "i6_scale0_C_mean", "i6_scale0_V_mean",
+                                                   "i6_scale0_N_mean", "i6_scale0_q50", "i6_scale0_q90",
+                                                   "i6_scale0_ref_valid", "i6_scale1_C_mean",
+                                                   "i6_scale1_V_mean", "i6_scale1_N_mean",
                                                    "ecsr_action", "ecsr_fixed_rate", "ecsr_damage_rate",
                                                    "e2_teacher", "e2_student",
                                                    "e3_student", "e3_teacher", "e3_raw_precision",
                                                    "e4_student", "e4_pair_selected_frac",
-                                                   "e5_loss", "e5_error", "e5_protect", "e5_area")
+                                                   "e5_loss", "e5_error", "e5_protect", "e5_area",
+                                                   "e6_loss", "e6_error", "e6_protect", "e6_protect_n")
                     if k in cur
                 )
             print_fn(
@@ -485,6 +493,9 @@ def train_one_epoch(model, loader, optimizer, device, epoch, steps_per_epoch, to
                 + f"lr_bb={lrs.get('backbone', 0):.2e} lr_head={lrs.get('head', 0):.2e}",
                 flush=True,
             )
+    base_model = model.module if hasattr(model, "module") else model
+    if hasattr(base_model, "ictpd") and hasattr(base_model.ictpd, "commit_epoch"):
+        base_model.ictpd.commit_epoch(epoch)
     out = {k: v / max(n, 1) for k, v in sums.items()}
     if stats is not None:
         out.update(stats.as_dict())

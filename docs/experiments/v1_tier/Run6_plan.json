@@ -1,0 +1,222 @@
+{
+  "schema": "run6-plan-1",
+  "run": "Run6",
+  "version": "v1_tier",
+  "created": "2026-12-22",
+  "source_doc": {
+    "path": "docs/temporary/TIER-CD_Run6_双时相证据解耦与结构修复改进方案.md",
+    "sha256": "c061f98a8415e89379bfcb7ea3003dda6e8b1a1b143534ded727ef76aaadca20"
+  },
+  "gpu": 1,
+  "seed": 42,
+  "datasets": [
+    "LEVIR-CD-256",
+    "SYSU-CD-256"
+  ],
+  "dataset_labels": {
+    "LEVIR-CD-256": "LEVIR",
+    "SYSU-CD-256": "SYSU"
+  },
+  "arms": [
+    {
+      "id": "ALL_LEVIR",
+      "arm": "ALL",
+      "dataset": "LEVIR-CD-256",
+      "label": "LEVIR",
+      "ictpd_mode": "v6_full",
+      "ecsr_mode": "v6_full",
+      "ictpd_weight": 0.025,
+      "ecsr_weight": 0.025,
+      "ictpd_student_start": 10,
+      "ecsr_student_start": 5,
+      "needs_bank": true,
+      "run": "Run6_ALL_LEVIR_seed42_strict"
+    },
+    {
+      "id": "E_LEVIR",
+      "arm": "E",
+      "dataset": "LEVIR-CD-256",
+      "label": "LEVIR",
+      "ictpd_mode": "off",
+      "ecsr_mode": "v6_full",
+      "ictpd_weight": 0.0,
+      "ecsr_weight": 0.025,
+      "ictpd_student_start": 10,
+      "ecsr_student_start": 5,
+      "needs_bank": false,
+      "run": "Run6_E_LEVIR_seed42_strict"
+    },
+    {
+      "id": "I_LEVIR",
+      "arm": "I",
+      "dataset": "LEVIR-CD-256",
+      "label": "LEVIR",
+      "ictpd_mode": "v6_full",
+      "ecsr_mode": "off",
+      "ictpd_weight": 0.025,
+      "ecsr_weight": 0.0,
+      "ictpd_student_start": 10,
+      "ecsr_student_start": 5,
+      "needs_bank": true,
+      "run": "Run6_I_LEVIR_seed42_strict"
+    },
+    {
+      "id": "B_LEVIR",
+      "arm": "B",
+      "dataset": "LEVIR-CD-256",
+      "label": "LEVIR",
+      "ictpd_mode": "off",
+      "ecsr_mode": "off",
+      "ictpd_weight": 0.0,
+      "ecsr_weight": 0.0,
+      "ictpd_student_start": 10,
+      "ecsr_student_start": 5,
+      "needs_bank": false,
+      "run": "Run6_B_LEVIR_seed42_strict"
+    },
+    {
+      "id": "ALL_SYSU",
+      "arm": "ALL",
+      "dataset": "SYSU-CD-256",
+      "label": "SYSU",
+      "ictpd_mode": "v6_full",
+      "ecsr_mode": "v6_full",
+      "ictpd_weight": 0.025,
+      "ecsr_weight": 0.025,
+      "ictpd_student_start": 10,
+      "ecsr_student_start": 5,
+      "needs_bank": true,
+      "run": "Run6_ALL_SYSU_seed42_strict"
+    },
+    {
+      "id": "E_SYSU",
+      "arm": "E",
+      "dataset": "SYSU-CD-256",
+      "label": "SYSU",
+      "ictpd_mode": "off",
+      "ecsr_mode": "v6_full",
+      "ictpd_weight": 0.0,
+      "ecsr_weight": 0.025,
+      "ictpd_student_start": 10,
+      "ecsr_student_start": 5,
+      "needs_bank": false,
+      "run": "Run6_E_SYSU_seed42_strict"
+    },
+    {
+      "id": "I_SYSU",
+      "arm": "I",
+      "dataset": "SYSU-CD-256",
+      "label": "SYSU",
+      "ictpd_mode": "v6_full",
+      "ecsr_mode": "off",
+      "ictpd_weight": 0.025,
+      "ecsr_weight": 0.0,
+      "ictpd_student_start": 10,
+      "ecsr_student_start": 5,
+      "needs_bank": true,
+      "run": "Run6_I_SYSU_seed42_strict"
+    },
+    {
+      "id": "B_SYSU",
+      "arm": "B",
+      "dataset": "SYSU-CD-256",
+      "label": "SYSU",
+      "ictpd_mode": "off",
+      "ecsr_mode": "off",
+      "ictpd_weight": 0.0,
+      "ecsr_weight": 0.0,
+      "ictpd_student_start": 10,
+      "ecsr_student_start": 5,
+      "needs_bank": false,
+      "run": "Run6_B_SYSU_seed42_strict"
+    }
+  ],
+  "protocol": {
+    "impl_version": 6,
+    "protocol": "strict",
+    "seed": 42,
+    "batch_size": 16,
+    "epochs": 200,
+    "crop_size": 256,
+    "tfm_mode": "diff_mean",
+    "aug": "basic",
+    "loss_type": "hinge",
+    "lovasz_weight": 2.0,
+    "router_mode": "off",
+    "deep_supervision": false,
+    "cutmix": false,
+    "optimizer": "AdamW",
+    "lr_backbone": 0.0001,
+    "lr_head": 0.0003,
+    "weight_decay": 0.0005,
+    "warmup_epochs": 5,
+    "min_lr": 0.000001,
+    "clip_grad": 1.0,
+    "precision": "bf16",
+    "innovation_policy": "pulse",
+    "innovation_start": 5,
+    "innovation_ramp": 5,
+    "innovation_decay_start": 30,
+    "innovation_end": 60,
+    "evidence_start": 10,
+    "ictpd_max_weight": 0.025,
+    "ecsr_max_weight": 0.025,
+    "ictpd_student_start": 10,
+    "ecsr_student_start": 5,
+    "diagnostic_epochs": [10, 30, 59],
+    "selection_metric": "strict_val_f1_unrounded"
+  },
+  "bank_assets": {
+    "SYSU-CD-256": {
+      "root": "CKPT_ROOT",
+      "path": "v1_tier/assets/SYSU-CD-256/ictpd_bank_k16.pth",
+      "sha256": "fbe9987cea3f0b8090d93ac1535f98e68e64e19afc9d7dcb6a425ba94b8ec44c",
+      "note": "Run4 训练集原型库（SYSU 12000 对训练划分，k=16），Run5 同款，Run6 I/ALL 共用；位于 CKPT_ROOT 下（/share_datasets/yqwang/checkpoints/TIER-CD/v1_tier/assets/SYSU-CD-256/ictpd_bank_k16.pth）。"
+    },
+    "LEVIR-CD-256": {
+      "root": "CKPT_ROOT",
+      "path": "v1_tier/assets/LEVIR-CD-256/ictpd_bank_k16.pth",
+      "sha256": null,
+      "note": "需按 LEVIR-CD-256 list/train.txt（7120 对）用 tools/build_ictpd_bank.py 建库后放到 CKPT_ROOT/v1_tier/assets/LEVIR-CD-256/ictpd_bank_k16.pth 并回填 sha256；未建库前 prepare_assets/训练报错。"
+    }
+  },
+  "gates": {
+    "performance": {
+      "reference_arm": "B",
+      "f1_gain_pp_min": 0.5,
+      "iou_delta_positive": true,
+      "tail20_delta_pp_min": -0.3
+    },
+    "six_metrics_all_positive": true,
+    "module_contribution": {
+      "ictpd": {
+        "single": {"arm": "I", "vs": "B", "delta": "I-B"},
+        "with_ecsr": {"arm": "ALL", "vs": "E", "delta": "ALL-E"},
+        "require_combined_gain_positive": true
+      },
+      "ecsr": {
+        "single": {"arm": "E", "vs": "B", "delta": "E-B"},
+        "with_ictpd": {"arm": "ALL", "vs": "I", "delta": "ALL-I"},
+        "require_combined_gain_positive": true
+      },
+      "interaction": "F1(ALL) - F1(I) - F1(E) + F1(B)"
+    },
+    "per_dataset": true
+  },
+  "diagnostics": {
+    "subset_images": 256,
+    "subset_seed": 42,
+    "split": "val",
+    "reference_arm": "B",
+    "kinds": ["best", "last", "epoch_010", "epoch_030", "epoch_059"]
+  },
+  "stages": {
+    "main": {
+      "approved": false,
+      "arms": [
+        "ALL_LEVIR", "E_LEVIR", "I_LEVIR", "B_LEVIR",
+        "ALL_SYSU", "E_SYSU", "I_SYSU", "B_SYSU"
+      ]
+    }
+  }
+}

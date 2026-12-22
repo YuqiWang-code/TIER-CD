@@ -1,0 +1,101 @@
+# TIER-CD Run6 设计与执行记录
+
+状态：**实现、工具、训练脚本、预注册 plan 与本地 CPU 测试已完成；尚未在服务器训练，`main` 阶段 `approved=false`；LEVIR-CD-256 的 K=16 训练集原型库待建（`sha256=null`）；test 未访问。**  
+日期：2026-12-22 · 版本：`v1_tier`  
+方案来源：[Run6 改进方案](../../temporary/TIER-CD_Run6_双时相证据解耦与结构修复改进方案.md)（sha256 `c061f98a8415e89379bfcb7ea3003dda6e8b1a1b143534ded727ef76aaadca20`）  
+机器可读注册：[Run6_plan.json](Run6_plan.json)（schema `run6-plan-1`；唯一 stage `main`，8 个 arm，`approved=false`）
+
+## 1. 本轮目标与 8 组实验
+
+沿用固定部署图 C1（共享预训练 MobileNetV2 + 均值差融合 diff_mean + FusionDecoder + 1×1 头；2,894,018 参数 / 1.062,109,184 fvcore FLOPs，**无 router**），在 `LEVIR-CD-256` 与 `SYSU-CD-256` 上各做 2×2 消融，共 8 臂：
+
+| 数据集 | Arm | ICTPD 模式 | ECSR 模式 | 学生辅助权重（ictpd / ecsr） | 训练起点（ictpd / ecsr / 证据） |
+|---|---|---|---|---|---|
+| LEVIR-CD-256 / SYSU-CD-256 | `ALL` | `v6_full` | `v6_full` | 0.025 / 0.025 | epoch 10 / epoch 5 / epoch 10 |
+| 同上 | `E` | `off` | `v6_full` | 0.0 / 0.025 | — / epoch 5 / epoch 10 |
+| 同上 | `I` | `v6_full` | `off` | 0.025 / 0.0 | epoch 10 / — / epoch 10 |
+| 同上 | `B` | `off` | `off` | 0.0 / 0.0 | 基线，全部辅助关闭 |
+
+固定协议（`impl-version 6`，`run6-evidence-1`）：strict，seed 42，单卡 batch 16，256×256，basic 增强，hinge + 2.0×Lovasz-Hinge，AdamW（骨干 1e-4 / 其余 3e-4，wd 5e-4，warmup 5，cosine 至 1e-6），梯度裁剪 1.0，BF16，200 轮；辅助权重 pulse：start=5、ramp=5、decay_start=30、end=60（`0.025` 为最大值而非上限缩放）；`--evidence-start 10`；每轮只在全量 val 按未舍入 F1 选 best；诊断检查点 epoch 10/30/59（0-based）；test 仅在候选冻结后访问一次。Run 名 `Run6_<ARM>_<LEVIR|SYSU>_seed42_strict`；I/ALL 臂读取对应数据集训练集 K=16 原型库，B/E 不读库。
+
+预注册门槛（`Run6_plan.json` 的 `gates`，按数据集分别判定）：
+
+- **performance**：相对同数据集同轮 B，最佳 val F1 ≥ +0.50 pp、IoU 差 > 0、Tail20 F1 ≥ B − 0.30 pp；
+- **six_metrics_all_positive**：同一最佳权重相对 B 的 Precision / Recall / F1 / IoU / OA / Kappa 六项未舍入差值均 > 0；
+- **module_contribution**（ICTPS 与 ECSR 各自）：单模块相对 B 的 F1 差（I−B / E−B）为正，且与另一模块叠加后相对单独另一模块的 F1 差为正（ALL−E / ALL−I）；并输出交互量 `F1(ALL) − F1(I) − F1(E) + F1(B)`；
+- 汇总报告按数据集输出每臂六项、FP/FN 绝对数、Tail20、最佳轮、部署参数与训练成本；`complete=true` 需 8 臂 train_log/summary 校验通过。
+
+## 2. 模型与训练改动
+
+### 2.1 新增 `models/innovations/ictpd_v6.py`
+
+- 仅模式 `v6_full`；沿用两尺度（stride 8/16，channels 96/160）双向原型预测器（`PredictScaleV3`）、共享 MobileNetV2 参考预测器、训练集 K=16 原型库与 `photometric` 光度视图（亮度/对比度/通道增益）；仅需训练集 bank，不依赖验证集中心统计。
+- 教师证据：干净视图与同位置光度视图分别得到两尺度预测；`self` 为各时相预测对自身原型目标的 mean KL，`cross` 为交换目标后的 mean KL，`e = cross − self`。
+- 背景参考改为**批次背景分位数**：在远离 GT 前景 > 4 px 且完全有效的背景格上收集干净视图 `e0`；epoch 5–9 只训练教师并累计；epoch 10 起每轮使用上一个完整训练 epoch 的 Q50/Q90（存于 checkpoint buffer，轮内固定）。若某尺度无有效背景或 `Q90-Q50 <= 1e-6`，该尺度不活跃：
+  - `a = clip((e0 − l)/(u − l), 0, 1)`，`b = clip((e1 − l)/(u − l), 0, 1)`，`l = max(0, Q50)`，`u = Q90`；
+  - `c = exp(−(self0+self1)/2)`；
+  - `C = c·(1−a)·(1−b)`（稳定可预测），`V = c·a·b`（持续困难），`N = c·|a−b|`（光度敏感）；
+  - 两尺度双线性上采样到原图取有效均值（无效位置置 0）。
+- **I6 学生损失**作用在正常主输出 `m = logit1 − logit0` 上（`C/V/N` 全部 detach，`m` 保留梯度）：`H0` 为距 GT 前景 >4 px 且 `m > −1` 的有效背景，`H1` 为 `m < 1` 的有效 GT 前景；
+  `L_I = 0.5·A(H0, C·sp(m) + N·sp(m+1)) + 0.5·A(H1, V·sp(−m))`，`A(H,f)=Σ(H·f)/max(1,ΣH)`（批次累计）。教师损失与 v3/v4/v5 相同形式（干净视图 self + cross，以及光度视图 self + cross，平均），教师输入 detach、单独裁剪梯度。
+- 在 `model.py` 中 v6 仅允许与 ECSR `off`/`v6_full` 组合，且要求 `router_mode=off`；`engine.py` 的 `ictpd_teacher_modes` 加入 `v6_full`，`evidence_start` 控制教师证据进入学生损失。
+
+### 2.2 新增 `models/innovations/ecsr_v6.py`
+
+- 仅模式 `v6_full`；无 trainable 参数（部署剥离 `ecsr.`）。
+- 四组互斥错误：结构 FN（`ecsr.real_structure` 的 `add`）、其余 FN、近边界 FP（距 GT 前景 ≤ 4 px 的 FP）、远背景 FP（> 4 px 的 FP）；覆盖全部有效错误，单独统计各组像素占比。
+- 16×16 窗口配额（每图）：FN 共 8（`fn_struct` 4 + `fn_rest` 4）；FP 共 8，其中近边界 `8−k`、远背景 `k`，`k = clip(round(8·FP_far / max(1, FP_far+FP_near)), 2, 6)`；窗口按组内错误数降序取前 8，并列用固定随机流；四个配额同时作为损失组权重（`quota/16`），避免大区域主导。
+- 错误损失按像素级 worst-view 形式：对正常、+20%、−20% 三个视图（`z = (2y−1)m`），逐像素取最差视图（平局优先正常），`l_fix = 0.5·sp(−z_normal) + 0.5·sp(−z_worst)`；窗口内错误像素先按窗、再按图、再按非空组求均值，空项接计算图零。
+- 保护项：选中干预区域 W 膨胀 4 后的邻域内，独立计算正确背景与正确前景的 `0.5·sp(−z_worst)` 并等权；`L_E = L错 + 0.25·L保`。
+- E5 式双向局部差分特征干预保留：Stage2/3 的 `D = |p1−p2|` 分别乘 `(1 ± 0.20·M)`（M 为合并后的选窗掩码，16×16→32×32/16×16），不重跑 encoder；正常/正/负视图复用同一选窗、错误/保护区与 `no_bn_update_stats` 冻结的 BN 统计（不重复更新运行统计）。推理只执行正常前向。
+
+### 2.3 修改 `models/model.py`、`engine.py`、`train.py`
+
+- `model.py`：`ICTPD_MODES`/`ECSR_MODES` 增 `v6_full`；`TIERBaseline` 初始化校验 v6 组合与 router=off；构造 `ICTPDV6(scales=(channels[1], channels[2]), k=16)` 与 `ECSRV6`；新增 `_ecsr_v6_e6`（normal/±干预重放、固定选窗、`L错+0.25·L保`）；正常前向处理 v6 ICTPD 教师证据与 ECSR v6 学生损失/统计；`deploy_state_dict` 不变（C1）。
+- `engine.py`：`ictpd_teacher_modes` 含 `v6_full`；保留已有 pulse/`evidence_start`、RNG 流、统计与主/辅梯度裁剪机制。
+- `train.py`：`--impl-version 6`（`run6-evidence-1`）；`--ictpd-mode`/`--ecsr-mode` choices 增 `v6_full`；`--impl-version` choices 为 2–6；新增 `V6_ICTPD_MODES`/`V6_ECSR_MODES`/`V6_INNOV_FIELDS`/`--evidence-start`；`validate_v1` 校验 Run6 固定协议（仅允许 off/v6_full、router=off、pulse、start=5/ramp=5/decay_start=30/end=60、ictpd_weight 0.025 iff v6_on、ecsr_weight 0.025 iff v6_on、ictpd_student_start=10、ecsr_student_start=5、evidence_start=10、strict、seed42、batch16、200 轮等）；CSV/summary/innovation_stats 字段含 v6 诊断列。
+
+## 3. 工具
+
+| 工具 | 作用 |
+|---|---|
+| `tools/diagnose_v6.py` | 固定 256 对 val 子集（seed 42）诊断，schema `run6-diagnostics-1`：全量六项、阈值扫描 0.05–0.95、错误四组（结构 FN / 其余 FN / 近边界 FP / 远背景 FP）与分组统计、E6 双向干预逐像素转移、I6 证据/光度扰动与分离度、与 B 参考模型的同图对比；**只允许 `--split val`** |
+| `tools/summarize_v6_val.py` | 汇总 schema `run6-report-1`：按数据集校验 8 臂 run/summary/train_log（200 轮、strict、val、固定协议），按未舍入 F1 选最佳轮，输出 Tail20、六项、FP/FN、gates（performance / six_metrics_all_positive / module_contribution含交互量）、verdicts 与 completion；支持 `--dry-run`、`--emit-stage` |
+| `tools/queue_run6.py` | GPU1-only 串行队列，schema `run6-queue-1`：plan 校验、stage 审批、等 GPU1 `memory.free ≥ 12000`（可调）、`train→diagnose best/last/epoch_010/030/059→summarize`、断点恢复/状态/重置失败、`--dry-run` |
+| `tools/smoke_run6.py` | 本地/服务器 CPU 烟测，schema `run6-smoke-1`：plan 与 8 臂模式校验、资产 sha 检查（缺失只 warn）、8 臂 CPU 前向/反向、部署参数 2,894,018 校验、loss/teacher 键检查 |
+| `tools/collect_metrics.py` | 新增 Run6 识别（`RUN6_RE`）、`_check_run6_identity`（run 名/impl/modes/权重/调度/summary 一致性）与 Run6 备注（`Run6 arm=...`） |
+
+## 4. 训练脚本（`train_scripts/v1_tier/Run6/`）
+
+- `common.sh`：路径、GPU1-only（`GPU=1` 且 `CUDA_VISIBLE_DEVICES=1` 否 exit 2）、共享锁 `/tmp/tiercd_v1_gpu1.lock`（与 Run5 互斥）、`arm_config`（从 plan 读 mode/权重/student 起点/bank 路径与 sha/seed）、`require_arm_approved`、`require_stage_approved`、plan schema 校验（8 臂、label↔dataset 等）。
+- `prepare_assets.sh`：只校验训练集原型库（SYSU 复用冻结库 sha `fbe9987cea3f0b8090d93ac1535f98e68e64e19afc9d7dcb6a425ba94b8ec44c`；LEVIR 未建库时明确报错并给出 `build_ictpd_bank.py` 命令）。
+- `train_one.sh <ARM_ID> [SEED]`：组装 `torchrun` 单卡训练命令（`--impl-version 6 --protocol strict --epochs 200 --batch-size 16 --save-diagnostic-epochs 10,30,59`、固定优化器超参、相关 arm 的 `--ictpd-bank`/sha 与 v6 模式/权重/学生起点/evidence_start；支持 `RESUME=auto`）。
+- `diagnose_one.sh <ARM_ID> <KIND> [SEED]`：调用 `diagnose_v6.py`，仅 val，写 `diagnostics_val_<kind>.json`。
+- `summarize.sh [STAGE]`：调用 `summarize_v6_val.py --emit-stage`，写 `$OUTPUT_ROOT/v1_tier/Run6_<stage>_report.json`。
+- `train_screen.sh`：按 plan 串行执行 8 臂 train→diagnose→summarize（必须 `APPROVED=1`；失败 fast-fail 记录到 `Run6_main_failures.log`）。
+- `queue_gpu1.sh`：后台 `setsid nohup` 调 `queue_run6.py`，必须 `APPROVED=1`；支持 `--dry-run/--status/--reset-failed/--reset-failed-only`。
+- `README.md`：本轮运行、审批、资产与产物说明。
+
+## 5. 本地验证（2026-12-22，未上服务器训练）
+
+| 检查 | 结果 |
+|---|---|
+| `python -m pytest tests -q` | **416 passed**（约 152 s，CPU，含新增 `tests/test_innovations_v6.py` 7 项、`tests/test_tools_v6.py` 5 项） |
+| `python tools/smoke_run6.py --device cpu` | **PASSED**（8 arm configs；deploy_params=2,894,018；train_params ALL/I=5,124,386，E/B=2,894,018；loss/teacher keys 符合模式；exit 0） |
+| `python tools/queue_run6.py --dry-run` | exit 0；生成 49 个任务（8 臂 × (train+5 diagnose) + summarize），未要求 approval、未写 state |
+| `python tools/summarize_v6_val.py --dry-run` | exit 0；schema `run6-report-1`，8 臂 missing/complete=false（当前无训练产物） |
+| `python tools/collect_metrics.py --version v1_tier --dry-run` | exit 0；现有 v1_tier 19 行可正常汇总，Run6 尚无运行产物不写入 |
+| `bash -n train_scripts/v1_tier/Run6/*.sh` | 全部通过 |
+
+新增测试覆盖：四组错误互斥与远背景配额、空错误零损失、正常/±20% worst-view 平局与保护项、ICTPDV6 证据形状与背景分位数、ECSRV6+ICTPDV6 模型整合（含三视图反向）、零强度重放与正常前向一致、T1/T2 对称；`diagnose_v6` 分组、`summarize_v6` 门控/交互量/身份校验、`queue_run6` 审批与 49 任务构建、`collect_metrics` Run6 行身份校验、`smoke_run6` 8 臂模式校验。
+
+## 6. 尚未执行 / 下一步
+
+1. **LEVIR 原型库**：按 `LEVIR-CD-256/list/train.txt`（7120 对）用 `tools/build_ictpd_bank.py` 在服务器构建 `$CKPT_ROOT/v1_tier/assets/LEVIR-CD-256/ictpd_bank_k16.pth`，回填 `Run6_plan.json` 的 `bank_assets["LEVIR-CD-256"].sha256`，`prepare_assets.sh` 校验通过后才可启动 I/ALL 臂。
+2. **服务器烟测**（可选，CPU）：上传后执行 `python tools/smoke_run6.py --device cpu`，确认服务器环境无遗漏；不启动训练。
+3. **用户审阅并批准** `main` 阶段：将 `Run6_plan.json` 的 `stages.main.approved` 置 `true` 并提交/上传，之后才允许 `train_one.sh`/`train_screen.sh`/`queue_gpu1.sh`（GPU1-only、单并发）启动。
+4. 训练后：同步 8 臂产物 → `summarize_v6_val.py` 生成 `Run6_main_report.json` → `collect_metrics.py --version v1_tier` 写指标表 → 回填本记录与 README/AGENTS；仅在预注册门槛通过且候选冻结后才访问测试集。
+
+## 7. 证据边界
+
+本轮尚无 Run6 训练结果；以上所有运行门槛与协议均为预注册，未经过服务器验证。实现遵循 `docs/temporary/TIER-CD_Run6_双时相证据解耦与结构修复改进方案.md`（sha256 见文首），尚未运行或接触任何 test 划分。Run5 的 B/P/R 结果仍为当前最新结果（见 [Run5 设计与执行记录](Run5_设计与执行记录.md)）。

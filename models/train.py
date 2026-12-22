@@ -46,7 +46,10 @@ from models.engine import (  # noqa: E402
 
 DEFAULT_WEIGHTS = "/share_datasets/yqwang/pretrained_weight/torchvision/mobilenet_v2-b0353104.pth"
 IMPL_VERSION = "run2-pulse-1"
-IMPL_VERSIONS = {2: "run2-pulse-1", 3: "run3-router-1", 4: "run4-router-1", 5: "run5-evidence-1"}
+IMPL_VERSIONS = {
+    2: "run2-pulse-1", 3: "run3-router-1", 4: "run4-router-1",
+    5: "run5-evidence-1", 6: "run6-evidence-1",
+}
 
 
 def impl_version(args):
@@ -111,6 +114,8 @@ V5_ICTPD_MODES = ("v5_full", "v5_no_interv", "v5_shuffle")
 V5_ECSR_MODES = (
     "v5_region", "v5_noprotect", "v5_evidence", "v5_full", "v5_random", "v5_joint",
 )
+V6_ICTPD_MODES = ("v6_full",)
+V6_ECSR_MODES = ("v6_full",)
 ICTPD_V4_STATS_VERSION = "ictpd-v4-stats-1"
 INNOV_CSV_FIELDS = [
     "ictpd_loss", "ecsr_loss", "innovation_ramp",
@@ -190,6 +195,38 @@ V5_INNOV_FIELDS = [
     "i5_teacher", "i5_teacher_self", "i5_teacher_cross",
     "i5_q_fn_mean", "i5_q_fp_mean", "i5_shuffle",
 ]
+V6_INNOV_FIELDS = [
+    "e6_fn_struct_px_n", "e6_fn_struct_sel_n", "e6_fn_struct_win_n",
+    "e6_fn_struct_win_any_n", "e6_fn_struct_img_n",
+    "e6_fn_struct_sel_ratio_img_mean", "e6_fn_struct_quota_sum", "e6_fn_struct_share_mean",
+    "e6_fn_rest_px_n", "e6_fn_rest_sel_n", "e6_fn_rest_win_n",
+    "e6_fn_rest_win_any_n", "e6_fn_rest_img_n",
+    "e6_fn_rest_sel_ratio_img_mean", "e6_fn_rest_quota_sum", "e6_fn_rest_share_mean",
+    "e6_fp_near_px_n", "e6_fp_near_sel_n", "e6_fp_near_win_n",
+    "e6_fp_near_win_any_n", "e6_fp_near_img_n",
+    "e6_fp_near_sel_ratio_img_mean", "e6_fp_near_quota_sum", "e6_fp_near_share_mean",
+    "e6_fp_far_px_n", "e6_fp_far_sel_n", "e6_fp_far_win_n",
+    "e6_fp_far_win_any_n", "e6_fp_far_img_n",
+    "e6_fp_far_sel_ratio_img_mean", "e6_fp_far_quota_sum", "e6_fp_far_share_mean",
+    "e6_fn_px_n", "e6_fp_px_n", "e6_sel_total_n", "e6_win_total_n",
+    "e6_interv_win_n", "e6_interv_region_px_n", "e6_k_fp_far_mean", "e6_k_fp_far_sum",
+    "e6_interv_win_img_n", "e6_interv_region_any_img_n",
+    "e6_error_fn_struct", "e6_error_fn_rest", "e6_error_fp_near", "e6_error_fp_far",
+    "e6_error", "e6_protect", "e6_protect_tn", "e6_protect_tp",
+    "e6_protect_n", "e6_protect_tn_n", "e6_protect_tp_n", "e6_loss",
+    "e6_worst_normal_n", "e6_worst_plus_n", "e6_worst_minus_n",
+    "i6_scale0_bg_cells_n", "i6_scale0_q50", "i6_scale0_q90", "i6_scale0_gap",
+    "i6_scale0_ref_valid", "i6_scale0_e0_mean", "i6_scale0_e1_mean",
+    "i6_scale0_a_mean", "i6_scale0_b_mean", "i6_scale0_c_mean",
+    "i6_scale0_C_mean", "i6_scale0_V_mean", "i6_scale0_N_mean", "i6_scale0_teacher",
+    "i6_scale1_bg_cells_n", "i6_scale1_q50", "i6_scale1_q90", "i6_scale1_gap",
+    "i6_scale1_ref_valid", "i6_scale1_e0_mean", "i6_scale1_e1_mean",
+    "i6_scale1_a_mean", "i6_scale1_b_mean", "i6_scale1_c_mean",
+    "i6_scale1_C_mean", "i6_scale1_V_mean", "i6_scale1_N_mean", "i6_scale1_teacher",
+    "i6_teacher", "i6_teacher_self", "i6_teacher_cross",
+    "i6_student", "i6_H0_n", "i6_H1_n", "i6_H0_C_mean", "i6_H0_N_mean",
+    "i6_H0_sp_m_mean", "i6_H1_V_mean", "i6_H1_sp_neg_m_mean", "i6_a0", "i6_a1",
+]
 RUN2_CSV_FIELDS = [
     "innovation_policy", "i_weight_eff", "e_weight_eff", "i_teacher_loss", "e_teacher_loss",
     "main_grad_norm", "aux_grad_norm", "peak_alloc_mb", "peak_reserved_mb",
@@ -251,7 +288,8 @@ def parse_args():
                  "v2_full", "v2_no_pred", "v2_no_interv", "v2_match",
                  "v3_full", "v3_no_pred", "v3_no_interv", "v3_match",
                  "v4_full", "v4_no_interv", "v4_sign",
-                 "v5_full", "v5_no_interv", "v5_shuffle"),
+                 "v5_full", "v5_no_interv", "v5_shuffle",
+                 "v6_full"),
         default="off",
     )
     p.add_argument(
@@ -260,12 +298,14 @@ def parse_args():
                  "v2_full", "v2_no_cf", "v2_weight", "v2_match",
                  "v3_full", "v3_weight", "v3_match", "v3_nocf",
                  "v4_full", "v4_point", "v4_pair",
-                 "v5_region", "v5_noprotect", "v5_evidence", "v5_full", "v5_random", "v5_joint"),
+                 "v5_region", "v5_noprotect", "v5_evidence", "v5_full", "v5_random", "v5_joint",
+                 "v6_full"),
         default="off",
     )
-    p.add_argument("--impl-version", dest="impl_version_num", type=int, default=2, choices=(2, 3, 4, 5),
+    p.add_argument("--impl-version", dest="impl_version_num", type=int, default=2, choices=(2, 3, 4, 5, 6),
                    help="implementation version: 2=Run2 pulse (default), 3=Run3 router/ICTPS/ECSR-v3, "
-                        "4=Run4 ICTPD/ECSR-v4, 5=Run5 region/evidence/intervention")
+                        "4=Run4 ICTPD/ECSR-v4, 5=Run5 region/evidence/intervention, "
+                        "6=Run6 LEVIR+SYSU 2x2 ablations (ICTPS-v6/ECSR-v6)")
     p.add_argument("--router-mode", choices=("off", "v3"), default="off",
                    help="Run3 EvidenceRouter in the deployment graph (requires impl-version 3)")
     p.add_argument("--save-diagnostic-epochs", default="",
@@ -288,8 +328,8 @@ def parse_args():
                    help="0-based epoch where the ICTPD student pulse starts "
                         "(default 6 for v4_* modes, else innovation-start)")
     p.add_argument("--evidence-start", type=int, default=10,
-                   help="Run5: first 0-based epoch where I5 teacher evidence weights the region loss "
-                        "(registered value 10; earlier epochs use equal weights)")
+                   help="Run5/Run6: first 0-based epoch where teacher evidence is applied "
+                        "(registered value 10; I6 student starts at epoch 10)")
     return p.parse_args()
 
 
@@ -297,9 +337,9 @@ def validate_v1(args):
     """Refuse to train a v1_tier run that silently drifts from the frozen C1 recipe."""
     if args.version != "v1_tier":
         if (impl_version_num(args) != 2 or getattr(args, "router_mode", "off") != "off"
-                or args.ictpd_mode.startswith(("v2_", "v3_", "v4_", "v5_"))
-                or args.ecsr_mode.startswith(("v2_", "v3_", "v4_", "v5_"))):
-            raise SystemExit("Run3/Run4/Run5 impl-version/router/v2-v5 modes require --version v1_tier")
+                or args.ictpd_mode.startswith(("v2_", "v3_", "v4_", "v5_", "v6_"))
+                or args.ecsr_mode.startswith(("v2_", "v3_", "v4_", "v5_", "v6_"))):
+            raise SystemExit("Run3-Run6 impl-version/router/v2-v6 modes require --version v1_tier")
         return
     smoke = bool(args.limit_train or args.limit_test)
     for key, want in V1_C1.items():
@@ -321,11 +361,35 @@ def validate_v1(args):
     v4_ecsr = args.ecsr_mode.startswith("v4_")
     v5_ictpd = args.ictpd_mode.startswith("v5_")
     v5_ecsr = args.ecsr_mode.startswith("v5_")
+    v6_ictpd = args.ictpd_mode.startswith("v6_")
+    v6_ecsr = args.ecsr_mode.startswith("v6_")
     v1_ictpd = args.ictpd_mode in LEGACY_ICTPD_MODES
     v1_ecsr = args.ecsr_mode in LEGACY_ECSR_MODES
     impl_num = impl_version_num(args)
-    if impl_num == 5:
-        if v1_ictpd or v1_ecsr or v2_ictpd or v2_ecsr or v3_ictpd or v3_ecsr or v4_ictpd:
+    if impl_num == 6:
+        if (v1_ictpd or v1_ecsr or v2_ictpd or v2_ecsr or v3_ictpd or v3_ecsr
+                or v4_ictpd or v4_ecsr or v5_ictpd or v5_ecsr):
+            raise SystemExit("impl-version 6 supports only off/v6_full innovation modes")
+        if args.router_mode != "off":
+            raise SystemExit("Run6 removes the router: impl-version 6 requires --router-mode off")
+        if args.innovation_policy != "pulse":
+            raise SystemExit("Run6 impl-version 6 requires --innovation-policy pulse")
+        want_i = 0.025 if v6_ictpd else 0.0
+        want_e = 0.025 if v6_ecsr else 0.0
+        if (args.innovation_start != 5 or args.innovation_ramp != 5
+                or args.innovation_decay_start != 30 or args.innovation_end != 60
+                or args.ecsr_student_start != 5 or args.ictpd_student_start != 10
+                or abs(args.ictpd_weight - want_i) > 1e-12
+                or abs(args.ecsr_weight - want_e) > 1e-12
+                or getattr(args, "evidence_start", 10) != 10):
+            raise SystemExit(
+                "Run6 pre-registered schedule is start=5 ramp=5 decay_start=30 end=60 "
+                "ecsr_student_start=5 ictpd_student_start=10 evidence_start=10; "
+                "auxiliary peak weights are 0.025 for each enabled module and 0.0 for a disabled one"
+            )
+    elif impl_num == 5:
+        if (v1_ictpd or v1_ecsr or v2_ictpd or v2_ecsr or v3_ictpd or v3_ecsr
+                or v4_ictpd or v6_ictpd or v6_ecsr):
             raise SystemExit("impl-version 5 supports off/v5 modes plus ecsr v4_point only")
         if v4_ecsr and args.ecsr_mode != "v4_point":
             raise SystemExit("impl-version 5 supports off/v5 modes plus ecsr v4_point only")
@@ -352,7 +416,7 @@ def validate_v1(args):
                 f"Run5: --ecsr-mode {args.ecsr_mode} requires an ICTPD v5 teacher mode"
             )
     elif impl_num == 4:
-        if v1_ictpd or v1_ecsr or v2_ictpd or v2_ecsr or v3_ictpd or v3_ecsr:
+        if v1_ictpd or v1_ecsr or v2_ictpd or v2_ecsr or v3_ictpd or v3_ecsr or v5_ictpd or v5_ecsr or v6_ictpd or v6_ecsr:
             raise SystemExit("impl-version 4 supports only off/v4 innovation modes")
         if v4_ictpd and args.router_mode != "v3":
             raise SystemExit("ICTPD v4 modes require --router-mode v3")
@@ -375,7 +439,7 @@ def validate_v1(args):
                 f"for ictpd_mode={args.ictpd_mode} (got {args.ictpd_student_start})"
             )
     elif impl_num == 3:
-        if v1_ictpd or v1_ecsr or v2_ictpd or v2_ecsr or v4_ictpd or v4_ecsr:
+        if v1_ictpd or v1_ecsr or v2_ictpd or v2_ecsr or v4_ictpd or v4_ecsr or v5_ictpd or v5_ecsr or v6_ictpd or v6_ecsr:
             raise SystemExit("impl-version 3 supports only off/v3 innovation modes")
         if v3_ictpd and args.router_mode != "v3":
             raise SystemExit("ICTPD v3 modes require --router-mode v3")
@@ -384,8 +448,9 @@ def validate_v1(args):
         if (v3_ictpd or v3_ecsr or args.router_mode == "v3") and args.innovation_policy != "pulse":
             raise SystemExit("Run3 router/v3 modes require --innovation-policy pulse")
     else:
-        if v3_ictpd or v3_ecsr or v4_ictpd or v4_ecsr or args.router_mode == "v3":
-            raise SystemExit("v3/v4 modes/router_mode require --impl-version 3 or 4")
+        if (v3_ictpd or v3_ecsr or v4_ictpd or v4_ecsr or v5_ictpd or v5_ecsr
+                or v6_ictpd or v6_ecsr or args.router_mode == "v3"):
+            raise SystemExit("v3-v6 modes/router_mode require the matching --impl-version")
         if (v2_ictpd or v2_ecsr) and args.innovation_policy != "pulse":
             raise SystemExit("v2 innovation modes require --innovation-policy pulse")
     if args.innovation_policy == "pulse":
@@ -660,8 +725,8 @@ def core_config(args, world_size=1):
         "git_commit": git_commit(),
         "impl_version": impl_version(args),
     }
-    if (impl_version_num(args) >= 5 or args.ictpd_mode.startswith("v5_")
-            or args.ecsr_mode.startswith("v5_")):
+    if (impl_version_num(args) >= 5 or args.ictpd_mode.startswith(("v5_", "v6_"))
+            or args.ecsr_mode.startswith(("v5_", "v6_"))):
         cfg["evidence_start"] = int(getattr(args, "evidence_start", 10))
     return cfg
 
@@ -730,7 +795,12 @@ def fmt_innov_value(key, value):
 def main():
     args = parse_args()
     if args.ictpd_student_start is None:
-        args.ictpd_student_start = 6 if args.ictpd_mode.startswith("v4_") else args.innovation_start
+        if args.ictpd_mode.startswith("v4_"):
+            args.ictpd_student_start = 6
+        elif args.ictpd_mode.startswith("v6_"):
+            args.ictpd_student_start = 10
+        else:
+            args.ictpd_student_start = args.innovation_start
     args.dataset = canonical_dataset(args.dataset)
     args.impl_version = impl_version(args)
     validate_v1(args)
@@ -973,10 +1043,19 @@ def main():
     innovation_on = args.ictpd_mode != "off" or args.ecsr_mode != "off"
     use_v5 = (
         impl_version_num(args) >= 5
-        or args.ictpd_mode.startswith("v5_")
-        or args.ecsr_mode.startswith("v5_")
+        or args.ictpd_mode.startswith(("v5_", "v6_"))
+        or args.ecsr_mode.startswith(("v5_", "v6_"))
     )
-    active_innov_fields = list(INNOV_CSV_FIELDS) + (V5_INNOV_FIELDS if use_v5 else [])
+    use_v6 = (
+        impl_version_num(args) >= 6
+        or args.ictpd_mode.startswith("v6_")
+        or args.ecsr_mode.startswith("v6_")
+    )
+    active_innov_fields = (
+        list(INNOV_CSV_FIELDS)
+        + (V5_INNOV_FIELDS if use_v5 else [])
+        + (V6_INNOV_FIELDS if use_v6 else [])
+    )
     if args.version == "v1_tier" or innovation_on:
         csv_fields = csv_fields + active_innov_fields
     if args.innovation_policy == "pulse":

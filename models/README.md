@@ -2,7 +2,7 @@
 
 所有模型、数据、训练、测试代码都放在本目录，每次迭代直接在这里修改（历史版本通过 `docs/已归档的想法和快照/` 的代码快照与 Git 提交回溯）。
 
-## 当前结构（v1_tier，2026-12-22 Run5）
+## 当前结构（v1_tier，2026-12-22 Run6）
 
 ```text
 models/
@@ -22,14 +22,15 @@ models/
 │  ├─ ictpd_v2.py / ecsr_v2.py  # Run2：修复版 ICTPD/ECSR + pulse
 │  ├─ ictpd_v3.py / ecsr_v3.py  # Run3：路由证据 + 教师蒸馏 v3
 │  ├─ ictpd_v4.py / ecsr_v4.py  # Run4：中心对照有向路由 + 相邻配对排序
-│  └─ ictpd_v5.py / ecsr_v5.py  # Run5：E5_REGION/E5（选窗+邻域保护/±20% 双向干预）与 I5（跨时相证据权重）
+│  ├─ ictpd_v5.py / ecsr_v5.py  # Run5：E5_REGION/E5（选窗+邻域保护/±20% 双向干预）与 I5（跨时相证据权重）
+│  └─ ictpd_v6.py / ecsr_v6.py  # Run6：v6_full（背景 Q50/Q90 证据+I6 学生最差视图损失；四组选窗 worst-view 重放+邻域保护）
 ├─ data/
 │  ├─ __init__.py
 │  └─ dataset.py             # A/B/label + list 与 T1/T2/GT 两种布局；basic/strong 增强
 ├─ metrics.py                # 全局混淆矩阵 → Recall/Precision/OA/F1/IoU/Kappa
 ├─ complexity.py             # fvcore Params / FLOPs
 ├─ engine.py                 # DDP、BF16、warmup+cosine、train/eval、pulse、创新统计、checkpoint
-├─ train.py                  # torchrun 训练入口；impl-version 2–5、strict val 选模、写 CSV/JSONL/summary
+├─ train.py                  # torchrun 训练入口；impl-version 2–6、strict val 选模、写 CSV/JSONL/summary
 ├─ test.py                   # 加载 best/last，--split val|test，输出 test_metrics.json 或 val 指标
 └─ README.md
 ```
@@ -37,7 +38,7 @@ models/
 ## 当前入口（训练脚本已固化配方）
 
 `train_scripts/v0_baseline/Run0|Run1`：历史基线（test-as-val / strict C1）。
-`train_scripts/v1_tier/Run1…Run5`：各轮训练/诊断/汇总/队列/冻结脚本；Run5 使用 `GPU1-only` 与 `impl-version 5`，详见 [Run5 设计与执行记录](../docs/experiments/v1_tier/Run5_设计与执行记录.md) 和 [Run5 README](../train_scripts/v1_tier/Run5/README.md)。
+`train_scripts/v1_tier/Run1…Run6`：各轮训练/诊断/汇总/队列/冻结脚本；Run6 使用 `GPU1-only` 与 `impl-version 6`，详见 [Run6 设计与执行记录](../docs/experiments/v1_tier/Run6_设计与执行记录.md) 和 [Run6 README](../train_scripts/v1_tier/Run6/README.md)。
 
 ```bash
 # 单次 strict 训练（示例：Run5 screen 的 B 臂；完整参数由 train_one.sh 组装）
@@ -58,11 +59,11 @@ python models/test.py --dataset SYSU --version v1_tier --run <RUN> --split test 
 - 骨干输出 4 个尺度（stride 4/8/16/32）；MobileNetV2 默认加载 ImageNet 权重（312/312、missing=0）。
 - 严格部署参数 < 5M；Run1–Run4 的部署图固定为 C1 2.894018M 参数 / 1.062109184G FLOPs，`train.py` 每次启动复测，漂移拒绝训练；Run4 的 router v3 曾临时把部署图改为 2.902276M / 1.066586G FLOPs（仅 Run4 A/I4 臂），Run5 起关闭路由、回到 C1。`test.py --verify-deploy` 比对部署图与完整模型 logits（max|diff|≤1e-6）。
 - 训练期辅助项（ICTPD/ECSR/深监督）通过 `AUX_PREFIXES=("aux2.","aux3.","ictpd.","ecsr.")` 与 `deploy_state_dict()` 剥离，不得进入部署 state_dict 统计；辅助模块在 `fork_rng(devices=[])` 中初始化，避免影响主图初始化。
-- `--impl-version` 1–4 为历史 Run1–Run4 语义；`--impl-version 5`（`run5-evidence-1`）校验 Run5 固定协议：router=off、pulse、start=5/ramp=5/decay=30/end=60、ictpd_weight=0、ecsr_weight=0.05、ecsr/ictpd_student_start=5、evidence_start=10，v5 ictpd（`v5_full`/`v5_no_interv`/`v5_shuffle`）与 ECSR（`v5_evidence`/`v5_joint`）配对。Run5 模式见 `model.py` 的 `ICTPD_MODES`/`ECSR_MODES`；选窗/教师证据全程 detach，辅助重放不改 BN running stats。
+- `--impl-version` 1–4 为历史 Run1–Run4 语义；`--impl-version 5`（`run5-evidence-1`）校验 Run5 固定协议：router=off、pulse、start=5/ramp=5/decay=30/end=60、ictpd_weight=0、ecsr_weight=0.05、ecsr/ictpd_student_start=5、evidence_start=10，v5 ictpd（`v5_full`/`v5_no_interv`/`v5_shuffle`）与 ECSR（`v5_evidence`/`v5_joint`）配对；`--impl-version 6`（`run6-evidence-1`）校验 Run6 2×2 消融固定协议：仅 off/`v6_full`，router=off、pulse start5/ramp5/decay30/end60、`ictpd_weight`/`ecsr_weight` 有效值 0.025（对应模式开启时）、`ictpd_student_start=10`、`ecsr_student_start=5`、`evidence_start=10`。Run5/Run6 模式见 `model.py` 的 `ICTPD_MODES`/`ECSR_MODES`；选窗/教师证据全程 detach，辅助重放不改 BN running stats。
 - `train_log.csv` 记录主损失、6 指标、学习率、耗时与各辅助分项；`innovation_stats.jsonl`、`grad_diag.jsonl` 记录分项统计与梯度诊断；`summary.json` 记录 best F1/epoch 与最终 best/last 指标。
 - 协议：`protocol=strict` 时每 epoch 只在 val 上评 6 项指标并按**未舍入 F1** 选 best（同分取更早轮），test 只在冻结后由 `models/test.py --split test` 跑一次；`test-as-val` 仅用于 Run0 复现。每 epoch 每图指标不用于选模。
 - 数据增强只作用于 train；label 二值化：LEVIR/WHU/SYSU `>0`、CDD `>=128`；标签 255 在损失与指标中忽略。
-- checkpoint：best 文件名带 `F1=xxxx` 并保留 `last.pth`（optimizer/epoch/best_f1 用于续训）；Run5 按 `--save-diagnostic-epochs` 另存 `diagnostic_epoch_XXX.pth`。大文件不下载到本地，只记录 `/share_datasets/yqwang/checkpoints/TIER-CD/` 路径。
+- checkpoint：best 文件名带 `F1=xxxx` 并保留 `last.pth`（optimizer/epoch/best_f1 用于续训）；Run5/Run6 按 `--save-diagnostic-epochs` 另存 `diagnostic_epoch_XXX.pth`。大文件不下载到本地，只记录 `/share_datasets/yqwang/checkpoints/TIER-CD/` 路径。
 - 不在 `models/` 放数据、日志、权重；数据走 `/share_datasets/CD/`，日志走 `/home/yqwang/outputs/TIER-CD/`，权重走 `/share_datasets/yqwang/checkpoints/TIER-CD/`。
 - 已知偏差：Lovász 为 logit 版、HAM-CD 为 softmax 概率版（见 `docs/已归档的想法和快照/v0_baseline/HAM-CD_源码核验.md` §2.1）；做损失消融时单列。
-- 修改模型后本地运行 `python -m pytest tests -q`（2026-12-22 为 404 passed，CPU）并视需要同步服务器 smoke。
+- 修改模型后本地运行 `python -m pytest tests -q`（2026-12-22 为 416 passed，CPU）并视需要同步服务器 smoke（Run6：`python tools/smoke_run6.py --device cpu`）。

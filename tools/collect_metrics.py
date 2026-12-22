@@ -11,7 +11,7 @@
 - strict：日志只用于 val 选模记录；正式 test 指标必须来自同目录 test_metrics.json
   （由 models/test.py 在冻结 checkpoint 上生成）。没有 final test 时写 strict-val 行，
   备注 "final test pending"，不与正式 test 表混淆；
-- v1_tier Run3/Run4/Run5 的行额外校验运行名、impl_version、协议、种子与模式组合，
+- v1_tier Run3/Run4/Run5/Run6 的行额外校验运行名、impl_version、协议、种子与模式组合，
   防止把别的 Run 或错误 impl 的输出混进指标表；
 - 同一 (Version, Run, Dataset) 重复执行会更新原行；
 - 默认只读本地 outputs/，先执行
@@ -62,6 +62,26 @@ RUN5_ARM_MODES = {
     "I5_NOINTERV": ("off", "v5_no_interv", "v5_evidence"),
     "I5_E5": ("off", "v5_full", "v5_joint"),
 }
+RUN6_RE = re.compile(
+    r"^Run6_(?P<arm>ALL|E|I|B)_(?P<label>LEVIR|SYSU)_seed(?P<seed>[0-9]+)_strict$"
+)
+EXPECTED_RUN6_IMPL = "run6-evidence-1"
+RUN6_LABEL_DATASET = {
+    "LEVIR": "LEVIR-CD-256",
+    "SYSU": "SYSU-CD-256",
+}
+RUN6_ARM_MODES = {
+    "ALL": ("off", "v6_full", "v6_full"),
+    "E": ("off", "off", "v6_full"),
+    "I": ("off", "v6_full", "off"),
+    "B": ("off", "off", "off"),
+}
+RUN6_ARM_WEIGHTS = {
+    "ALL": (0.025, 0.025),
+    "E": (0.0, 0.025),
+    "I": (0.025, 0.0),
+    "B": (0.0, 0.0),
+}
 HEADERS = [
     "Version", "Run", "Dataset", "Protocol", "Seed", "Best Epoch",
     "Recall", "Precision", "OA", "F1", "IoU", "Kappa",
@@ -91,6 +111,14 @@ def _run5_meta(version: str, run: str) -> dict | None:
     if version != "v1_tier":
         return None
     m = RUN5_RE.match(run or "")
+    return m.groupdict() if m else None
+
+
+def _run6_meta(version: str, run: str) -> dict | None:
+    """Return parsed Run6 run-name parts for strict v1_tier Run6 rows, else None."""
+    if version != "v1_tier":
+        return None
+    m = RUN6_RE.match(run or "")
     return m.groupdict() if m else None
 
 
@@ -209,6 +237,67 @@ def _check_run5_identity(version: str, run: str, dataset: str, parsed: dict, cfg
             )
 
 
+def _check_run6_identity(version: str, run: str, dataset: str, parsed: dict, cfg: dict, summary: dict) -> None:
+    """Validate Run6 strict-val rows (8 fixed arms: 2 datasets x ALL/E/I/B)."""
+    meta = _run6_meta(version, run)
+    if not meta:
+        return
+    expected_dataset = RUN6_LABEL_DATASET.get(meta["label"])
+    if expected_dataset is None or dataset != expected_dataset:
+        raise RuntimeError(
+            f"{run}: run label {meta['label']} expects dataset {expected_dataset!r}, got {dataset!r}"
+        )
+    if cfg.get("version") != "v1_tier":
+        raise RuntimeError(f"{run}: config.version={cfg.get('version')!r}, need 'v1_tier'")
+    if cfg.get("run") != run:
+        raise RuntimeError(f"{run}: config.run={cfg.get('run')!r} != run dir {run!r}")
+    if cfg.get("protocol") != "strict":
+        raise RuntimeError(f"{run}: config.protocol={cfg.get('protocol')!r}, need 'strict'")
+    if str(cfg.get("seed", "")) != meta["seed"]:
+        raise RuntimeError(f"{run}: config.seed={cfg.get('seed')!r} != run seed {meta['seed']}")
+    if cfg.get("dataset") != dataset:
+        raise RuntimeError(f"{run}: config.dataset={cfg.get('dataset')!r} != {dataset!r}")
+    if cfg.get("impl_version") != EXPECTED_RUN6_IMPL:
+        raise RuntimeError(
+            f"{run}: config.impl_version={cfg.get('impl_version')!r}, need {EXPECTED_RUN6_IMPL!r}"
+        )
+    arm = meta["arm"]
+    expected_modes = RUN6_ARM_MODES[arm]
+    actual = (cfg.get("router_mode"), cfg.get("ictpd_mode"), cfg.get("ecsr_mode"))
+    if actual != expected_modes:
+        raise RuntimeError(
+            f"{run}: modes (router, ictpd, ecsr)={actual}, need {expected_modes} for arm {arm}"
+        )
+    want_i, want_e = RUN6_ARM_WEIGHTS[arm]
+    if abs(float(cfg.get("ictpd_weight", 0.0)) - want_i) > 1e-12:
+        raise RuntimeError(f"{run}: config.ictpd_weight={cfg.get('ictpd_weight')!r}, need {want_i} for arm {arm}")
+    if abs(float(cfg.get("ecsr_weight", 0.0)) - want_e) > 1e-12:
+        raise RuntimeError(f"{run}: config.ecsr_weight={cfg.get('ecsr_weight')!r}, need {want_e} for arm {arm}")
+    if cfg.get("innovation_policy") != "pulse":
+        raise RuntimeError(f"{run}: config.innovation_policy={cfg.get('innovation_policy')!r}, need 'pulse'")
+    for key, want in (
+        ("innovation_start", 5),
+        ("innovation_ramp", 5),
+        ("innovation_decay_start", 30),
+        ("innovation_end", 60),
+        ("ecsr_student_start", 5),
+        ("ictpd_student_start", 10),
+        ("evidence_start", 10),
+    ):
+        if cfg.get(key) != want:
+            raise RuntimeError(f"{run}: config.{key}={cfg.get(key)!r}, need {want} for Run6")
+    if summary:
+        if summary.get("run") != run:
+            raise RuntimeError(f"{run}: summary.run={summary.get('run')!r} != run dir {run!r}")
+        if summary.get("protocol") != "strict":
+            raise RuntimeError(f"{run}: summary.protocol={summary.get('protocol')!r}, need 'strict'")
+        sb = summary.get("best_f1")
+        if sb is not None and abs(float(sb) - float(parsed["f1"])) > 1e-4:
+            raise RuntimeError(
+                f"{run}: summary.best_f1={sb!r} != train_log max f1={parsed['f1']!r}"
+            )
+
+
 def parse_log(csv_path: Path) -> dict | None:
     with csv_path.open("r", encoding="utf-8") as fh:
         rows = list(csv.DictReader(fh))
@@ -272,6 +361,7 @@ def build_record(ds_dir: Path, log: Path, parsed: dict, cfg: dict, comp: dict) -
     _check_run3_identity(version, run, dataset, parsed, cfg, summary)
     _check_run4_identity(version, run, dataset, parsed, cfg, summary)
     _check_run5_identity(version, run, dataset, parsed, cfg, summary)
+    _check_run6_identity(version, run, dataset, parsed, cfg, summary)
 
     if protocol == "strict" and test_json.get("split") == "test":
         _check_strict_test(ds_dir, test_json, summary, cfg)
@@ -315,6 +405,13 @@ def build_record(ds_dir: Path, log: Path, parsed: dict, cfg: dict, comp: dict) -
         arm = _run5_meta(version, run)["arm"]
         note += (
             f"; Run5 arm={arm} impl={cfg.get('impl_version', '')}"
+            f" router={cfg.get('router_mode', '')}"
+            f" ictpd={cfg.get('ictpd_mode', '')} ecsr={cfg.get('ecsr_mode', '')}"
+        )
+    if _run6_meta(version, run) is not None:
+        arm = _run6_meta(version, run)["arm"]
+        note += (
+            f"; Run6 arm={arm} impl={cfg.get('impl_version', '')}"
             f" router={cfg.get('router_mode', '')}"
             f" ictpd={cfg.get('ictpd_mode', '')} ecsr={cfg.get('ecsr_mode', '')}"
         )
