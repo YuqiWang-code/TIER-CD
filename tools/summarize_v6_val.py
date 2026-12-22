@@ -63,8 +63,9 @@ def load_plan(plan_path: Path) -> Dict[str, Any]:
         raise SummaryError("plan root must be an object")
     if plan.get("schema") != PLAN_SCHEMA:
         raise SummaryError(f"plan schema must be {PLAN_SCHEMA!r}, got {plan.get('schema')!r}")
-    if int(plan.get("gpu", 0)) != 1:
-        raise SummaryError("Run6 plan must set gpu=1")
+    gpu = plan.get("gpu", 0)
+    if not isinstance(gpu, int) or isinstance(gpu, bool) or gpu < 0:
+        raise SummaryError("Run6 plan must set gpu to a non-negative integer")
     arms = plan.get("arms")
     if not isinstance(arms, list) or not arms:
         raise SummaryError("plan arms must be a non-empty list")

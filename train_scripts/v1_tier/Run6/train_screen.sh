@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # train_screen.sh
 #
-# Manual Run6 stage driver on GPU1 (equivalent to tools/queue_run6.py):
+# Manual Run6 stage driver on the plan's physical GPU (serial equivalent of
+# tools/queue_run6.py):
 #   - requires APPROVED=1 and plan[/stages/<STAGE>/approved] == true
-#   - serializes on the shared GPU1 lock and runs arms in plan order
+#   - serializes on the per-GPU lock and runs arms in plan order
 #   - per arm: train_one.sh <arm_id> <seed> -> diagnose_one.sh <arm_id> all <seed>
 #   - then summarize.sh -> $OUTPUT_ROOT/v1_tier/Run6_<STAGE>_report.json
 # Fails fast: the first failing step is appended to
@@ -43,18 +44,18 @@ record_failure() {
   echo "ERROR: Run6 ${stage} failed at step=$step rc=$rc ($detail); see $FAILURE_LOG" >&2
 }
 
-if ! arm_lines="$(run_python - "$PLAN" "$stage" <<'PY'
+if ! arm_lines="$(run_python - "$PLAN" "$stage" "$GPU" <<'PY'
 import json
 import sys
 
-plan_path, stage = sys.argv[1:3]
+plan_path, stage, gpu_expected = sys.argv[1:4]
 with open(plan_path, encoding="utf-8") as fh:
     plan = json.load(fh)
 if plan.get("schema") != "run6-plan-1":
     print(f"ERROR: plan schema={plan.get('schema')!r} != run6-plan-1", file=sys.stderr)
     sys.exit(1)
-if plan.get("gpu") != 1:
-    print(f"ERROR: plan gpu={plan.get('gpu')!r} != 1", file=sys.stderr)
+if str(plan.get("gpu")) != gpu_expected:
+    print(f"ERROR: plan gpu={plan.get('gpu')!r} != GPU={gpu_expected}", file=sys.stderr)
     sys.exit(1)
 entry = (plan.get("stages") or {}).get(stage)
 if not isinstance(entry, dict) or entry.get("approved") is not True:
@@ -101,7 +102,7 @@ fi
 mapfile -t ARM_IDS <<< "$arm_lines"
 
 log "[${stage}] start seed=$SEED plan=$PLAN lock=$LOCK"
-log "[${stage}] output_root=$OUTPUT_ROOT ckpt_root=$CKPT_ROOT gpu=1 CUDA_VISIBLE_DEVICES=$CUDA_VISIBLE_DEVICES"
+log "[${stage}] output_root=$OUTPUT_ROOT ckpt_root=$CKPT_ROOT gpu=$GPU CUDA_VISIBLE_DEVICES=$CUDA_VISIBLE_DEVICES"
 
 for arm_id in "${ARM_IDS[@]}"; do
   arm_config "$arm_id" || { record_failure "arm_config" "arm_id=$arm_id" 2; exit 2; }

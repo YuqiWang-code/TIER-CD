@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # train_one.sh <ARM_ID> [SEED=42]
 #
-# Launch one pre-registered Run6 arm on physical GPU1 only.
+# Launch one pre-registered Run6 arm on the plan's physical GPU (plan gpu).
 #   ARM_ID is one of the 8 ids in Run6_plan.json: ALL/E/I/B x LEVIR/SYSU.
 #   RESUME=none (default) refuses a non-empty run/checkpoint dir;
 #   RESUME=auto passes --resume auto.
@@ -35,7 +35,20 @@ case "$resume" in
     ;;
 esac
 
-MASTER_PORT="${MASTER_PORT:-${PORT:-29801}}"
+# Deterministic per-arm default master port so arms running concurrently on the
+# same node do not collide; still overridable with MASTER_PORT/PORT.
+case "$ARM_ID" in
+  ALL_LEVIR) default_master_port=29801 ;;
+  E_LEVIR)   default_master_port=29802 ;;
+  I_LEVIR)   default_master_port=29803 ;;
+  B_LEVIR)   default_master_port=29804 ;;
+  ALL_SYSU)  default_master_port=29811 ;;
+  E_SYSU)    default_master_port=29812 ;;
+  I_SYSU)    default_master_port=29813 ;;
+  B_SYSU)    default_master_port=29814 ;;
+  *)         default_master_port=29805 ;;
+esac
+MASTER_PORT="${MASTER_PORT:-${PORT:-$default_master_port}}"
 if [[ ! "$MASTER_PORT" =~ ^[0-9]+$ ]] || (( 10#$MASTER_PORT < 1 || 10#$MASTER_PORT > 65535 )); then
   echo "MASTER_PORT must be an integer in 1..65535 (got '$MASTER_PORT')" >&2
   exit 2
@@ -122,7 +135,7 @@ cmd=(
 log "[train] arm_id=$arm_id arm=$ARM_NAME dataset=$CLI_DATASET seed=$seed run=$RUN_NAME"
 log "[train] flags: ictpd=$ICTPD($ICTPD_WEIGHT start=$ICTPD_START) ecsr=$ECSR($ECSR_WEIGHT start=$ECSR_START) need_bank=$NEED_BANK"
 log "[train] resume=$resume master_port=$MASTER_PORT output_root=$OUTPUT_ROOT ckpt_root=$CKPT_ROOT"
-log "[train] gpu=1 CUDA_VISIBLE_DEVICES=$CUDA_VISIBLE_DEVICES"
+log "[train] gpu=$GPU CUDA_VISIBLE_DEVICES=$CUDA_VISIBLE_DEVICES"
 log "[train] log=$TRAIN_LOG"
 log "[train] cmd: ${cmd[*]}"
 

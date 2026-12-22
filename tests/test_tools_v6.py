@@ -180,7 +180,8 @@ class TestRun6Tools:
 
     def test_queue_requires_approval_and_builds_tasks(self, tmp_path):
         plan = _plan()
-        assert plan["stages"]["main"]["approved"] is False
+        assert plan["stages"]["main"]["approved"] is True
+        plan["stages"]["main"]["approved"] = False
         with pytest.raises(q6.QueueError):
             q6.stage_arms(plan, "main", require_approved=True)
         arms = q6.stage_arms(plan, "main", require_approved=False)
@@ -201,6 +202,57 @@ class TestRun6Tools:
         assert "diagnose:B_LEVIR:epoch_059" in ids
         assert ids[-1] == "summarize:main"
         assert len(tasks) == 8 * 6 + 1
+
+    def test_queue_bank_task_and_parallel_dependencies(self, tmp_path):
+        plan = _plan()
+        plan["bank_assets"]["LEVIR-CD-256"]["sha256"] = None
+        plan["stages"]["main"]["approved"] = True
+        p = tmp_path / "plan.json"
+        _write_json(p, plan)
+        loaded = q6.load_plan(p)
+        ckpt = tmp_path / "ckpt"
+        data = tmp_path / "data"
+        tasks = q6.build_tasks(
+            loaded, p, "main", tmp_path, tmp_path / "out", seed=42,
+            require_approved=True, ckpt_root=ckpt, data_root=data,
+            python_exe="/env/python",
+        )
+        by_id = {t["id"]: t for t in tasks}
+        assert tasks[0]["id"] == "prepare:bank:LEVIR-CD-256"
+        assert tasks[0]["kind"] == "bank"
+        assert tasks[0]["cmd"][1].endswith("build_ictpd_bank.py")
+        assert "--device" in tasks[0]["cmd"]
+        assert by_id["train:I_LEVIR"]["depends_on"] == ["prepare:bank:LEVIR-CD-256"]
+        assert by_id["train:ALL_LEVIR"]["depends_on"] == ["prepare:bank:LEVIR-CD-256"]
+        assert by_id["train:E_LEVIR"]["depends_on"] == []
+        assert by_id["train:B_LEVIR"]["depends_on"] == []
+        # Non-B diagnose tasks wait for their own train and the B reference train.
+        assert by_id["diagnose:I_LEVIR:best"]["depends_on"] == ["train:I_LEVIR", "train:B_LEVIR"]
+        assert by_id["diagnose:B_LEVIR:best"]["depends_on"] == ["train:B_LEVIR"]
+        assert by_id["diagnose:ALL_SYSU:last"]["depends_on"] == ["train:ALL_SYSU", "train:B_SYSU"]
+        assert by_id["summarize:main"]["depends_on"] == [t["id"] for t in tasks if t["id"] != "summarize:main"]
+        assert len(tasks) == 8 * 6 + 2  # 48 arm tasks + bank task + summarize
+        # Bank completion freezes the sha into the plan atomically.
+        q6.update_plan_bank_sha(p, "LEVIR-CD-256", "a" * 64)
+        updated = json.loads(p.read_text(encoding="utf-8"))
+        assert updated["bank_assets"]["LEVIR-CD-256"]["sha256"] == "a" * 64
+        assert updated["bank_assets"]["SYSU-CD-256"]["sha256"].startswith("fbe9987c")
+
+    def test_queue_gpu_policy_accepts_plan_gpu(self, monkeypatch):
+        q6.gpu_policy_check(0, 0, "0")
+        assert q6.build_parser().parse_args([]).gpu == 0
+        for gpu, plan_gpu, cuda in ((0, 1, "0"), (1, 0, "0"), (0, 0, "1")):
+            with pytest.raises(q6.QueueError):
+                q6.gpu_policy_check(gpu, plan_gpu, cuda)
+        with pytest.raises(q6.QueueError):
+            q6.gpu_policy_check(-1, 0, None)
+        calls = []
+
+        def fake_run(cmd, **kwargs):
+            calls.append(cmd)
+            return subprocess.CompletedProcess(cmd, 0, "30000\n", "")
+        assert q6.gpu_free_mib(0, runner=fake_run) == 30000
+        assert "-i" in calls[0] and calls[0][-1] == "0"
 
     def test_summarize_incomplete_exit_code_and_dry_run(self, tmp_path):
         plan = _plan()

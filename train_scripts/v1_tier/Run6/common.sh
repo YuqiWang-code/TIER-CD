@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
-# Run6 (TIER-CD, v1_tier) shared environment, plan lookup and GPU1-only policy.
+# Run6 (TIER-CD, v1_tier) shared environment, plan lookup and GPU policy.
 # Source this file from every Run6 script; never execute it directly.
 #
-# Run6 trains/diagnoses the 8 pre-registered arms (ALL/E/I/B x LEVIR/SYSU) on
-# physical GPU 1 only.  GPU0 is never touched (GPU env and CUDA_VISIBLE_DEVICES
-# must both be 1; common.sh forces CUDA_VISIBLE_DEVICES=1 otherwise exits 2).
+# Run6 trains/diagnoses the 8 pre-registered arms (ALL/E/I/B x LEVIR/SYSU).
+# The physical GPU is selected by the plan (plan["gpu"], e.g. 0 or 1); GPU and
+# CUDA_VISIBLE_DEVICES must both match it (common.sh forces
+# CUDA_VISIBLE_DEVICES=$GPU when unset and exits 2 on any mismatch).
 set -euo pipefail
 
 _COMMON_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -46,21 +47,22 @@ run_python() {
   fi
 }
 
-# ---- GPU1-only enforcement -------------------------------------------------
-GPU="${GPU:-1}"
-if [[ "$GPU" != "1" ]]; then
-  echo "Run6 only uses GPU 1 (CUDA_VISIBLE_DEVICES=1); refusing GPU=$GPU" >&2
+# ---- GPU policy (physical GPU selected by plan["gpu"]) ---------------------
+GPU="${GPU:-0}"
+if [[ ! "$GPU" =~ ^[0-9]+$ ]]; then
+  echo "ERROR: GPU must be a non-negative integer, got GPU=$GPU" >&2
   exit 2
 fi
-if [[ -n "${CUDA_VISIBLE_DEVICES+x}" && "${CUDA_VISIBLE_DEVICES}" != "1" ]]; then
-  echo "Run6 only uses GPU 1 (CUDA_VISIBLE_DEVICES=1); refusing CUDA_VISIBLE_DEVICES=$CUDA_VISIBLE_DEVICES" >&2
+if [[ -n "${CUDA_VISIBLE_DEVICES+x}" && -n "${CUDA_VISIBLE_DEVICES}" && "${CUDA_VISIBLE_DEVICES}" != "$GPU" ]]; then
+  echo "ERROR: CUDA_VISIBLE_DEVICES=$CUDA_VISIBLE_DEVICES does not match GPU=$GPU" >&2
   exit 2
 fi
-export GPU=1
-export CUDA_VISIBLE_DEVICES=1
+export GPU
+export CUDA_VISIBLE_DEVICES="$GPU"
 
-# Shared with Run5 so Run5/Run6 controllers never overlap on GPU1.
-LOCK="${LOCK:-/tmp/tiercd_v1_gpu1.lock}"
+# Per-GPU lock: a Run5 GPU1 controller and a Run6 GPU0 controller never block
+# each other, while two controllers on the same GPU cannot overlap.
+LOCK="${LOCK:-/tmp/tiercd_v1_gpu${GPU}.lock}"
 
 log() {
   printf '[%s] %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$*"
@@ -86,19 +88,19 @@ arm_config() {
     echo "ERROR: Run6 plan missing: $PLAN" >&2
     return 2
   fi
-  if ! out="$(run_python - "$PLAN" "$CKPT_ROOT" "$arm_id" <<'PY'
+if ! out="$(run_python - "$PLAN" "$CKPT_ROOT" "$arm_id" "$GPU" <<'PY'
 import json
 import shlex
 import sys
 
-plan_path, ckpt_root, arm_id = sys.argv[1:4]
+plan_path, ckpt_root, arm_id, gpu_expected = sys.argv[1:5]
 with open(plan_path, encoding="utf-8") as fh:
     plan = json.load(fh)
 if plan.get("schema") != "run6-plan-1":
     print(f"ERROR: plan schema={plan.get('schema')!r} != 'run6-plan-1' ({plan_path})", file=sys.stderr)
     sys.exit(1)
-if plan.get("gpu") != 1:
-    print(f"ERROR: plan gpu={plan.get('gpu')!r} != 1 ({plan_path})", file=sys.stderr)
+if str(plan.get("gpu")) != gpu_expected:
+    print(f"ERROR: plan gpu={plan.get('gpu')!r} != GPU={gpu_expected} ({plan_path})", file=sys.stderr)
     sys.exit(1)
 arms = {str(a.get("id")): a for a in (plan.get("arms") or []) if isinstance(a, dict)}
 arm = arms.get(arm_id)
@@ -196,18 +198,18 @@ require_stage_approved() {
     echo "ERROR: plan file missing: $plan_path" >&2
     return 1
   fi
-  run_python - "$plan_path" "$stage" <<'PY'
+  run_python - "$plan_path" "$stage" "$GPU" <<'PY'
 import json
 import sys
 
-plan_path, stage = sys.argv[1:3]
+plan_path, stage, gpu_expected = sys.argv[1:4]
 with open(plan_path, encoding="utf-8") as fh:
     plan = json.load(fh)
 if plan.get("schema") != "run6-plan-1":
     print(f"ERROR: plan schema={plan.get('schema')!r} != 'run6-plan-1' ({plan_path})", file=sys.stderr)
     sys.exit(1)
-if plan.get("gpu") != 1:
-    print(f"ERROR: plan gpu={plan.get('gpu')!r} != 1 ({plan_path})", file=sys.stderr)
+if str(plan.get("gpu")) != gpu_expected:
+    print(f"ERROR: plan gpu={plan.get('gpu')!r} != GPU={gpu_expected} ({plan_path})", file=sys.stderr)
     sys.exit(1)
 stages = plan.get("stages") or {}
 entry = stages.get(stage)
@@ -235,11 +237,11 @@ require_arm_approved() {
     echo "ERROR: plan file missing: $plan_path" >&2
     return 1
   fi
-  run_python - "$plan_path" "$arm_id" "$seed" <<'PY'
+  run_python - "$plan_path" "$arm_id" "$seed" "$GPU" <<'PY'
 import json
 import sys
 
-plan_path, arm_id, seed_text = sys.argv[1:4]
+plan_path, arm_id, seed_text, gpu_expected = sys.argv[1:5]
 try:
     seed = int(seed_text)
 except ValueError:
@@ -250,8 +252,8 @@ with open(plan_path, encoding="utf-8") as fh:
 if plan.get("schema") != "run6-plan-1":
     print(f"ERROR: plan schema={plan.get('schema')!r} != 'run6-plan-1' ({plan_path})", file=sys.stderr)
     sys.exit(1)
-if plan.get("gpu") != 1:
-    print(f"ERROR: plan gpu={plan.get('gpu')!r} != 1 ({plan_path})", file=sys.stderr)
+if str(plan.get("gpu")) != gpu_expected:
+    print(f"ERROR: plan gpu={plan.get('gpu')!r} != GPU={gpu_expected} ({plan_path})", file=sys.stderr)
     sys.exit(1)
 arms = {str(a.get("id")): a for a in (plan.get("arms") or []) if isinstance(a, dict)}
 arm = arms.get(arm_id)
@@ -307,7 +309,7 @@ lock_gpu1() {
   mkdir -p "$(dirname "$LOCK")"
   exec 9>"$LOCK"
   if ! flock -n 9; then
-    echo "ERROR: GPU1 lock is busy: $LOCK (another v1_tier controller/driver is running)" >&2
+    echo "ERROR: GPU$GPU lock is busy: $LOCK (another v1_tier controller/driver is running on GPU$GPU)" >&2
     exit 5
   fi
 }

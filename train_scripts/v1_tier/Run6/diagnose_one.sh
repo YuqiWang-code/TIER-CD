@@ -169,7 +169,7 @@ fi
 
 run_diag() {
   local kind="$1" ckpt="$2" out="$3"
-  log "[diag] arm_id=$arm_id dataset=$CLI_DATASET kind=$kind run=$RUN_NAME device=cuda:0 (physical GPU1) ckpt=$ckpt reference_B=$REF_CKPT"
+  log "[diag] arm_id=$arm_id dataset=$CLI_DATASET kind=$kind run=$RUN_NAME device=cuda:0 (physical GPU$GPU) ckpt=$ckpt reference_B=$REF_CKPT"
   log "[diag] output=$out"
   if ! "$PY" "$TOOL" \
       --checkpoint "$ckpt" \

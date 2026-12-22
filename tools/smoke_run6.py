@@ -89,8 +89,9 @@ def load_plan(project_root: Path, plan_path: str) -> Dict[str, Any]:
         raise SmokeError(f"plan is not valid JSON: {exc}") from exc
     if plan.get("schema") != PLAN_SCHEMA:
         raise SmokeError(f"plan schema {plan.get('schema')!r} != {PLAN_SCHEMA!r}")
-    if plan.get("gpu") != 1:
-        raise SmokeError(f"plan gpu {plan.get('gpu')!r} != 1")
+    gpu = plan.get("gpu")
+    if not isinstance(gpu, int) or isinstance(gpu, bool) or gpu < 0:
+        raise SmokeError(f"plan gpu must be a non-negative integer, got {gpu!r}")
     if plan.get("version") != "v1_tier":
         raise SmokeError(f"plan version {plan.get('version')!r} != 'v1_tier'")
     if plan.get("run") != "Run6":
@@ -397,15 +398,19 @@ def run_smoke(args) -> Dict[str, Any]:
     ckpt_root = Path(args.ckpt_root or "/share_datasets/yqwang/checkpoints/TIER-CD")
     bank_reports = check_assets(plan, project_root, ckpt_root, strict_assets=bool(args.strict_assets))
 
+    plan_gpu = int(plan["gpu"])
+    gpu = plan_gpu if args.gpu is None else int(args.gpu)
     if args.device == "auto":
-        device = torch.device("cuda:0") if torch.cuda.is_available() and os.environ.get("CUDA_VISIBLE_DEVICES") == "1" else torch.device("cpu")
+        device = torch.device("cuda:0") if torch.cuda.is_available() and os.environ.get("CUDA_VISIBLE_DEVICES") is not None else torch.device("cpu")
     else:
         device = torch.device(args.device)
     if device.type == "cuda":
-        if args.gpu != 1 or os.environ.get("GPU", "1") != "1":
-            raise SmokeError("Run6 GPU smoke uses physical GPU1 only (GPU=1)")
-        if os.environ.get("CUDA_VISIBLE_DEVICES") != "1":
-            raise SmokeError("Run6 GPU smoke requires CUDA_VISIBLE_DEVICES=1")
+        if gpu != plan_gpu:
+            raise SmokeError(f"--gpu {gpu} does not match plan gpu {plan_gpu}")
+        if os.environ.get("GPU", str(plan_gpu)) != str(plan_gpu):
+            raise SmokeError(f"Run6 GPU smoke requires GPU={plan_gpu}")
+        if os.environ.get("CUDA_VISIBLE_DEVICES") != str(plan_gpu):
+            raise SmokeError(f"Run6 GPU smoke requires CUDA_VISIBLE_DEVICES={plan_gpu}")
 
     arm_reports = [check_arm_forward(item, device) for item in arms]
 
@@ -424,12 +429,12 @@ def run_smoke(args) -> Dict[str, Any]:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    p = argparse.ArgumentParser(description="Run6 smoke checks (plan/scripts/models/CPU or GPU1 synthetic train step).")
+    p = argparse.ArgumentParser(description="Run6 smoke checks (plan/scripts/models/CPU or plan-GPU synthetic train step).")
     p.add_argument("--project-root", default="")
     p.add_argument("--ckpt-root", default="")
     p.add_argument("--plan", default=DEFAULT_PLAN)
     p.add_argument("--device", choices=("auto", "cuda", "cpu"), default="auto")
-    p.add_argument("--gpu", type=int, default=1)
+    p.add_argument("--gpu", type=int, default=None, help="physical GPU index for CUDA smoke (default: plan gpu)")
     p.add_argument("--strict-assets", action="store_true", help="missing frozen bank asset is a failure")
     return p
 

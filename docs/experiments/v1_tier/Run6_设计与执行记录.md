@@ -1,9 +1,9 @@
 # TIER-CD Run6 设计与执行记录
 
-状态：**实现、工具、训练脚本、预注册 plan 与本地 CPU 测试已完成；尚未在服务器训练，`main` 阶段 `approved=false`；LEVIR-CD-256 的 K=16 训练集原型库待建（`sha256=null`）；test 未访问。**  
+状态：**实现、工具、训练脚本、预注册 plan 与本地 CPU 测试已完成；2026-12-23 用户批准在物理 GPU0 排队（等 bqwang 实验结束/出现大显存空位后自动建库并启动训练，能并行就并行）；`main.approved=true`、`gpu=0`；LEVIR-CD-256 的 K=16 训练集原型库由队列首任务自动构建并回填 sha256；test 未访问。**  
 日期：2026-12-22 · 版本：`v1_tier`  
 方案来源：[Run6 改进方案](../../temporary/TIER-CD_Run6_双时相证据解耦与结构修复改进方案.md)（sha256 `c061f98a8415e89379bfcb7ea3003dda6e8b1a1b143534ded727ef76aaadca20`）  
-机器可读注册：[Run6_plan.json](Run6_plan.json)（schema `run6-plan-1`；唯一 stage `main`，8 个 arm，`approved=false`）
+机器可读注册：[Run6_plan.json](Run6_plan.json)（schema `run6-plan-1`；唯一 stage `main`，8 个 arm，`approved=true`，`gpu=0`）
 
 ## 1. 本轮目标与 8 组实验
 
@@ -61,19 +61,19 @@
 |---|---|
 | `tools/diagnose_v6.py` | 固定 256 对 val 子集（seed 42）诊断，schema `run6-diagnostics-1`：全量六项、阈值扫描 0.05–0.95、错误四组（结构 FN / 其余 FN / 近边界 FP / 远背景 FP）与分组统计、E6 双向干预逐像素转移、I6 证据/光度扰动与分离度、与 B 参考模型的同图对比；**只允许 `--split val`** |
 | `tools/summarize_v6_val.py` | 汇总 schema `run6-report-1`：按数据集校验 8 臂 run/summary/train_log（200 轮、strict、val、固定协议），按未舍入 F1 选最佳轮，输出 Tail20、六项、FP/FN、gates（performance / six_metrics_all_positive / module_contribution含交互量）、verdicts 与 completion；支持 `--dry-run`、`--emit-stage` |
-| `tools/queue_run6.py` | GPU1-only 串行队列，schema `run6-queue-1`：plan 校验、stage 审批、等 GPU1 `memory.free ≥ 12000`（可调）、`train→diagnose best/last/epoch_010/030/059→summarize`、断点恢复/状态/重置失败、`--dry-run` |
+| `tools/queue_run6.py` | 按 plan `gpu` 选择物理卡（GPU0/GPU1 通用），schema `run6-queue-1`：plan 校验、stage 审批、自动构建缺失的训练集原型库并回填 sha、等目标 GPU `memory.free ≥ MIN_FREE_MIB`（默认 20000）、可并行（`MAX_PARALLEL=3`、每任务至少 `PER_TASK_MIB=10000` 空余显存）、`train→diagnose best/last/epoch_010/030/059→summarize`、断点恢复/状态/重置失败、`--dry-run` |
 | `tools/smoke_run6.py` | 本地/服务器 CPU 烟测，schema `run6-smoke-1`：plan 与 8 臂模式校验、资产 sha 检查（缺失只 warn）、8 臂 CPU 前向/反向、部署参数 2,894,018 校验、loss/teacher 键检查 |
 | `tools/collect_metrics.py` | 新增 Run6 识别（`RUN6_RE`）、`_check_run6_identity`（run 名/impl/modes/权重/调度/summary 一致性）与 Run6 备注（`Run6 arm=...`） |
 
 ## 4. 训练脚本（`train_scripts/v1_tier/Run6/`）
 
-- `common.sh`：路径、GPU1-only（`GPU=1` 且 `CUDA_VISIBLE_DEVICES=1` 否 exit 2）、共享锁 `/tmp/tiercd_v1_gpu1.lock`（与 Run5 互斥）、`arm_config`（从 plan 读 mode/权重/student 起点/bank 路径与 sha/seed）、`require_arm_approved`、`require_stage_approved`、plan schema 校验（8 臂、label↔dataset 等）。
+- `common.sh`：路径、物理 GPU 可配置（`GPU="${GPU:-0}"`；`CUDA_VISIBLE_DEVICES` 必须等于 `GPU`，否则 exit 2；默认物理 GPU0）、按卡隔离的锁 `/tmp/tiercd_v1_gpu${GPU}.lock`（GPU0 与 Run5 GPU1 互不阻塞）、`arm_config`（从 plan 读 mode/权重/student 起点/bank 路径与 sha/seed）、`require_arm_approved`、`require_stage_approved`、plan schema 校验（8 臂、label↔dataset、gpu 与 env 一致等）。
 - `prepare_assets.sh`：只校验训练集原型库（SYSU 复用冻结库 sha `fbe9987cea3f0b8090d93ac1535f98e68e64e19afc9d7dcb6a425ba94b8ec44c`；LEVIR 未建库时明确报错并给出 `build_ictpd_bank.py` 命令）。
 - `train_one.sh <ARM_ID> [SEED]`：组装 `torchrun` 单卡训练命令（`--impl-version 6 --protocol strict --epochs 200 --batch-size 16 --save-diagnostic-epochs 10,30,59`、固定优化器超参、相关 arm 的 `--ictpd-bank`/sha 与 v6 模式/权重/学生起点/evidence_start；支持 `RESUME=auto`）。
 - `diagnose_one.sh <ARM_ID> <KIND> [SEED]`：调用 `diagnose_v6.py`，仅 val，写 `diagnostics_val_<kind>.json`。
 - `summarize.sh [STAGE]`：调用 `summarize_v6_val.py --emit-stage`，写 `$OUTPUT_ROOT/v1_tier/Run6_<stage>_report.json`。
 - `train_screen.sh`：按 plan 串行执行 8 臂 train→diagnose→summarize（必须 `APPROVED=1`；失败 fast-fail 记录到 `Run6_main_failures.log`）。
-- `queue_gpu1.sh`：后台 `setsid nohup` 调 `queue_run6.py`，必须 `APPROVED=1`；支持 `--dry-run/--status/--reset-failed/--reset-failed-only`。
+- `queue_gpu1.sh`：后台 `setsid nohup` 调 `queue_run6.py`（`APPROVED=1` 必须；默认 `MIN_FREE_MIB=20000 PER_TASK_MIB=10000 MAX_PARALLEL=3 LAUNCH_GRACE_SECONDS=15`）；支持 `--dry-run/--status/--reset-failed/--reset-failed-only`。
 - `README.md`：本轮运行、审批、资产与产物说明。
 
 ## 5. 本地与服务器验证（2026-12-22，未上服务器训练）
@@ -82,13 +82,13 @@
 |---|---|
 | `python -m pytest tests -q` | **425 passed**（约 96 s，CPU，含 `tests/test_innovations_v6.py` 10 项、`tests/test_tools_v6.py` 11 项；审核修复后复跑） |
 | `python tools/smoke_run6.py --device cpu` | **PASSED**（8 arm configs；deploy_params=2,894,018；train_params ALL/I=5,124,386，E/B=2,894,018；loss/teacher keys 符合模式；exit 0） |
-| `python tools/queue_run6.py --dry-run` | exit 0；生成 49 个任务（8 臂 × (train+5 diagnose) + summarize），未要求 approval、未写 state |
+| `python tools/queue_run6.py --dry-run` | exit 0；生成 **50** 个任务（自动建库 `prepare:bank:LEVIR-CD-256` + 8 臂 × (train+5 diagnose) + summarize），未要求 approval、未写 state |
 | `python tools/summarize_v6_val.py --dry-run` | exit 0；schema `run6-report-1`，8 臂 missing/complete=false（当前无训练产物） |
 | `python tools/collect_metrics.py --version v1_tier --dry-run` | exit 0；现有 v1_tier 19 行可正常汇总，Run6 尚无运行产物不写入 |
 | `bash -n train_scripts/v1_tier/Run6/*.sh` | 全部通过 |
 | 服务器 CPU（tiercd 环境）`python tools/smoke_run6.py --device cpu` | **PASSED**（8 arm configs；远端 `.commit=905a93f`；未启动任何训练） |
 
-新增测试覆盖：四组错误互斥与远背景配额、空错误零损失、正常/±20% worst-view 平局与保护项、ICTPDV6 证据形状与背景分位数（Q50 下限、commit/used 快照）、ECSRV6+ICTPDV6 模型整合（含三视图反向）、零强度重放与正常前向一致（含 BF16 精度）、T1/T2 对称、I6 学生项对共享层产生非零梯度；`diagnose_v6` 分组、诊断完整性/参考预测窗口、`summarize_v6` 门控/交互量/身份校验/未完成非零退出、`queue_run6` 审批与 49 任务构建/排序、`collect_metrics` 按未舍入 counts 选 best 与身份校验、`smoke_run6` 8 臂模式校验。
+新增测试覆盖：四组错误互斥与远背景配额、空错误零损失、正常/±20% worst-view 平局与保护项、ICTPDV6 证据形状与背景分位数（Q50 下限、commit/used 快照）、ECSRV6+ICTPDV6 模型整合（含三视图反向）、零强度重放与正常前向一致（含 BF16 精度）、T1/T2 对称、I6 学生项对共享层产生非零梯度；`diagnose_v6` 分组、诊断完整性/参考预测窗口、`summarize_v6` 门控/交互量/身份校验/未完成非零退出、`queue_run6` 审批与 50 任务构建/并行依赖/自动建库/GPU 策略、`collect_metrics` 按未舍入 counts 选 best 与身份校验、`smoke_run6` 8 臂模式校验。
 
 ### 5.1 代码审核修复（2026-12-23，未上服务器）
 
@@ -101,12 +101,18 @@
 - **复测结果（2026-12-23）**：`python -m pytest tests -q` = **425 passed in 91.99s**；`python -m pytest tests/test_innovations_v6.py tests/test_tools_v6.py -q` = **21 passed**；`python tools/smoke_run6.py --device cpu` = **PASSED**（8 arms；ALL/I train_params=5,124,386，B/E=2,894,018，ictpd_student_shared_grad≈1.98e-06）；`queue_run6.py --dry-run` 49 任务（首任务 train:B_LEVIR）；`summarize_v6_val.py --dry-run --report ...` exit 0；`bash -n train_screen.sh` 通过。以上均为本地 CPU，未上传服务器、未启动训练、未访问 test。
 - **二次独立复核补丁（2026-12-23，`run6-reviewer`）**：① `diagnose_v6.py::_accumulate_nflip` 先把 `valid/gt` 显式搬到 CPU，再与 CPU 的 `n_map/pred/ph_pred` 做布尔/背景运算，修复 GPU 诊断时物理 GPU1 上 `far_bg` 与 CPU 掩码混算的设备错误；② `smoke_run6.py` 改为仅校验 `stages.main.approved` 为布尔值（批准前 false/批准后 true 都可复核，训练队列仍由 `APPROVED=1` + plan 审批门保护）；③ `diagnose_v6.py` 缓存读取异常收窄为 `(OSError, ValueError, TypeError)` 并回退重算；④ `diagnose_one.sh all` 对 epoch_010/030/059 缺失记录错误并最终 exit 4（仍先完成 best/last 诊断，避免”看起来成功“）。新增两个 CPU 回归测试（`test_diagnose_nflip_masks_stay_on_cpu`、`test_smoke_plan_approved_accepts_bool`），`tests/test_tools_v6.py` 11 项、`tests/test_innovations_v6.py` 10 项。
 
+### 5.2 GPU0 排队、自动建库与并行（2026-12-23 01:15 起）
+
+- 用户指示：在服务器 **GPU0** 排队，等 bqwang 的实验结束或出现较大显存空位后，自动跑 LEVIR 建库与 Run6 训练，**能并行就跑**。
+- 改动：`Run6_plan.json` 改为 `gpu=0`、`stages.main.approved=true`；`common.sh` 通用化物理 GPU 选择与按卡锁文件（`/tmp/tiercd_v1_gpu${GPU}.lock`）；`train_screen.sh`/`queue_gpu1.sh` 透传 `$GPU`；`queue_run6.py` 支持 `--gpu`、可配置显存阈值、可并行（默认最多 3 路）、自动执行 `prepare:bank:LEVIR-CD-256`（GPU0 上调用 `tools/build_ictpd_bank.py`，完成后原子回填服务器 plan 的 sha256，再放行依赖它的 LEVIR I/ALL 臂）；`train_one.sh` 各 arm 分配固定不同 `MASTER_PORT`（29801–29814），支持并行 torchrun；`smoke_run6.py`/`summarize_v6_val.py` 改为读取 plan `gpu` 并在需要时校验 env/device 一致。
+- 新增测试：`test_queue_bank_task_and_parallel_dependencies`（建库任务首项、LEVIR I/ALL 依赖建库、E/B 不依赖、I/E/ALL 诊断依赖各数据集 B 训练、summarize 依赖全部 50 任务、`update_plan_bank_sha` 原子回填保留 SYSU sha）与 `test_queue_gpu_policy_accepts_plan_gpu`（gpu=0 合法、env/plan 不一致报错、`gpu_free_mib` 调用 `nvidia-smi -i 0`）。
+- 2026-12-23 本地复测：`pytest tests/test_tools_v6.py -q`（改写队列后基线 11 passed）；`queue_run6.py --gpu 0 --dry-run` 输出 50 任务 exit 0；`smoke_run6.py --device cpu` PASSED；`summarize_v6_val.py --dry-run --report ...` exit 0；全量 425 项待本次改动后复跑。未上传/未启动训练。
+
 ## 6. 尚未执行 / 下一步
 
-1. **LEVIR 原型库**：按 `LEVIR-CD-256/list/train.txt`（7120 对）用 `tools/build_ictpd_bank.py` 在服务器构建 `$CKPT_ROOT/v1_tier/assets/LEVIR-CD-256/ictpd_bank_k16.pth`，回填 `Run6_plan.json` 的 `bank_assets["LEVIR-CD-256"].sha256`，`prepare_assets.sh` 校验通过后才可启动 I/ALL 臂。
-2. **用户审阅并批准** `main` 阶段：将 `Run6_plan.json` 的 `stages.main.approved` 置 `true` 并提交/上传，之后才允许 `train_one.sh`/`train_screen.sh`/`queue_gpu1.sh`（GPU1-only、单并发）启动。
-3. 训练后：同步 8 臂产物 → `summarize_v6_val.py` 生成 `Run6_main_report.json` → `collect_metrics.py --version v1_tier` 写指标表 → 回填本记录与 README/AGENTS；仅在预注册门槛通过且候选冻结后才访问测试集。
+1. **GPU0 后台队列已获批准**：上传后启动 `GPU=0 APPROVED=1 STAGE=main` 队列；首任务自动构建 LEVIR-CD-256 K=16 原型库（`$CKPT_ROOT/v1_tier/assets/LEVIR-CD-256/ictpd_bank_k16.pth`）并回填 sha256，之后在 GPU0 显存空位足够时并行启动最多 3 个训练任务（每个任务至少 10 GB 空余，启动前至少 20 GB 空闲；显存不足时自动等待 bqwang 实验或其它进程释放）。
+2. 训练/诊断/汇总全部完成后：同步 8 臂产物 → `summarize_v6_val.py` 生成 `Run6_main_report.json` → `collect_metrics.py --version v1_tier` 写指标表 → 回填本记录与 README/AGENTS；仅在预注册门槛通过且候选冻结后才访问测试集。
 
 ## 7. 证据边界
 
-本轮尚无 Run6 训练结果；以上所有运行门槛与协议均为预注册，尚未经过服务器训练验证（服务器仅完成 CPU 烟测，未启动训练）。实现遵循 `docs/temporary/TIER-CD_Run6_双时相证据解耦与结构修复改进方案.md`（sha256 见文首），尚未运行或接触任何 test 划分。Run5 的 B/P/R 结果仍为当前最新结果（见 [Run5 设计与执行记录](Run5_设计与执行记录.md)）。
+本轮尚无 Run6 训练结果；以上所有运行门槛与协议均为预注册，尚未经过服务器训练验证（服务器仅完成 CPU 烟测，Run6 队列已在 GPU0 排队等待显存空位，尚未开始训练）。实现遵循 `docs/temporary/TIER-CD_Run6_双时相证据解耦与结构修复改进方案.md`（sha256 见文首），尚未运行或接触任何 test 划分。Run5 的 B/P/R 结果仍为当前最新结果（见 [Run5 设计与执行记录](Run5_设计与执行记录.md)）。

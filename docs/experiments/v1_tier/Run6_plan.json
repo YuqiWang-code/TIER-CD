@@ -7,7 +7,7 @@
     "path": "docs/temporary/TIER-CD_Run6_双时相证据解耦与结构修复改进方案.md",
     "sha256": "c061f98a8415e89379bfcb7ea3003dda6e8b1a1b143534ded727ef76aaadca20"
   },
-  "gpu": 1,
+  "gpu": 0,
   "seed": 42,
   "datasets": [
     "LEVIR-CD-256",
@@ -212,7 +212,7 @@
   },
   "stages": {
     "main": {
-      "approved": false,
+      "approved": true,
       "arms": [
         "ALL_LEVIR", "E_LEVIR", "I_LEVIR", "B_LEVIR",
         "ALL_SYSU", "E_SYSU", "I_SYSU", "B_SYSU"
