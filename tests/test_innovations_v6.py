@@ -322,3 +322,117 @@ def test_zero_strength_replay_matches_normal_and_swap_symmetry():
         a = model(t1, t2)
         b = model(t2, t1)
     assert torch.allclose(a, b, atol=1e-6)
+
+
+def test_ecsr_v6_zero_strength_replay_matches_normal_bf16_without_bn_update():
+    """H2/M7: replay follows the caller autocast policy and zero strength is exact."""
+    torch.manual_seed(13)
+    model = _model("off", "v6_full")
+    model.train()
+    t1 = torch.randn(2, 3, 32, 32)
+    t2 = torch.randn(2, 3, 32, 32)
+    mask = torch.zeros(2, 32, 32, dtype=torch.long)
+    mask[:, 4:12, 4:12] = 1
+    with torch.autocast("cpu", dtype=torch.bfloat16):
+        f1, f2 = model.encode(t1, t2)
+        p1 = [proj(f) for proj, f in zip(model.proj, f1)]
+        p2 = [proj(f) for proj, f in zip(model.proj, f2)]
+        feats = [tfm(a, b) for tfm, a, b in zip(model.tfm, p1, p2)]
+        d3 = model.dec3(feats[3], feats[2])
+        d2 = model.dec2(d3, feats[1])
+        d1 = model.dec1(d2, feats[0])
+        main = F.interpolate(
+            model.head(d1), size=t1.shape[-2:], mode="bilinear", align_corners=False
+        )
+        state = model.ecsr.select(main, mask, generator=_gen(1))
+        assert state["selected"].any()
+        before = model.tfm[1].bn.running_mean.clone()
+        replay0 = model._v6_replay_logits(p1, p2, feats, mask, state, strength=0.0)
+        after = model.tfm[1].bn.running_mean.clone()
+        replay1 = model._v6_replay_logits(p1, p2, feats, mask, state, strength=1.0)
+    assert replay0["plus"].dtype == main.dtype == torch.bfloat16
+    assert torch.equal(before, after)
+    # With calcified eps=0 the replay recomputes the same graph as the normal
+    # forward; allow only tiny bf16 rounding differences.
+    diff = (replay0["plus"].float() - main.float()).abs().max().item()
+    assert diff <= 1e-3
+    assert (replay1["plus"].float() - main.float()).abs().max().item() > 1e-2
+
+
+def test_ictpd_v6_quantile_clamp_and_used_snapshot():
+    """H1/M6: effective Q50 is clamped at 0, raw values kept, epoch snapshot fixed."""
+    ictpd = ICTPDV6(scales=(96, 160), mode="v6_full")
+    ictpd.train()
+    raw0 = torch.tensor([-0.4, -0.3, -0.2, 0.4])
+    raw1 = torch.tensor([-0.5, -0.4, -0.3, -0.2])
+    ictpd.reset_accumulators()
+    ictpd._bg_values[0] = [raw0]
+    ictpd._bg_values[1] = [raw1]
+    ictpd.commit_epoch(9)
+    ref = ictpd.reference_state()
+    q50_0 = float(torch.quantile(raw0, 0.5).item())
+    q90_0 = float(torch.quantile(raw0, 0.9).item())
+    q50_1 = float(torch.quantile(raw1, 0.5).item())
+    q90_1 = float(torch.quantile(raw1, 0.9).item())
+    assert q50_0 < 0 and q90_0 > 0 and q50_1 < 0 and q90_1 < 0
+    assert ref["q50"][0] == pytest.approx(q50_0, abs=1e-6)
+    assert ref["q50_eff"][0] == 0.0
+    assert ref["q90"][0] == pytest.approx(q90_0, abs=1e-6)
+    assert ref["ref_valid"][0] == 1.0
+    assert ref["q50"][1] == pytest.approx(q50_1, abs=1e-6)
+    assert ref["q50_eff"][1] == 0.0
+    assert ref["q90"][1] == pytest.approx(q90_1, abs=1e-6)
+    assert ref["ref_valid"][1] == 0.0
+    ictpd.begin_epoch(10)
+    ref = ictpd.reference_state()
+    assert ref["used"]["q50"][0] == pytest.approx(q50_0, abs=1e-6)
+    assert ref["used"]["q50_eff"][0] == 0.0
+    assert ref["used"]["q90"][0] == pytest.approx(q90_0, abs=1e-6)
+    assert ref["used"]["ref_valid"] == [1.0, 0.0]
+    assert ref["used"]["ref_epoch"] == [9, 9]
+    # A later commit updates the raw buffers only; the in-epoch 'used' snapshot
+    # stays fixed until begin_epoch().
+    ictpd.reset_accumulators()
+    ictpd._bg_values[0] = [torch.tensor([0.1, 0.2, 0.3, 0.4])]
+    ictpd._bg_values[1] = [torch.tensor([0.1, 0.2, 0.3, 0.5])]
+    ictpd.commit_epoch(10)
+    ref = ictpd.reference_state()
+    assert ref["q50"][0] == pytest.approx(0.25, abs=1e-6)
+    assert ref["used"]["q50"][0] == pytest.approx(q50_0, abs=1e-6)
+    ictpd.begin_epoch(11)
+    ref = ictpd.reference_state()
+    assert ref["used"]["q50"][0] == pytest.approx(0.25, abs=1e-6)
+    assert ref["used"]["ref_valid"] == [1.0, 1.0]
+    assert ref["used"]["ref_epoch"] == [10, 10]
+
+
+def test_ictpd_v6_student_loss_uses_shared_gradient_and_evidence_active():
+    """M7: the I6 student term must reach shared parameters, not vanish."""
+    torch.manual_seed(17)
+    model = _model("v6_full", "off")
+    model.train()
+    t1 = torch.randn(2, 3, 32, 32)
+    t2 = torch.randn(2, 3, 32, 32)
+    mask = torch.zeros(2, 32, 32, dtype=torch.long)
+    mask[:, 4:12, 4:12] = 1
+    gens = {
+        k: _gen(i + 1)
+        for i, k in enumerate(("ecsr_sel", "ecsr_cf", "ecsr_shuffle", "ecsr_rand", "ictpd_view", "ictpd_gate"))
+    }
+    # v6 ICTPD must reference a valid quantile reference for evidence to activate.
+    ictpd = model.ictpd
+    ictpd.q50.fill_(0.0)
+    ictpd.q90.fill_(0.5)
+    ictpd.ref_valid.fill_(1.0)
+    ictpd.begin_epoch(0)
+    out = model(
+        t1, t2, mask, gens, innovation_active=True, student_active=True, evidence_active=True
+    )
+    losses = out[1]["innovation_losses"]
+    assert "ictpd" in losses
+    student_loss = losses["ictpd"]
+    assert student_loss.requires_grad
+    model.zero_grad(set_to_none=True)
+    student_loss.backward()
+    grad = model.proj[0][0].weight.grad
+    assert grad is not None and torch.isfinite(grad).all() and grad.abs().sum().item() > 0

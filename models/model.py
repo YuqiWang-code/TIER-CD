@@ -312,7 +312,47 @@ class TIERBaseline(nn.Module):
             stats["e5_loss"] = loss.detach()
         return loss, stats
 
-    def _ecsr_v6_e6(self, p1, p2, feats, main, mask, gens):
+    def _v6_replay_logits(self, p1, p2, feats, mask, state, strength=1.0):
+        """Replay +strength/-strength local difference views (Run6 E6).
+
+        Runs in the *same* precision policy as the caller's normal forward: no
+        autocast switch is forced here, and only BatchNorm running-stat updates
+        are disabled.  The loss helpers later cast margins to fp32.
+        """
+        eps = float(E6_STRENGTH) * float(strength)
+        m2 = windows_to_feature(
+            state["intervention_win"], tuple(feats[1].shape[-2:]), dtype=feats[1].dtype
+        )
+        m3 = windows_to_feature(
+            state["intervention_win"], tuple(feats[2].shape[-2:]), dtype=feats[2].dtype
+        )
+        p1_2, p2_2 = p1[1], p2[1]
+        p1_3, p2_3 = p1[2], p2[2]
+        d2 = (p1_2 - p2_2).abs()
+        mean2 = (p1_2 + p2_2) * 0.5
+        d3 = (p1_3 - p2_3).abs()
+        mean3 = (p1_3 + p2_3) * 0.5
+        d4 = feats[3]
+        f0 = feats[0]
+        replays = {}
+        with no_bn_update_stats(self.tfm[1], self.tfm[2], self.dec3, self.dec2, self.dec1):
+            for sign, label in ((1.0, "plus"), (-1.0, "minus")):
+                f2 = self.tfm[1](
+                    None, None, dm=(d2 * (1.0 + sign * eps * m2), mean2)
+                )
+                f3 = self.tfm[2](
+                    None, None, dm=(d3 * (1.0 + sign * eps * m3), mean3)
+                )
+                e3 = self.dec3(d4, f3)
+                e2 = self.dec2(e3, f2)
+                e1 = self.dec1(e2, f0)
+                logits_r = self.head(e1)
+                replays[label] = F.interpolate(
+                    logits_r, size=mask.shape[-2:], mode="bilinear", align_corners=False
+                )
+        return replays
+
+    def _ecsr_v6_e6(self, p1, p2, feats, main, mask, gens, strength=1.0):
         """E6: fixed-window region loss with per-pixel worst-view replays (Run6).
 
         Selection, quotas and protection region come from the normal view and
@@ -323,44 +363,13 @@ class TIERBaseline(nn.Module):
         """
         cf_gen = gens.get("ecsr_cf", gens.get("ecsr"))
         sel_gen = gens.get("ecsr_sel", cf_gen)
-        device_type = p1[0].device.type
-        eps = float(E6_STRENGTH)
-        with torch.autocast(device_type=device_type, enabled=False):
-            main_f = main.float()
-            state = self.ecsr.select(main_f, mask, mode=self.ecsr_mode, generator=sel_gen)
-            m2 = windows_to_feature(state["intervention_win"], tuple(feats[1].shape[-2:]), torch.float32)
-            m3 = windows_to_feature(state["intervention_win"], tuple(feats[2].shape[-2:]), torch.float32)
-            p1_2, p2_2 = p1[1].float(), p2[1].float()
-            p1_3, p2_3 = p1[2].float(), p2[2].float()
-            d2 = (p1_2 - p2_2).abs()
-            mean2 = (p1_2 + p2_2) * 0.5
-            d3 = (p1_3 - p2_3).abs()
-            mean3 = (p1_3 + p2_3) * 0.5
-            d4 = feats[3].float()
-            f0 = feats[0].float()
-            replays = []
-            with no_bn_update_stats(self.tfm[1], self.tfm[2], self.dec3, self.dec2, self.dec1):
-                for sign in (1.0, -1.0):
-                    f2 = self.tfm[1](
-                        None, None, dm=(d2 * (1.0 + sign * eps * m2), mean2)
-                    )
-                    f3 = self.tfm[2](
-                        None, None, dm=(d3 * (1.0 + sign * eps * m3), mean3)
-                    )
-                    e3 = self.dec3(d4, f3)
-                    e2 = self.dec2(e3, f2)
-                    e1 = self.dec1(e2, f0)
-                    logits_r = self.head(e1)
-                    replays.append(
-                        F.interpolate(
-                            logits_r, size=mask.shape[-2:], mode="bilinear", align_corners=False
-                        )
-                    )
-            loss, stats = self.ecsr.region_loss(
-                (main_f, replays[0], replays[1]), mask, state, mode=self.ecsr_mode
-            )
-            out = self.ecsr.select_stats(state)
-            out.update(stats)
+        state = self.ecsr.select(main, mask, mode=self.ecsr_mode, generator=sel_gen)
+        replays = self._v6_replay_logits(p1, p2, feats, mask, state, strength=strength)
+        loss, stats = self.ecsr.region_loss(
+            (main, replays["plus"], replays["minus"]), mask, state, mode=self.ecsr_mode
+        )
+        out = self.ecsr.select_stats(state)
+        out.update(stats)
         return loss, out
 
     def forward(

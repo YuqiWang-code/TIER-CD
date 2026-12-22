@@ -34,7 +34,7 @@ bash train_scripts/v1_tier/Run6/train_one.sh ALL_SYSU 42
 bash train_scripts/v1_tier/Run6/diagnose_one.sh ALL_SYSU all 42
 bash train_scripts/v1_tier/Run6/diagnose_one.sh ALL_SYSU best 42
 
-# 按 plan 顺序全套（需 APPROVED=1 且 plan stage approved=true）
+# 全套 8 臂（每个数据集内按 B -> I -> E -> ALL 顺序；需 APPROVED=1 且 plan stage approved=true，保证 B best 作为诊断参考先完成）
 APPROVED=1 bash train_scripts/v1_tier/Run6/train_screen.sh
 # 或后台队列（每臂 train -> diagnose best/last/epoch_010/030/059，末尾 summarize）
 APPROVED=1 STAGE=main bash train_scripts/v1_tier/Run6/queue_gpu1.sh
@@ -67,8 +67,9 @@ STAGE=main REPORT=/tmp/report.json bash train_scripts/v1_tier/Run6/summarize.sh
 
 - `tools/diagnose_v6.py`：schema `run6-diagnostics-1`；只允许 `--split val`（固定 256 对
   val 子集）；输出四组错误（结构 FN / 其余 FN / 近边界 FP / 远背景 FP）、阈値扫描、
-  E6 双向干预局部转移、I6 证据直方图与光度扰动转移；可传 `--reference-checkpoint`
-  与同数据集 B 模型比较。
+  E6 双向干预局部转移、I6 证据直方图与光度扰动转移。`--reference-checkpoint` 必填
+  （同数据集 B 模型 best；`diagnose_one.sh` 自动解析并同时传 `--reference-config`），
+  四组错误、局部重放与光度对照窗口统一由 B 的同一正常预测生成以保证 8 臂公平比较。
 - `tools/summarize_v6_val.py`：schema `run6-report-1`；按数据集分别计算
   performance（F1 ≥ B+0.50pp、IoU>0、Tail20 ≥ B−0.30pp）、六项齐升、
   module_contribution（I−B、E−B、ALL−E、ALL−I、交互量）与双数据集达标条件；

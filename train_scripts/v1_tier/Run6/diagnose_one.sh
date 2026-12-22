@@ -39,6 +39,14 @@ RUN_DIR="$OUTPUT_ROOT/$VERSION/$RUN_NAME/$DATASET_DIR"
 CKPT_DIR="$CKPT_ROOT/$VERSION/$RUN_NAME/$DATASET_DIR"
 CONFIG="$RUN_DIR/config.json"
 TOOL="$PROJECT_ROOT/tools/diagnose_v6.py"
+# Run6 diagnostics always use the baseline-B arm of the same dataset/seed as the
+# shared reference (windows, photometric view, local replays).  The queue trains
+# B before I/E/ALL; if B is not finished yet this script fails instead of falling
+# back to the candidate's own windows.
+REF_RUN_NAME="Run6_B_${LABEL}_seed${seed}_strict"
+REF_RUN_DIR="$OUTPUT_ROOT/$VERSION/$REF_RUN_NAME/$DATASET_DIR"
+REF_CKPT_DIR="$CKPT_ROOT/$VERSION/$REF_RUN_NAME/$DATASET_DIR"
+REF_CONFIG="$REF_RUN_DIR/config.json"
 
 if [[ ! -f "$TOOL" ]]; then
   echo "ERROR: missing tool: $TOOL" >&2
@@ -49,9 +57,9 @@ if [[ ! -f "$CONFIG" ]]; then
   exit 4
 fi
 
-resolve_ckpt() {
-  local kind="$1"
-  run_python - "$RUN_DIR" "$CKPT_DIR" "$kind" <<'PY'
+resolve_ckpt_from() {
+  local out_dir="$1" ckpt_dir="$2" kind="$3"
+  run_python - "$out_dir" "$ckpt_dir" "$kind" <<'PY'
 import glob
 import json
 import os
@@ -145,12 +153,28 @@ else:
 PY
 }
 
+resolve_ckpt() {
+  local kind="$1"
+  resolve_ckpt_from "$RUN_DIR" "$CKPT_DIR" "$kind"
+}
+
+if [[ ! -f "$REF_CONFIG" ]]; then
+  echo "ERROR: reference B run config missing (train B first?): $REF_CONFIG" >&2
+  exit 4
+fi
+if ! REF_CKPT="$(resolve_ckpt_from "$REF_RUN_DIR" "$REF_CKPT_DIR" best)"; then
+  echo "ERROR: cannot resolve reference B best checkpoint under $REF_CKPT_DIR (run=$REF_RUN_NAME)" >&2
+  exit 4
+fi
+
 run_diag() {
   local kind="$1" ckpt="$2" out="$3"
-  log "[diag] arm_id=$arm_id dataset=$CLI_DATASET kind=$kind run=$RUN_NAME device=cuda:0 (physical GPU1) ckpt=$ckpt"
+  log "[diag] arm_id=$arm_id dataset=$CLI_DATASET kind=$kind run=$RUN_NAME device=cuda:0 (physical GPU1) ckpt=$ckpt reference_B=$REF_CKPT"
   log "[diag] output=$out"
   if ! "$PY" "$TOOL" \
       --checkpoint "$ckpt" \
+      --reference-checkpoint "$REF_CKPT" \
+      --reference-config "$REF_CONFIG" \
       --dataset "$CLI_DATASET" \
       --run "$RUN_NAME" \
       --split val \
@@ -174,6 +198,7 @@ run_diag() {
 }
 
 if [[ "$kind" == "all" ]]; then
+  missing_epoch=0
   for k in best last; do
     ckpt="$(resolve_ckpt "$k")" || exit 4
     run_diag "$k" "$ckpt" "$RUN_DIR/diagnostics_val_${k}.json" || exit $?
@@ -182,9 +207,14 @@ if [[ "$kind" == "all" ]]; then
     if ckpt="$(resolve_ckpt "$k" 2>/dev/null)"; then
       run_diag "$k" "$ckpt" "$RUN_DIR/diagnostics_val_${k}.json" || exit $?
     else
-      log "[diag] warning: $k checkpoint absent for $arm_id ($DATASET_DIR); skipped"
+      log "[diag] ERROR: $k checkpoint absent for $arm_id ($DATASET_DIR)"
+      missing_epoch=1
     fi
   done
+  if [[ "$missing_epoch" -ne 0 ]]; then
+    echo "ERROR: kind=all requires diagnostic epoch checkpoints 010/030/059; run incomplete" >&2
+    exit 4
+  fi
 else
   ckpt="$(resolve_ckpt "$kind")" || exit 4
   run_diag "$kind" "$ckpt" "$RUN_DIR/diagnostics_val_${kind}.json" || exit $?

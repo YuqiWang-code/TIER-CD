@@ -269,6 +269,11 @@ def _innovation_grad_diag(model, main_loss, innovation_losses, i_weight_eff, e_w
 
 def train_one_epoch(model, loader, optimizer, device, epoch, steps_per_epoch, total_steps, args, print_fn=None):
     model.train()
+    base_model = model.module if hasattr(model, "module") else model
+    if hasattr(base_model, "ictpd") and hasattr(base_model.ictpd, "begin_epoch"):
+        # Snapshot the reference actually used by this epoch before any training
+        # batches run; commit_epoch at the end only prepares the next epoch.
+        base_model.ictpd.begin_epoch(epoch)
     amp = not args.no_amp
     policy = getattr(args, "innovation_policy", "legacy")
     ictpd_mode = getattr(args, "ictpd_mode", "off")

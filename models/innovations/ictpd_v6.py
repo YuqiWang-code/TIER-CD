@@ -12,7 +12,19 @@ centres.  For each scale, the clean-view excess error ``e0`` is collected on
 cells that are entirely valid background and farther than 4 pixels from GT
 foreground.  Epochs 5-9 only train the teacher and accumulate these values; from
 epoch 10 on, each epoch uses the Q50/Q90 computed from the previous complete
-training epoch (fixed within the epoch and stored in the checkpoint buffers).
+training epoch (fixed within the epoch).
+
+Reference bookkeeping keeps two sets of buffers:
+
+* ``q50/q90/ref_valid/ref_epoch`` hold the *updated* raw quantiles produced by
+  ``commit_epoch`` (they become active in the next epoch);
+* ``used_q50/used_q90/used_ref_valid/used_ref_epoch`` hold the values actually
+  used during the current epoch (snapshotted by ``begin_epoch`` at epoch start).
+
+Checkpoints therefore carry both what the finished epoch used and what the next
+epoch will use, and ``teacher_evidence`` only ever reads the ``used_*`` buffers.
+Raw quantiles are kept for diagnostics; evidence uses ``l = max(0, Q50)``,
+``u = Q90``.
 
 Per scale, with l = max(0, Q50), u = Q90, and a scale inactive when there is no
 valid background or ``u - l <= 1e-6``::
@@ -107,8 +119,27 @@ class ICTPDV6(ICTPD):
         self.register_buffer("q90", torch.zeros(len(scales), dtype=torch.float32))
         self.register_buffer("ref_valid", torch.zeros(len(scales), dtype=torch.float32))
         self.register_buffer("ref_epoch", torch.full((len(scales),), -1, dtype=torch.long))
+        self.register_buffer("used_q50", torch.zeros(len(scales), dtype=torch.float32))
+        self.register_buffer("used_q90", torch.zeros(len(scales), dtype=torch.float32))
+        self.register_buffer("used_ref_valid", torch.zeros(len(scales), dtype=torch.float32))
+        self.register_buffer("used_ref_epoch", torch.full((len(scales),), -1, dtype=torch.long))
         # Per-epoch background accumulators (plain Python lists of CPU tensors).
         self._bg_values: List[List[torch.Tensor]] = [[], []]
+
+    @torch.no_grad()
+    def begin_epoch(self, epoch: Optional[int] = None) -> Dict[str, Any]:
+        """Snapshot the currently active reference as the values used this epoch.
+
+        The quantiles updated at the end of epoch ``e`` are reused for epoch
+        ``e + 1``; copying them into ``used_*`` at epoch start makes the
+        checkpoint for epoch ``e`` explicitly store both the used and the next
+        reference state.
+        """
+        self.used_q50.copy_(self.q50)
+        self.used_q90.copy_(self.q90)
+        self.used_ref_valid.copy_(self.ref_valid)
+        self.used_ref_epoch.copy_(self.ref_epoch)
+        return self.reference_state()
 
     # ------------------------------------------------------------------ validation
     def _validate_views(
@@ -194,20 +225,38 @@ class ICTPDV6(ICTPD):
             if allv.numel() == 0:
                 self.ref_valid[s] = 0.0
                 continue
-            lo = float(torch.quantile(allv.float(), 0.5).item())
-            hi = float(torch.quantile(allv.float(), 0.9).item())
-            self.q50[s] = torch.tensor(lo, device=dev, dtype=self.q50.dtype)
-            self.q90[s] = torch.tensor(hi, device=dev, dtype=self.q90.dtype)
+            raw_lo = float(torch.quantile(allv.float(), 0.5).item())
+            raw_hi = float(torch.quantile(allv.float(), 0.9).item())
+            lo = max(0.0, raw_lo)
+            hi = raw_hi
+            self.q50[s] = torch.tensor(raw_lo, device=dev, dtype=self.q50.dtype)
+            self.q90[s] = torch.tensor(raw_hi, device=dev, dtype=self.q90.dtype)
             self.ref_valid[s] = 1.0 if (hi - lo) > REF_MIN_GAP else 0.0
             self.ref_epoch[s] = int(epoch)
         return self.reference_state()
 
     def reference_state(self) -> Dict[str, Any]:
+        raw_q50 = [float(v) for v in self.q50.detach().cpu().tolist()]
+        raw_q90 = [float(v) for v in self.q90.detach().cpu().tolist()]
+        used_raw_q50 = [float(v) for v in self.used_q50.detach().cpu().tolist()]
+        used_raw_q90 = [float(v) for v in self.used_q90.detach().cpu().tolist()]
         return {
-            "q50": [float(v) for v in self.q50.detach().cpu().tolist()],
-            "q90": [float(v) for v in self.q90.detach().cpu().tolist()],
+            # Raw empirical quantiles last committed (become active next epoch).
+            "q50": raw_q50,
+            "q90": raw_q90,
+            "q50_eff": [max(0.0, v) for v in raw_q50],
+            "q90_eff": raw_q90,
             "ref_valid": [float(v) for v in self.ref_valid.detach().cpu().tolist()],
             "ref_epoch": [int(v) for v in self.ref_epoch.detach().cpu().tolist()],
+            # Values actually used during the current epoch.
+            "used": {
+                "q50": used_raw_q50,
+                "q90": used_raw_q90,
+                "q50_eff": [max(0.0, v) for v in used_raw_q50],
+                "q90_eff": used_raw_q90,
+                "ref_valid": [float(v) for v in self.used_ref_valid.detach().cpu().tolist()],
+                "ref_epoch": [int(v) for v in self.used_ref_epoch.detach().cpu().tolist()],
+            },
         }
 
     # ------------------------------------------------------------------ teacher
@@ -277,9 +326,13 @@ class ICTPDV6(ICTPD):
                     bg_n, _ = self._collect_background(ex0, mask_t, size, s)
                     e0 = ex0.detach().float()
                     e1m = ex1.detach().float()
-                    lo = self.q50[s].to(device=device, dtype=torch.float32)
-                    hi = self.q90[s].to(device=device, dtype=torch.float32)
-                    active = bool(float(self.ref_valid[s].item()) > 0.5) and float(hi - lo) > REF_MIN_GAP
+                    raw_lo_t = self.used_q50[s].to(device=device, dtype=torch.float32)
+                    raw_hi_t = self.used_q90[s].to(device=device, dtype=torch.float32)
+                    raw_lo = float(raw_lo_t.item())
+                    raw_hi = float(raw_hi_t.item())
+                    lo = raw_lo_t.clamp_min(0.0)
+                    hi = raw_hi_t
+                    active = bool(float(self.used_ref_valid[s].item()) > 0.5) and float(hi - lo) > REF_MIN_GAP
                     valid_f = (v > 0.5).float()
                     width = (hi - lo).clamp_min(REF_MIN_GAP)
                     if active:
@@ -300,10 +353,15 @@ class ICTPDV6(ICTPD):
                     )
                     valid_sum = v.sum().clamp_min(1.0)
                     stats[f"i6_scale{s}_bg_cells_n"] = torch.tensor(float(bg_n), device=device)
-                    stats[f"i6_scale{s}_q50"] = lo.detach()
-                    stats[f"i6_scale{s}_q90"] = hi.detach()
+                    stats[f"i6_scale{s}_q50"] = torch.tensor(raw_lo, device=device)
+                    stats[f"i6_scale{s}_q90"] = torch.tensor(raw_hi, device=device)
+                    stats[f"i6_scale{s}_q50_raw"] = torch.tensor(raw_lo, device=device)
+                    stats[f"i6_scale{s}_q90_raw"] = torch.tensor(raw_hi, device=device)
+                    stats[f"i6_scale{s}_q50_eff"] = lo.detach()
+                    stats[f"i6_scale{s}_q90_eff"] = hi.detach()
                     stats[f"i6_scale{s}_gap"] = (hi - lo).detach()
                     stats[f"i6_scale{s}_ref_valid"] = torch.tensor(1.0 if active else 0.0, device=device)
+                    stats[f"i6_scale{s}_ref_epoch"] = self.used_ref_epoch[s].to(device=device).float()
                     stats[f"i6_scale{s}_e0_mean"] = ((e0.abs() * v).sum() / valid_sum).detach()
                     stats[f"i6_scale{s}_e1_mean"] = ((e1m.abs() * v).sum() / valid_sum).detach()
                     stats[f"i6_scale{s}_a_mean"] = ((a * v).sum() / valid_sum).detach()
@@ -389,15 +447,34 @@ class ICTPDV6(ICTPD):
         with torch.no_grad():
             den0 = h0.sum().clamp_min(1.0)
             den1 = h1.sum().clamp_min(1.0)
+            eq_a0 = (h0 * sp_pos.detach()).sum() / den0
+            eq_a1 = (h1 * sp_neg.detach()).sum() / den1
+            eq_shift0 = (h0 * sp_shift.detach()).sum() / den0
+            w_a0 = a0.detach()
+            w_a1 = a1.detach()
             stats = {
                 "i6_student": loss.detach(),
                 "i6_H0_n": h0.sum(),
                 "i6_H1_n": h1.sum(),
                 "i6_H0_C_mean": (h0 * C).sum() / den0,
+                "i6_H0_V_mean": (h0 * V).sum() / den0,
                 "i6_H0_N_mean": (h0 * N).sum() / den0,
                 "i6_H0_sp_m_mean": (h0 * sp_pos.detach()).sum() / den0,
+                "i6_H0_sp_shift_mean": (h0 * sp_shift.detach()).sum() / den0,
+                "i6_H0_equal_loss": eq_a0,
+                "i6_H0_weighted_loss": w_a0,
+                "i6_H0_weight_C_mean": (h0 * C).sum() / den0,
+                "i6_H0_weight_N_mean": (h0 * N).sum() / den0,
+                "i6_H1_C_mean": (h1 * C).sum() / den1,
                 "i6_H1_V_mean": (h1 * V).sum() / den1,
+                "i6_H1_N_mean": (h1 * N).sum() / den1,
                 "i6_H1_sp_neg_m_mean": (h1 * sp_neg.detach()).sum() / den1,
+                "i6_H1_equal_loss": eq_a1,
+                "i6_H1_weighted_loss": w_a1,
+                "i6_H1_weight_V_mean": (h1 * V).sum() / den1,
+                "i6_equal_loss": 0.5 * eq_a0 + 0.5 * eq_a1,
+                "i6_weighted_loss": loss.detach(),
+                "i6_equal_shift_term": eq_shift0,
                 "i6_a0": a0.detach(),
                 "i6_a1": a1.detach(),
             }

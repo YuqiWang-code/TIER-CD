@@ -80,7 +80,7 @@
 
 | 检查 | 结果 |
 |---|---|
-| `python -m pytest tests -q` | **416 passed**（约 152 s，CPU，含新增 `tests/test_innovations_v6.py` 7 项、`tests/test_tools_v6.py` 5 项） |
+| `python -m pytest tests -q` | **425 passed**（约 96 s，CPU，含 `tests/test_innovations_v6.py` 10 项、`tests/test_tools_v6.py` 11 项；审核修复后复跑） |
 | `python tools/smoke_run6.py --device cpu` | **PASSED**（8 arm configs；deploy_params=2,894,018；train_params ALL/I=5,124,386，E/B=2,894,018；loss/teacher keys 符合模式；exit 0） |
 | `python tools/queue_run6.py --dry-run` | exit 0；生成 49 个任务（8 臂 × (train+5 diagnose) + summarize），未要求 approval、未写 state |
 | `python tools/summarize_v6_val.py --dry-run` | exit 0；schema `run6-report-1`，8 臂 missing/complete=false（当前无训练产物） |
@@ -88,7 +88,18 @@
 | `bash -n train_scripts/v1_tier/Run6/*.sh` | 全部通过 |
 | 服务器 CPU（tiercd 环境）`python tools/smoke_run6.py --device cpu` | **PASSED**（8 arm configs；远端 `.commit=905a93f`；未启动任何训练） |
 
-新增测试覆盖：四组错误互斥与远背景配额、空错误零损失、正常/±20% worst-view 平局与保护项、ICTPDV6 证据形状与背景分位数、ECSRV6+ICTPDV6 模型整合（含三视图反向）、零强度重放与正常前向一致、T1/T2 对称；`diagnose_v6` 分组、`summarize_v6` 门控/交互量/身份校验、`queue_run6` 审批与 49 任务构建、`collect_metrics` Run6 行身份校验、`smoke_run6` 8 臂模式校验。
+新增测试覆盖：四组错误互斥与远背景配额、空错误零损失、正常/±20% worst-view 平局与保护项、ICTPDV6 证据形状与背景分位数（Q50 下限、commit/used 快照）、ECSRV6+ICTPDV6 模型整合（含三视图反向）、零强度重放与正常前向一致（含 BF16 精度）、T1/T2 对称、I6 学生项对共享层产生非零梯度；`diagnose_v6` 分组、诊断完整性/参考预测窗口、`summarize_v6` 门控/交互量/身份校验/未完成非零退出、`queue_run6` 审批与 49 任务构建/排序、`collect_metrics` 按未舍入 counts 选 best 与身份校验、`smoke_run6` 8 臂模式校验。
+
+### 5.1 代码审核修复（2026-12-23，未上服务器）
+
+- **分位数证据**：`ictpd_v6.py` 的 `commit_epoch` 在 `q50/q90` 保留原始经验分位数（供诊断），有效下界 `q50_eff=max(0,q50)` 用于 `ref_valid=(q90-q50_eff)>gap` 与证据 a/b（Q90 保留原值不截断）；`raw Q50/Q90` 与 `used_q50/used_q90/used_ref_valid/used_ref_epoch` buffer 分离；`begin_epoch` 在 epoch 开始时把上一轮已提交 raw 条目快照到 used；教师证据和学生损失只读 used_*（epoch 10 起用 epoch 9 提交的统计），checkpoint 同时保存 raw 与 used。
+- **重放精度**：`model.py` 的 `_v6_replay_logits` 不再强制切出 autocast/降 FP32，与正常前向使用同一 autocast 策略（BF16 训练时同 dtype），仅在前三层重放期间使用 `no_bn_update_stats`；CPU BF16 零强度重放与正常输出 max diff ≤1e-3、BN running stats 不更新，区域损失在 FP32 计算。
+- **诊断公平性**：`diagnose_v6.py` 必须 `--reference-checkpoint`（同数据集 B best，`diagnose_one.sh` 自动解析并传 `--reference-config`）；所有 arm（B/I/E/ALL）的四组错误、局部 ±20% 重放窗口与光度对照统一由 B 的同一正常预测生成；`train_screen.sh` 与 `queue_run6.py` 按每个数据集 B→I→E→ALL 排序，确保 B best 先就绪；`diagnose_v6.py` 与 `diagnose_one.sh` 逐一核对 best/last/epoch 10/30/59。
+- **诊断完整性与实现细节**：E6 先选窗/保护掩码再重放 3 个视图；`mask`/`state` 传给 `ECSRV6.region_loss`；补充证据分层（真实变化、远背景、H0/H1、四组错误）、FN/FP 扰动方向统计、空图误报、小目标组件面积分位与整块漏检统计；移除 `student_loss` 外层 `try/except pass` 并改为显式错误；`diagnose_v6.py` 不再用裸 `except pass`。
+- **汇总与指标**：`collect_metrics.py` 用 `models.metrics.metrics_from_counts` 从 TP/FP/FN/TN 重算未舍入六项与最佳轮，仅缺 counts 时回退 CSV F1；`summarize_v6_val.py` 对缺失/损坏诊断记入 errors，`main` 未完成/有 errors 时非零退出（`--dry-run` 返回 0）；`smoke_run6.py` 用真实非零 `ictpd` 学生权重反传验证共享层梯度，不再使用 `0.0 * ictpd`；`queue_run6.py` README 示例参数可用。
+- **README/文档**：Run6 README 注明 B→I→E→ALL 顺序与 `--reference-checkpoint` 必填；README/AGENTS/models README/tools README 与测试计数同步更新。
+- **复测结果（2026-12-23）**：`python -m pytest tests -q` = **425 passed in 91.99s**；`python -m pytest tests/test_innovations_v6.py tests/test_tools_v6.py -q` = **21 passed**；`python tools/smoke_run6.py --device cpu` = **PASSED**（8 arms；ALL/I train_params=5,124,386，B/E=2,894,018，ictpd_student_shared_grad≈1.98e-06）；`queue_run6.py --dry-run` 49 任务（首任务 train:B_LEVIR）；`summarize_v6_val.py --dry-run --report ...` exit 0；`bash -n train_screen.sh` 通过。以上均为本地 CPU，未上传服务器、未启动训练、未访问 test。
+- **二次独立复核补丁（2026-12-23，`run6-reviewer`）**：① `diagnose_v6.py::_accumulate_nflip` 先把 `valid/gt` 显式搬到 CPU，再与 CPU 的 `n_map/pred/ph_pred` 做布尔/背景运算，修复 GPU 诊断时物理 GPU1 上 `far_bg` 与 CPU 掩码混算的设备错误；② `smoke_run6.py` 改为仅校验 `stages.main.approved` 为布尔值（批准前 false/批准后 true 都可复核，训练队列仍由 `APPROVED=1` + plan 审批门保护）；③ `diagnose_v6.py` 缓存读取异常收窄为 `(OSError, ValueError, TypeError)` 并回退重算；④ `diagnose_one.sh all` 对 epoch_010/030/059 缺失记录错误并最终 exit 4（仍先完成 best/last 诊断，避免”看起来成功“）。新增两个 CPU 回归测试（`test_diagnose_nflip_masks_stay_on_cpu`、`test_smoke_plan_approved_accepts_bool`），`tests/test_tools_v6.py` 11 项、`tests/test_innovations_v6.py` 10 项。
 
 ## 6. 尚未执行 / 下一步
 

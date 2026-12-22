@@ -11,8 +11,8 @@
 | `build_ictpd_bank.py` | 构建 K=16 训练集原型库 tar.gz（Run2/Run4/Run5 共用 SYSU 冻结资产；Run6 另需构建 LEVIR-CD-256 库并回填 `Run6_plan.json` sha256） |
 | `build_ictpd_v4_stats.py` | 从 Run3 固定 val 子集生成 Run4 ICTPD v4 中心统计（Run5 不使用） |
 | `build_run1_freeze.py` / `build_v1_freeze.py` / `build_v2_freeze.py` / `build_v3_freeze.py` | 各轮资产/权重/结果冻结清单生成（Run4/5 的冻结配置在 `docs/experiments/v1_tier/Run4_asset_freeze.json` 与 `Run5_plan.json`） |
-| `diagnose_v1.py` … `diagnose_v6.py` | 固定验证子集机制诊断；Run5 `diagnose_v5.py`（schema `run5-diagnostics-1`）；Run6 `diagnose_v6.py`（schema `run6-diagnostics-1`）：六项 staged 指标、阈值扫描、四组错误/子类统计、同图像素转移、±20% 局部/光度扰动、I6 证据与参考模型对比；只读 val |
-| `summarize_run1_val.py` / `summarize_v1_val.py` … `summarize_v6_val.py` | 汇总各臂 strict-val 指标并评估预注册门槛；Run5 支持 `--check-run`、`--emit-stage`、`--dry-run`（schema `run5-screen-report-1`）；Run6 输出 schema `run6-report-1`（performance/six_metrics/module_contribution/interaction + identity 校验），支持 `--dry-run`、`--emit-stage`（当前 stage 只允许 `main`） |
+| `diagnose_v1.py` … `diagnose_v6.py` | 固定验证子集机制诊断；Run5 `diagnose_v5.py`（schema `run5-diagnostics-1`）；Run6 `diagnose_v6.py`（schema `run6-diagnostics-1`）：六项 staged 指标、阈值扫描、四组错误/子类统计、同图像素转移、±20% 局部/光度扰动、I6 证据与参考模型对比；只读 val。Run6 必须给 `--reference-checkpoint`（同数据集 B best），四组错误/重放/光度窗口统一由 B 参考预测生成；`--reference-config` 用于兼容旧清洗后 checkpoint 的输入配置 |
+| `summarize_run1_val.py` / `summarize_v1_val.py` … `summarize_v6_val.py` | 汇总各臂 strict-val 指标并评估预注册门槛；Run5 支持 `--check-run`、`--emit-stage`、`--dry-run`（schema `run5-screen-report-1`）；Run6 输出 schema `run6-report-1`（performance/six_metrics/module_contribution/interaction + identity 校验），支持 `--dry-run`、`--emit-stage`（当前 stage 只允许 `main`）；完整性缺失/损坏诊断记入 errors 并非零退出（`--dry-run` 返回 0） |
 | `queue_run4.py` / `queue_run5.py` / `queue_run6.py` / `queue_gpu1.py` | GPU1-only 串行队列（等 GPU1 空闲内存；train→diagnose→summarize；`run/status/reset-failed/--dry-run`）；Run5 队列强制 stage 及其 `requires` 前序审批；Run6 队列执行 GLIR 8 臂（49 任务：每臂 train+5 diagnostics+末 summarize）并要求 `main.approved=true`（dry-run 除外） |
 | `smoke_run2.py` … `smoke_run6.py` | 本地 CPU / 服务器 smoke：资产、plan、脚本存在性、模型/模式前向反向、部署参数与合并一致性；Run5 支持 `--skip-train`（缺 bank）与 `--device cpu`；Run6 默认校验 8 臂配置、无训练 forward/backward 与部署/训练参数，`--device cpu` 可在本地运行（不访问真实数据/权重） |
 
@@ -47,6 +47,6 @@ python tools/build_snapshot.py --version 1.2 --metrics-version v1_tier \
 
 - 工具只放通用、可复用的脚本；一次性的分析脚本放 `.tmp/`（不提交）。
 - 所有需要服务器的工具读取 `.vscode/sftp.json`（含密码，已 gitignore）。`server_sync.py` 的 `download` 默认取项目相对路径；同步项目之外绝对目录用 `--source-abs`。
-- 改动工具后先在本地 `python -m py_compile` 并运行 `python -m pytest tests -q`（当前 416 passed）；Run6 相关工具改后跑 `tests/test_tools_v6.py`、`tests/test_innovations_v6.py` 与 `python tools/smoke_run6.py --device cpu`。
+- 改动工具后先在本地 `python -m py_compile` 并运行 `python -m pytest tests -q`（当前 425 passed）；Run6 相关工具改后跑 `tests/test_tools_v6.py`、`tests/test_innovations_v6.py` 与 `python tools/smoke_run6.py --device cpu`。`collect_metrics.py` 的最佳轮由 `train_log.csv` 的 TP/FP/FN/TN 经 `models.metrics.metrics_from_counts` 重算未舍入 F1 选择（仅缺 counts 时回退 CSV F1）。
 - `diagnose_*` 只允许 `--split val`；`summarize_*` 只读运行产物，不修改训练输出。
 - 服务器 GPU1-only 策略由 `queue_run4.py`/`queue_run5.py`/`queue_run6.py` 与 `train_scripts/v1_tier/RunN/common.sh` 强制；不得新增默认使用 GPU0 的入口。

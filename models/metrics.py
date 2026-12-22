@@ -4,6 +4,31 @@ import torch
 import torch.distributed as dist
 
 
+def metrics_from_counts(tp, fp, fn, tn):
+    """Binary metrics from a global confusion matrix using the project's epsilon-regularised formulas."""
+    total = tp + fp + fn + tn
+    eps = 1e-12
+    precision = tp / (tp + fp + eps)
+    recall = tp / (tp + fn + eps)
+    f1 = 2 * precision * recall / (precision + recall + eps)
+    oa = (tp + tn) / (total + eps)
+    iou = tp / (tp + fp + fn + eps)
+    expected = ((tp + fn) * (tp + fp) + (fp + tn) * (fn + tn)) / (total * total + eps)
+    kappa = (oa - expected) / (1.0 - expected + eps)
+    return {
+        "recall": recall,
+        "precision": precision,
+        "oa": oa,
+        "f1": f1,
+        "iou": iou,
+        "kappa": kappa,
+        "tp": tp,
+        "fp": fp,
+        "fn": fn,
+        "tn": tn,
+    }
+
+
 class ConfusionMatrix:
     def __init__(self, num_classes=2, device="cpu"):
         self.num_classes = num_classes
@@ -31,26 +56,4 @@ class ConfusionMatrix:
         fp = mat[0, 1].item()
         fn = mat[1, 0].item()
         tn = mat[0, 0].item()
-        total = tp + fp + fn + tn
-        eps = 1e-12
-        precision = tp / (tp + fp + eps)
-        recall = tp / (tp + fn + eps)
-        f1 = 2 * precision * recall / (precision + recall + eps)
-        oa = (tp + tn) / (total + eps)
-        iou = tp / (tp + fp + fn + eps)
-        row = mat.sum(dim=1).double()
-        col = mat.sum(dim=0).double()
-        expected = (row * col).sum().item() / (total * total + eps)
-        kappa = (oa - expected) / (1.0 - expected + eps)
-        return {
-            "recall": recall,
-            "precision": precision,
-            "oa": oa,
-            "f1": f1,
-            "iou": iou,
-            "kappa": kappa,
-            "tp": tp,
-            "fp": fp,
-            "fn": fn,
-            "tn": tn,
-        }
+        return metrics_from_counts(tp, fp, fn, tn)

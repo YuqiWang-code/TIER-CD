@@ -65,12 +65,30 @@ if not arms:
     print(f"ERROR: plan stage {stage!r} has no arms", file=sys.stderr)
     sys.exit(1)
 ids = {str(a.get("id")) for a in plan.get("arms") or [] if isinstance(a, dict)}
+arm_ids = []
 for item in arms:
     aid = item.get("id") if isinstance(item, dict) else item
     if not str(aid) or str(aid) not in ids:
         print(f"ERROR: invalid arm id {aid!r} in stage {stage}", file=sys.stderr)
         sys.exit(1)
-    print(str(aid))
+    arm_ids.append(str(aid))
+# Per dataset train baseline B first: diagnose_one.sh needs B best as the shared
+# reference checkpoint, so ALL/E/I cannot run before B in the same dataset.
+rank = {"B": 0, "I": 1, "E": 2, "ALL": 3}
+dataset_order = []
+for aid in arm_ids:
+    dataset = aid.rsplit("_", 1)[1] if "_" in aid else ""
+    if dataset not in dataset_order:
+        dataset_order.append(dataset)
+arm_ids = sorted(
+    arm_ids,
+    key=lambda aid: (
+        dataset_order.index(aid.rsplit("_", 1)[1] if "_" in aid else ""),
+        rank.get(aid.split("_", 1)[0], 99),
+    ),
+)
+for aid in arm_ids:
+    print(aid)
 PY
 )"; then
   echo "ERROR: failed to read ${stage} arm ids from plan: $PLAN" >&2

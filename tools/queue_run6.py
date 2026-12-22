@@ -37,6 +37,7 @@ TOOL = "tools/queue_run6.py"
 VERSION = "1.0"
 DIAG_KINDS = ("best", "last", "epoch_010", "epoch_030", "epoch_059")
 TASK_KINDS = ("train", "diagnose", "summarize")
+ARM_ORDER = {"B": 0, "I": 1, "E": 2, "ALL": 3}
 
 
 class QueueError(Exception):
@@ -113,6 +114,12 @@ def stage_arms(plan: Dict[str, Any], stage: str, require_approved: bool = True) 
             raise QueueError(f"stage {stage!r} requires unknown stage {req!r}")
         if require_approved and (stages[req] or {}).get("approved") is not True:
             raise QueueError(f"stage {stage!r} requires approved stage {req!r}")
+    ds_order = {str(ds): i for i, ds in enumerate(plan.get("datasets") or [])}
+    out.sort(key=lambda a: (
+        ds_order.get(str(a.get("dataset")), len(ds_order)),
+        ARM_ORDER.get(str(a.get("arm")), len(ARM_ORDER)),
+        str(a.get("id")),
+    ))
     return out
 
 
@@ -238,6 +245,8 @@ def build_env(plan_path: Path, output_root: Path, ckpt_root: Path, data_root: Pa
 
 
 def cmd_run(args) -> int:
+    if not args.plan or not args.output_root:
+        raise QueueError("--plan and --output-root are required for running the queue (or --dry-run)")
     plan_path = Path(args.plan).resolve()
     project_root = Path(args.project_root).resolve() if args.project_root else Path(__file__).resolve().parent.parent
     output_root = Path(args.output_root)
@@ -259,7 +268,13 @@ def cmd_run(args) -> int:
         print(f"[queue_run6] dry-run: {len(tasks)} tasks stage={args.stage} plan={plan_path}")
         return 0
 
-    state = None if args.reset_failed else _load_state(state_path)
+    state = _load_state(state_path)
+    if state is not None and args.reset_failed:
+        for t in state.get("tasks", []):
+            if t.get("status") == "failed":
+                t["status"] = "pending"
+                t["returncode"] = None
+                t["finished_utc"] = None
     if state is not None:
         old = {t["id"]: t for t in state.get("tasks", [])}
         for t in tasks:
@@ -325,7 +340,9 @@ def cmd_run(args) -> int:
 
 
 def cmd_status(args) -> int:
-    state_path = Path(args.state)
+    if not args.state and not args.output_root:
+        raise QueueError("--status requires --state (or --output-root to locate the default state file)")
+    state_path = Path(args.state) if args.state else Path(args.output_root) / "v1_tier" / "Run6_queue_state.json"
     state = _load_state(state_path)
     if state is None:
         print(f"[queue_run6] no state file: {state_path}")
@@ -342,7 +359,9 @@ def cmd_status(args) -> int:
 
 
 def cmd_reset_failed(args) -> int:
-    state_path = Path(args.state)
+    if not args.state and not args.output_root:
+        raise QueueError("--reset-failed-only requires --state (or --output-root to locate the default state file)")
+    state_path = Path(args.state) if args.state else Path(args.output_root) / "v1_tier" / "Run6_queue_state.json"
     state = _load_state(state_path)
     if state is None:
         raise QueueError(f"no state file: {state_path}")
@@ -358,8 +377,8 @@ def cmd_reset_failed(args) -> int:
 
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(description="Run6 GPU1-only queue controller")
-    p.add_argument("--plan", required=True, help="Run6_plan.json")
-    p.add_argument("--output-root", required=True)
+    p.add_argument("--plan", default="", help="Run6_plan.json (required unless --status/--reset-failed-only with --state)")
+    p.add_argument("--output-root", default="", help="output root (required for run/dry-run unless --state is given for status/reset)")
     p.add_argument("--ckpt-root", default="/share_datasets/yqwang/checkpoints/TIER-CD")
     p.add_argument("--data-root", default="/share_datasets/CD")
     p.add_argument("--project-root", default="")
@@ -373,7 +392,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--poll-seconds", type=float, default=60.0)
     p.add_argument("--max-wait-seconds", type=float, default=0.0, help="0 = wait forever for GPU1 memory")
     p.add_argument("--retry-failed", action="store_true", help="retry previously failed tasks in this invocation")
-    p.add_argument("--reset-failed", action="store_true", help="ignore previous state and start fresh")
+    p.add_argument("--reset-failed", action="store_true",
+                   help="when running, reset previously failed tasks to pending before processing (state is reloaded)")
     p.add_argument("--dry-run", action="store_true", help="validate plan and print tasks without running")
     p.add_argument("--status", action="store_true", help="print queue state and exit")
     p.add_argument("--reset-failed-only", action="store_true", help="reset failed tasks in state and exit")

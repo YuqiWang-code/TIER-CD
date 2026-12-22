@@ -99,6 +99,11 @@ def _write_run(
     if summary_overrides:
         summary.update(summary_overrides)
     _write_json(run_dir / "summary.json", summary)
+    for kind in s6.DIAG_KINDS:
+        _write_json(
+            run_dir / f"diagnostics_val_{kind}.json",
+            {"schema": "run6-diagnostics-1", "subset": {"size": 256, "kind": kind}},
+        )
     return run_dir
 
 
@@ -179,7 +184,10 @@ class TestRun6Tools:
         with pytest.raises(q6.QueueError):
             q6.stage_arms(plan, "main", require_approved=True)
         arms = q6.stage_arms(plan, "main", require_approved=False)
-        assert [a["id"] for a in arms][:4] == ["ALL_LEVIR", "E_LEVIR", "I_LEVIR", "B_LEVIR"]
+        assert [a["id"] for a in arms] == [
+            "B_LEVIR", "I_LEVIR", "E_LEVIR", "ALL_LEVIR",
+            "B_SYSU", "I_SYSU", "E_SYSU", "ALL_SYSU",
+        ]
         # Build tasks through a temporary approved plan file.
         plan["stages"]["main"]["approved"] = True
         p = tmp_path / "plan.json"
@@ -189,10 +197,93 @@ class TestRun6Tools:
             loaded, p, "main", tmp_path, tmp_path / "out", seed=42, require_approved=True
         )
         ids = [t["id"] for t in tasks]
-        assert ids[0] == "train:ALL_LEVIR"
-        assert "diagnose:ALL_LEVIR:epoch_059" in ids
+        assert ids[0] == "train:B_LEVIR"
+        assert "diagnose:B_LEVIR:epoch_059" in ids
         assert ids[-1] == "summarize:main"
         assert len(tasks) == 8 * 6 + 1
+
+    def test_summarize_incomplete_exit_code_and_dry_run(self, tmp_path):
+        plan = _plan()
+        plan["protocol"]["epochs"] = 3
+        plan["stages"]["main"]["approved"] = True
+        plan_path = tmp_path / "plan.json"
+        _write_json(plan_path, plan)
+        out = tmp_path / "out"
+        # Only one of eight arms present -> formal summary must be nonzero, report still written.
+        _write_run(out, plan, "B_SYSU", [(800, 200, 200, 8800)] * 3)
+        report_path = tmp_path / "report.json"
+        args = ["--plan", str(plan_path), "--output-root", str(out),
+                "--stage", "main", "--report", str(report_path)]
+        rc = s6.main(args)
+        assert rc == 2
+        assert report_path.is_file()
+        report = json.loads(report_path.read_text(encoding="utf-8"))
+        assert report["complete"] is False
+        assert "I_SYSU" in report["incomplete_arms"]
+        # Dry-run still returns zero for incomplete runs.
+        assert s6.main(args + ["--dry-run"]) == 0
+
+    def test_summarize_missing_or_malformed_diagnostics_are_incomplete(self, tmp_path):
+        plan = _plan()
+        plan["protocol"]["epochs"] = 3
+        out = tmp_path / "out"
+        counts = {
+            "B": (800, 200, 200, 8800),
+            "E": (806, 188, 194, 8812),
+            "I": (807, 186, 193, 8814),
+            "ALL": (820, 160, 180, 8840),
+        }
+        arm = next(a for a in plan["arms"] if a["id"] == "B_LEVIR")
+        for ds_arm in plan["arms"]:
+            _write_run(out, plan, ds_arm["id"], [counts[ds_arm["arm"]]] * 3)
+        run_dir = out / "v1_tier" / arm["run"] / arm["dataset"]
+        # Malformed diagnostics must mark the arm incomplete, not stay "present".
+        (run_dir / "diagnostics_val_best.json").write_text("{}", encoding="utf-8")
+        r = s6.analyze_run(plan, arm, out)
+        assert r["status"] == "incomplete"
+        assert any("diagnostics_val_best.json" in e for e in r["errors"])
+        # Missing diagnostics must also be an explicit error.
+        (run_dir / "diagnostics_val_best.json").write_text(
+            json.dumps({"schema": "run6-diagnostics-1", "subset": {"size": 256}}),
+            encoding="utf-8",
+        )
+        (run_dir / "diagnostics_val_epoch_059.json").unlink()
+        r = s6.analyze_run(plan, arm, out)
+        assert r["status"] == "incomplete"
+        assert any("diagnostics_val_epoch_059.json not found" in e for e in r["errors"])
+
+    def test_queue_status_and_reset_cli_without_plan(self, tmp_path):
+        state_path = tmp_path / "state.json"
+        state = {
+            "schema": "run6-queue-1", "status": "failed", "stage": "main",
+            "tasks": [
+                {"id": "train:B_LEVIR", "status": "failed", "returncode": 1, "log": "x.log"},
+                {"id": "diagnose:B_LEVIR:best", "status": "completed", "returncode": 0, "log": "y.log"},
+            ],
+        }
+        _write_json(state_path, state)
+        assert q6.main(["--status", "--state", str(state_path)]) == 0
+        assert q6.main(["--reset-failed-only", "--state", str(state_path)]) == 0
+        updated = json.loads(state_path.read_text(encoding="utf-8"))
+        statuses = {t["id"]: t["status"] for t in updated["tasks"]}
+        assert statuses["train:B_LEVIR"] == "pending"
+        assert statuses["diagnose:B_LEVIR:best"] == "completed"
+
+    def test_collect_metrics_best_epoch_uses_unrounded_counts(self, tmp_path):
+        out = tmp_path / "out"
+        run_dir = out / "v1_tier" / "Run5_DEMO_sysu_seed42_strict" / "SYSU-CD-256"
+        run_dir.mkdir(parents=True)
+        header = "epoch,tp,fp,fn,tn,precision,recall,f1,iou,oa,kappa,protocol,eval_split,seconds\n"
+        # Both rows round to f1=0.500000 at 6 decimals, but row 1 has the strictly larger count F1.
+        rows = [
+            "0,1000,1000,1000,7000,0.500000,0.500000,0.500000,0.333333,0.800000,0.500000,strict,val,1.0\n",
+            "1,2000,1999,1999,14002,0.500125,0.500125,0.500125,0.333444,0.800050,0.500150,strict,val,1.0\n",
+        ]
+        # Force identical rounded CSV f1 to prove selection uses counts.
+        rows[1] = rows[1].replace("0.500125", "0.500000")
+        (run_dir / "train_log.csv").write_text(header + "".join(rows), encoding="utf-8")
+        parsed = cm.parse_log(run_dir / "train_log.csv")
+        assert parsed["best_epoch"] == 1
 
     def test_collect_metrics_run6_identity(self, tmp_path):
         plan = _plan()
@@ -235,3 +326,39 @@ class TestRun6Tools:
         bad["arms"][0]["ictpd_weight"] = 0.05
         with pytest.raises(sr.SmokeError):
             sr.validate_arm_modes(sr.collect_arms(bad))
+
+    def test_diagnose_nflip_masks_stay_on_cpu(self):
+        # Regression: valid/gt may be CUDA while n_map/pred/ph_pred are CPU.
+        # _accumulate_nflip must move every mask to CPU before combining.
+        h = w = 10
+        valid = torch.ones(1, h, w, dtype=torch.bool)
+        gt = torch.zeros(1, h, w, dtype=torch.bool)
+        gt[:, 0:2, 0:2] = True
+        valid[:, 0, 0] = False  # ignore pixel
+        n_map = torch.full((1, h, w), 0.7)
+        n_map[:, :, 6:] = 0.2
+        pred = torch.zeros(1, h, w, dtype=torch.bool)
+        ph_pred = torch.ones(1, h, w, dtype=torch.bool)
+        acc = d6._new_nflip_acc()
+        d6._accumulate_nflip(acc, n_map, pred, ph_pred, valid, gt)
+        res = d6._finalize_nflip(acc, True)
+        far_bg = d6._dilate(gt, 4)
+        expected_bg = int((valid & (~gt) & (~far_bg)).sum().item())
+        assert res["high"]["background_pixels"] + res["low"]["background_pixels"] == expected_bg
+        assert res["high"]["background_pixels"] > 0
+        assert res["low"]["background_pixels"] > 0
+
+    def test_smoke_plan_approved_accepts_bool(self, tmp_path):
+        plan = _plan()
+        # Preflight (approved=false) and post-approval (approved=true) are both valid.
+        for value in (False, True):
+            plan["stages"]["main"]["approved"] = value
+            path = tmp_path / f"plan_{value}.json"
+            _write_json(path, plan)
+            loaded = sr.load_plan(ROOT, str(path))
+            assert loaded["stages"]["main"]["approved"] is value
+        plan["stages"]["main"]["approved"] = "yes"
+        path = tmp_path / "plan_bad.json"
+        _write_json(path, plan)
+        with pytest.raises(sr.SmokeError):
+            sr.load_plan(ROOT, str(path))

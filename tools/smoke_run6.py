@@ -129,8 +129,8 @@ def load_plan(project_root: Path, plan_path: str) -> Dict[str, Any]:
     main = stages.get("main")
     if not isinstance(main, dict) or set(main.get("arms") or []) != EXPECTED_ARM_IDS:
         raise SmokeError("plan stages.main must list all 8 Run6 arms")
-    if main.get("approved") is not False:
-        raise SmokeError("plan stages.main.approved must stay false in preflight (no training yet)")
+    if not isinstance(main.get("approved"), bool):
+        raise SmokeError("plan stages.main.approved must be a boolean")
     return plan
 
 
@@ -202,6 +202,16 @@ def build_arm_model(item: Dict[str, Any], seed: int = 0) -> TIERBaseline:
     )
     if ictpd == "v6_full":
         model.ictpd.load_bank(_synthetic_bank())
+        # Smoke runs one training forward without a preceding epoch-5..9 teacher
+        # accumulation.  Seed an active synthetic previous-epoch reference so the
+        # I6 student loss is actually exercised (a zero/inactive reference would
+        # make the student term trivially zero and hide regressions).
+        with torch.no_grad():
+            model.ictpd.q50.zero_()
+            model.ictpd.q90.fill_(0.5)
+            model.ictpd.ref_valid.fill_(1.0)
+            model.ictpd.ref_epoch.fill_(0)
+            model.ictpd.begin_epoch(0)
     return model
 
 
@@ -267,12 +277,16 @@ def check_arm_forward(item: Dict[str, Any], device: torch.device, size: int = 64
     losses = aux.get("innovation_losses", {}) if isinstance(aux, dict) else {}
     teacher_losses = aux.get("teacher_losses", {}) if isinstance(aux, dict) else {}
     stats = aux.get("innovation_stats", {}) if isinstance(aux, dict) else {}
-    _, want_e = EXPECTED_WEIGHTS[item["arm"]]
+    want_i, want_e = EXPECTED_WEIGHTS[item["arm"]]
     total = main.sum() * 0.0
     if "ecsr" in losses and losses["ecsr"] is not None:
         total = total + want_e * losses["ecsr"]
     if "ictpd" in losses and losses["ictpd"] is not None:
-        total = total + 0.0 * losses["ictpd"]
+        if ictpd == "v6_full" and not losses["ictpd"].requires_grad:
+            raise SmokeError(f"arm {arm_id}: I6 student loss does not require grad")
+        total = total + want_i * losses["ictpd"]
+    elif ictpd == "v6_full":
+        raise SmokeError(f"arm {arm_id}: ictpd_mode=v6_full but no I6 student loss returned")
     for key in ("ictpd", "ecsr"):
         if key in teacher_losses and teacher_losses[key] is not None:
             total = total + teacher_losses[key]
@@ -280,6 +294,27 @@ def check_arm_forward(item: Dict[str, Any], device: torch.device, size: int = 64
         raise SmokeError(f"arm {arm_id}: training auxiliary total is non-finite")
     if not losses and not teacher_losses:
         raise SmokeError(f"arm {arm_id}: no innovation/teacher losses returned for active modes")
+    ictpd_student_shared_grad = None
+    if ictpd == "v6_full":
+        # Prove the I6 student term can train the shared backbone/decoder/head by
+        # itself (the teacher loss only reaches ICTPD's own predictor because all
+        # teacher inputs are detached).
+        model.zero_grad(set_to_none=True)
+        losses["ictpd"].backward(retain_graph=True)
+        shared_grads = []
+        for name, param in model.named_parameters():
+            if not param.requires_grad or name.startswith(AUX_PREFIXES):
+                continue
+            if param.grad is not None:
+                if not torch.isfinite(param.grad).all():
+                    raise SmokeError(f"arm {arm_id}: non-finite I6 student shared grad at {name}")
+                shared_grads.append(float(param.grad.detach().abs().sum().item()))
+        if not shared_grads or not any(g > 0.0 for g in shared_grads):
+            raise SmokeError(
+                f"arm {arm_id}: I6 student loss produced no gradient on shared model parameters"
+            )
+        ictpd_student_shared_grad = float(sum(shared_grads))
+        model.zero_grad(set_to_none=True)
     total.backward()
     grad_ok = any(p.grad is not None and torch.isfinite(p.grad).all() for p in model.parameters() if p.requires_grad)
     if not grad_ok:
@@ -295,6 +330,7 @@ def check_arm_forward(item: Dict[str, Any], device: torch.device, size: int = 64
         "deploy_params": n_params, "train_params": train_params,
         "loss_keys": sorted(losses.keys()), "teacher_keys": sorted(teacher_losses.keys()),
         "stat_count": len(stats),
+        "ictpd_student_shared_grad": ictpd_student_shared_grad,
     }
 
 

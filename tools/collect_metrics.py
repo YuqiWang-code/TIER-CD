@@ -31,6 +31,10 @@ from pathlib import Path
 import openpyxl
 
 ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+from models.metrics import metrics_from_counts  # noqa: E402
+
 RUN3_RE = re.compile(
     r"^Run3_(?P<arm>[A-Z0-9_]+)_(?P<ds>levir|whu|sysu|cdd)_seed(?P<seed>[0-9]+)_strict$"
 )
@@ -303,15 +307,44 @@ def parse_log(csv_path: Path) -> dict | None:
         rows = list(csv.DictReader(fh))
     if not rows:
         return None
-    best = max(rows, key=lambda r: float(r.get("f1") or 0))
+    def _counts(row: dict) -> tuple[int, int, int, int] | None:
+        keys = ("tp", "fp", "fn", "tn")
+        if any(row.get(k) in (None, "") for k in keys):
+            return None
+        vals = []
+        for k in keys:
+            try:
+                v = int(row[k])
+            except (TypeError, ValueError) as exc:
+                raise RuntimeError(f"{csv_path}: row epoch={row.get('epoch')} has non-integer {k}={row.get(k)!r}") from exc
+            if v < 0:
+                raise RuntimeError(f"{csv_path}: row epoch={row.get('epoch')} has negative {k}={v}")
+            vals.append(v)
+        return tuple(vals)  # type: ignore[return-value]
+
+    def _row_score(row: dict) -> float:
+        counts = _counts(row)
+        if counts is not None:
+            return float(metrics_from_counts(*counts)["f1"])
+        return float(row.get("f1") or 0)
+
+    best = max(rows, key=_row_score)
+    counts = _counts(best)
+    if counts is not None:
+        metrics = metrics_from_counts(*counts)
+    else:
+        metrics = {
+            k: float(best[k])
+            for k in ("recall", "precision", "oa", "f1", "iou", "kappa")
+        }
     return {
         "best_epoch": int(best["epoch"]),
-        "recall": float(best["recall"]),
-        "precision": float(best["precision"]),
-        "oa": float(best["oa"]),
-        "f1": float(best["f1"]),
-        "iou": float(best["iou"]),
-        "kappa": float(best["kappa"]),
+        "recall": metrics["recall"],
+        "precision": metrics["precision"],
+        "oa": metrics["oa"],
+        "f1": metrics["f1"],
+        "iou": metrics["iou"],
+        "kappa": metrics["kappa"],
         "last_epoch": int(rows[-1]["epoch"]),
         "protocol": best.get("protocol") or "",
         "eval_split": best.get("eval_split") or "",

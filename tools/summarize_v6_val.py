@@ -27,7 +27,8 @@ VERSION = "1.0"
 IMPL_VERSION_STR = "run6-evidence-1"
 SIX_METRICS = ("precision", "recall", "f1", "iou", "oa", "kappa")
 METRIC_KEYS = ("recall", "precision", "oa", "f1", "iou", "kappa")
-ARM_NAMES = ("B", "E", "I", "ALL")
+ARM_NAMES = ("B", "I", "E", "ALL")
+ARM_ORDER = {name: i for i, name in enumerate(ARM_NAMES)}
 DIAG_KINDS = ("best", "last", "epoch_010", "epoch_030", "epoch_059")
 
 
@@ -126,6 +127,12 @@ def stage_arms(plan: Dict[str, Any], stage: str) -> Tuple[List[Dict[str, Any]], 
         if aid not in arm_by_id:
             raise SummaryError(f"stage {stage!r} references unknown arm id {aid!r}")
         out.append(arm_by_id[aid])
+    ds_order = {str(ds): i for i, ds in enumerate(plan.get("datasets") or [])}
+    out.sort(key=lambda a: (
+        ds_order.get(str(a.get("dataset")), len(ds_order)),
+        ARM_ORDER.get(str(a.get("arm")), len(ARM_ORDER)),
+        str(a.get("id")),
+    ))
     return out, bool(spec.get("approved", False))
 
 
@@ -351,18 +358,35 @@ def analyze_run(plan: Dict[str, Any], arm: Dict[str, Any], output_root: Path) ->
     diag: Dict[str, Any] = {}
     for kind in DIAG_KINDS:
         p = run_dir / f"diagnostics_val_{kind}.json"
-        if p.is_file():
-            try:
-                d = load_json(p)
-                diag[kind] = {
-                    "present": True, "path": str(p), "sha256": _sha256_file(p),
-                    "schema": d.get("schema") if isinstance(d, dict) else None,
-                    "subset_size": ((d.get("subset") or {}).get("size") if isinstance(d, dict) else None),
-                }
-            except SummaryError as exc:
-                diag[kind] = {"present": True, "path": str(p), "error": str(exc)}
-        else:
+        if not p.is_file():
             diag[kind] = {"present": False, "path": str(p)}
+            result["errors"].append(f"diagnostics_val_{kind}.json not found: {p}")
+            continue
+        try:
+            d = load_json(p)
+        except SummaryError as exc:
+            diag[kind] = {"present": True, "path": str(p), "error": str(exc)}
+            result["errors"].append(f"diagnostics_val_{kind}.json invalid: {exc}")
+            continue
+        subset = d.get("subset") if isinstance(d, dict) else None
+        subset_size = subset.get("size") if isinstance(subset, dict) else None
+        schema = d.get("schema") if isinstance(d, dict) else None
+        ok = (
+            isinstance(d, dict)
+            and schema == "run6-diagnostics-1"
+            and isinstance(subset_size, (int, float))
+            and not isinstance(subset_size, bool)
+            and subset_size > 0
+        )
+        diag[kind] = {
+            "present": True, "path": str(p), "sha256": _sha256_file(p),
+            "schema": schema, "subset_size": subset_size,
+        }
+        if not ok:
+            result["errors"].append(
+                f"diagnostics_val_{kind}.json is empty or malformed "
+                f"(schema={schema!r}, subset_size={subset_size!r})"
+            )
     result["diagnostics"] = diag
 
     summary_best_epoch = summary.get("best_epoch")
@@ -504,6 +528,9 @@ def build_report(plan: Dict[str, Any], plan_path: Path, output_root: Path, stage
     arms, approved = stage_arms(plan, stage)
     run_results = [analyze_run(plan, a, output_root) for a in arms]
     by_id = {r["id"]: r for r in run_results}
+    stage_ids = {a["id"] for a in arms}
+    stage_missing_plan_arms = [a["id"] for a in plan["arms"] if a["id"] not in stage_ids]
+    incomplete_arms = [r["id"] for r in run_results if r["status"] != "complete"]
     label_to_dataset = plan.get("dataset_labels") or {}
     datasets_out: Dict[str, Any] = {}
     for ds in plan.get("datasets", []):
@@ -517,10 +544,13 @@ def build_report(plan: Dict[str, Any], plan_path: Path, output_root: Path, stage
             "label": label,
             "arms": {r["arm"]: r for r in ds_runs},
             "complete": all(r["status"] == "complete" for r in ds_runs),
+            "required_arms": [a["arm"] for a in sorted(ds_arms, key=lambda a: ARM_ORDER.get(a["arm"], 99))],
+            "missing_arms": [a["arm"] for a in sorted(ds_arms, key=lambda a: ARM_ORDER.get(a["arm"], 99))
+                             if by_id[a["id"]]["status"] != "complete"],
             "gates": ev["gates"],
             "verdicts": ev["verdicts"],
         }
-    complete = all(r["status"] == "complete" for r in run_results)
+    complete = all(r["status"] == "complete" for r in run_results) and not stage_missing_plan_arms
     report: Dict[str, Any] = {
         "schema": SCHEMA,
         "tool": TOOL,
@@ -537,6 +567,9 @@ def build_report(plan: Dict[str, Any], plan_path: Path, output_root: Path, stage
         "stage_approved": bool(approved),
         "complete": bool(complete),
         "required_arms": [a["id"] for a in arms],
+        "incomplete_arms": incomplete_arms,
+        "missing_arms": incomplete_arms,
+        "stage_missing_plan_arms": stage_missing_plan_arms,
         "arms": {r["id"]: r for r in run_results},
         "datasets": datasets_out,
     }
@@ -584,6 +617,13 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         }
         print(json.dumps(compact, ensure_ascii=False, indent=2))
     print(f"[summarize_v6_val] wrote {out}")
+    if not args.dry_run and not report["complete"]:
+        print(
+            f"[summarize_v6_val] ERROR: stage {args.stage!r} is incomplete: "
+            f"missing_arms={report['incomplete_arms']} stage_missing_plan_arms={report['stage_missing_plan_arms']}",
+            file=sys.stderr,
+        )
+        return 2
     return 0
 
 
