@@ -2,7 +2,7 @@
 """TIER-CD 本地 <-> 服务器同步工具（基于 paramiko SFTP）。
 
 用法：
-    python tools/server_sync.py upload [路径 ...]     # 默认上传 models tools train_scripts docs
+    python tools/server_sync.py upload [路径 ...]     # 默认上传 models tools train_scripts docs README.md AGENTS.md 等
     python tools/server_sync.py download [路径 ...]   # 默认下载 outputs
     python tools/server_sync.py exec "命令"           # 在服务器项目目录执行命令
     python tools/server_sync.py check                 # 查看连接与远端目录
@@ -187,7 +187,7 @@ def main() -> None:
                     print(f"  {kind} {entry.filename}")
                 return
             if args.action == "upload":
-                targets = args.paths or ["models", "tools", "train_scripts", "docs", "README.md", ".gitignore", ".gitattributes"]
+                targets = args.paths or ["models", "tools", "train_scripts", "docs", "README.md", "AGENTS.md", ".gitignore", ".gitattributes"]
                 total = done = 0
                 for target in targets:
                     local = (ROOT / target).resolve()
