@@ -1,8 +1,11 @@
 #!/usr/bin/env python3
-"""Run5 GPU1-only sequential queue controller (train -> diagnose best/last -> summarize).
+"""Run5 GPU1-only parallel queue controller (train -> diagnose best/last -> summarize).
 
 The controller reads the pre-registered Run5 plan, requires the selected stage to
-be approved, and runs each arm of that stage in plan order:
+be approved, and runs each arm of that stage in plan order.  Independent tasks
+at the same dependency level (all trains first, then all diagnoses, then the
+summary) may run concurrently up to ``--max-parallel`` (default 4), each with
+its own torchrun master port (29701 + arm index):
 
     train_one.sh <arm> <seed>
     diagnose_one.sh <arm> <seed>
@@ -46,6 +49,8 @@ RUNS_SCRIPTS = Path("train_scripts") / "v1_tier" / "Run5"
 DEFAULT_OUTPUT_ROOT = "/home/yqwang/outputs/TIER-CD"
 DEFAULT_PLAN = "docs/experiments/v1_tier/Run5_plan.json"
 DEFAULT_MIN_FREE_MIB = 12000
+DEFAULT_MAX_PARALLEL = 4
+MASTER_PORT_BASE = 29701
 
 
 class QueueError(RuntimeError):
@@ -124,29 +129,34 @@ def gpu_policy_check() -> None:
         )
 
 
+def query_gpu_free_mib() -> float:
+    """Return physical GPU1 free memory in MiB."""
+    try:
+        out = subprocess.run(
+            [
+                "nvidia-smi", "-i", "1",
+                "--query-gpu=memory.free",
+                "--format=csv,noheader,nounits",
+            ],
+            capture_output=True, text=True, timeout=30, check=False,
+        )
+    except Exception as exc:  # noqa: BLE001
+        raise QueueError(f"cannot query GPU1 memory via nvidia-smi: {exc}") from exc
+    if out.returncode != 0:
+        raise QueueError(
+            "nvidia-smi GPU1 memory query failed: "
+            + (out.stderr or out.stdout or "").strip()
+        )
+    try:
+        return float(out.stdout.strip().splitlines()[0].strip())
+    except (ValueError, IndexError) as exc:
+        raise QueueError(f"cannot parse nvidia-smi GPU1 memory: {out.stdout!r}") from exc
+
+
 def wait_gpu_free(min_free_mib: int, poll_seconds: float) -> None:
     """Wait until physical GPU 1 has at least min_free_mib free (no busy spin)."""
     while True:
-        try:
-            out = subprocess.run(
-                [
-                    "nvidia-smi", "-i", "1",
-                    "--query-gpu=memory.free",
-                    "--format=csv,noheader,nounits",
-                ],
-                capture_output=True, text=True, timeout=30, check=False,
-            )
-        except Exception as exc:  # noqa: BLE001
-            raise QueueError(f"cannot query GPU1 memory via nvidia-smi: {exc}") from exc
-        if out.returncode != 0:
-            raise QueueError(
-                "nvidia-smi GPU1 memory query failed: "
-                + (out.stderr or out.stdout or "").strip()
-            )
-        try:
-            free = float(out.stdout.strip().splitlines()[0].strip())
-        except (ValueError, IndexError) as exc:
-            raise QueueError(f"cannot parse nvidia-smi GPU1 memory: {out.stdout!r}") from exc
+        free = query_gpu_free_mib()
         if free >= float(min_free_mib):
             print(f"[queue5] GPU1 free={free:.0f} MiB >= {min_free_mib} MiB", flush=True)
             return
@@ -157,12 +167,30 @@ def wait_gpu_free(min_free_mib: int, poll_seconds: float) -> None:
         time.sleep(max(1.0, float(poll_seconds)))
 
 
+def task_ready(task: Dict[str, Any], tasks: Sequence[Dict[str, Any]]) -> bool:
+    """Whether a pending task's prerequisites are satisfied."""
+    if task.get("status") != "pending":
+        return False
+    kind = task.get("kind")
+    if kind == "summarize":
+        return all(
+            other is task or other.get("status") in ("done", "failed")
+            for other in tasks
+        )
+    if kind == "diagnose":
+        for other in tasks:
+            if other.get("kind") == "train" and other.get("arm") == task.get("arm"):
+                return other.get("status") == "done"
+        return True
+    return True
+
+
 def build_tasks(
     plan: Dict[str, Any], stage: str, seed: int, require_approved: bool = True
 ) -> List[Dict[str, Any]]:
     script_dir = RUNS_SCRIPTS.as_posix()
     tasks: List[Dict[str, Any]] = []
-    for item in stage_arms(plan, stage, require_approved=require_approved):
+    for arm_index, item in enumerate(stage_arms(plan, stage, require_approved=require_approved)):
         arm = item["arm"]
         raw = item.get("raw") or {}
         arm_seed = int(raw.get("seed", seed))
@@ -173,6 +201,7 @@ def build_tasks(
             "arm": arm,
             "run": run,
             "cmd": ["bash", f"{script_dir}/train_one.sh", arm, str(arm_seed)],
+            "master_port": MASTER_PORT_BASE + arm_index,
             "status": "pending",
             "attempts": 0,
             "rc": None,
@@ -299,6 +328,9 @@ def cmd_run(args) -> int:
     if int(getattr(args, "gpu", 1)) != 1:
         raise QueueError(f"Run5 queue only runs on GPU 1 (--gpu={getattr(args, 'gpu', None)!r})")
     gpu_policy_check()
+    max_parallel = int(getattr(args, "max_parallel", DEFAULT_MAX_PARALLEL))
+    if max_parallel < 1:
+        raise QueueError(f"--max-parallel must be >= 1 (got {max_parallel})")
     stages = plan.get("stages") or {}
     stage_entry = stages.get(args.stage)
     if not isinstance(stage_entry, dict):
@@ -312,6 +344,7 @@ def cmd_run(args) -> int:
             f"approved={approved} plan={plan_path} project_root="
             f"{args.project_root or REPO_ROOT}"
         )
+        print(f"[queue5] dry-run max_parallel={max_parallel} (preview only)")
         print(
             f"[queue5] output_root={args.output_root} "
             f"state={args.state or default_paths(Path(args.output_root))['state']} "
@@ -361,71 +394,135 @@ def cmd_run(args) -> int:
         else str(project_root) + os.pathsep + env["PYTHONPATH"]
     )
     log_dir.mkdir(parents=True, exist_ok=True)
-    any_failed = False
-    for task in state["tasks"]:
-        if task.get("status") == "done":
-            continue
-        if task.get("status") == "failed":
-            any_failed = True
-            continue
-        preflight = {}
-        if task.get("kind") in ("train", "diagnose"):
-            if not args.no_memory_wait:
-                wait_gpu_free(int(args.min_free_mib), float(args.memory_poll_seconds))
-            preflight["APPROVED"] = "1"
-        task_env = dict(env)
-        task_env.update(preflight)
-        task_env["STAGE"] = args.stage
-        log_path = log_dir / (_safe_name(str(task["id"])) + ".log")
-        task["status"] = "running"
-        task["attempts"] = int(task.get("attempts") or 0) + 1
-        task["started_utc"] = utc_now()
-        task["finished_utc"] = None
-        task["log"] = str(log_path)
-        task["rc"] = None
-        save_state(state_path, state)
-        print(f"[queue5] start {task['id']} cmd={' '.join(task['cmd'])} log={log_path}", flush=True)
-        rc = -1
-        try:
-            with open(log_path, "ab") as logf:
-                header = f"\n[queue5 {utc_now()}] task={task['id']} attempt={task['attempts']} cmd={' '.join(task['cmd'])}\n"
-                logf.write(header.encode("utf-8"))
-                logf.flush()
-                proc = subprocess.run(
-                    task["cmd"], cwd=str(project_root), env=task_env,
-                    stdout=logf, stderr=subprocess.STDOUT, check=False,
+    any_failed = any(t.get("status") == "failed" for t in state["tasks"])
+    running: Dict[str, Dict[str, Any]] = {}
+
+    def _mark_train_failure(task: Dict[str, Any]) -> None:
+        # Its diagnose task cannot run without a completed train task.
+        for other in state["tasks"]:
+            if (other.get("kind") == "diagnose"
+                    and other.get("arm") == task.get("arm")
+                    and other.get("status") == "pending"):
+                other["status"] = "failed"
+                other["rc"] = None
+                other["started_utc"] = None
+                other["finished_utc"] = None
+                other["log"] = task.get("log")
+
+    print(
+        f"[queue5] run stage={args.stage} seed={args.seed} max_parallel={max_parallel}",
+        flush=True,
+    )
+    try:
+        while True:
+            # Launch ready tasks up to the concurrency limit.
+            for task in state["tasks"]:
+                if len(running) >= max_parallel:
+                    break
+                if not task_ready(task, state["tasks"]):
+                    continue
+                if task.get("kind") in ("train", "diagnose") and not args.no_memory_wait:
+                    if running:
+                        free = query_gpu_free_mib()
+                        if free < float(args.min_free_mib):
+                            print(
+                                f"[queue5] GPU1 free={free:.0f} MiB < {args.min_free_mib} MiB; "
+                                f"delaying {task['id']} until a running task finishes",
+                                flush=True,
+                            )
+                            break
+                    else:
+                        wait_gpu_free(int(args.min_free_mib), float(args.memory_poll_seconds))
+                task_env = dict(env)
+                task_env["STAGE"] = args.stage
+                if task.get("master_port") is not None:
+                    task_env["MASTER_PORT"] = str(task["master_port"])
+                if task.get("kind") in ("train", "diagnose"):
+                    task_env["APPROVED"] = "1"
+                log_path = log_dir / (_safe_name(str(task["id"])) + ".log")
+                task["status"] = "running"
+                task["attempts"] = int(task.get("attempts") or 0) + 1
+                task["started_utc"] = utc_now()
+                task["finished_utc"] = None
+                task["log"] = str(log_path)
+                task["rc"] = None
+                save_state(state_path, state)
+                print(
+                    f"[queue5] start {task['id']} cmd={' '.join(task['cmd'])} log={log_path}",
+                    flush=True,
                 )
-                rc = int(proc.returncode)
-        except Exception as exc:  # noqa: BLE001
-            rc = 127
-            with open(log_path, "ab") as logf:
-                logf.write((f"[queue5] launch exception: {exc}\n").encode("utf-8"))
-        task["rc"] = rc
-        task["finished_utc"] = utc_now()
-        if rc == 0:
-            task["status"] = "done"
-            save_state(state_path, state)
-            print(f"[queue5] done  {task['id']} rc=0", flush=True)
-        else:
-            task["status"] = "failed"
-            any_failed = True
-            if task.get("kind") == "train":
-                # Its diagnose task cannot run without a completed train task.
-                for other in state["tasks"]:
-                    if (other.get("kind") == "diagnose"
-                            and other.get("arm") == task.get("arm")
-                            and other.get("status") == "pending"):
-                        other["status"] = "failed"
-                        other["rc"] = None
-                        other["started_utc"] = None
-                        other["finished_utc"] = None
-                        other["log"] = task.get("log")
-            save_state(state_path, state)
-            print(
-                f"[queue5] FAILED {task['id']} rc={rc}; see {log_path}",
-                file=sys.stderr, flush=True,
-            )
-            # Keep going with the other arms and summarize at the end.
+                logf = open(log_path, "ab")
+                try:
+                    header = (
+                        f"\n[queue5 {utc_now()}] task={task['id']} "
+                        f"attempt={task['attempts']} cmd={' '.join(task['cmd'])}\n"
+                    )
+                    logf.write(header.encode("utf-8"))
+                    logf.flush()
+                    proc = subprocess.Popen(
+                        task["cmd"], cwd=str(project_root), env=task_env,
+                        stdout=logf, stderr=subprocess.STDOUT,
+                    )
+                except Exception as exc:  # noqa: BLE001
+                    logf.write((f"[queue5] launch exception: {exc}\n").encode("utf-8"))
+                    logf.close()
+                    task["rc"] = 127
+                    task["finished_utc"] = utc_now()
+                    task["status"] = "failed"
+                    any_failed = True
+                    if task.get("kind") == "train":
+                        _mark_train_failure(task)
+                    save_state(state_path, state)
+                    print(
+                        f"[queue5] FAILED {task['id']} rc=127; see {log_path}",
+                        file=sys.stderr, flush=True,
+                    )
+                    continue
+                running[task["id"]] = {"proc": proc, "logf": logf}
+
+            if running:
+                for tid, handle in list(running.items()):
+                    rc = handle["proc"].poll()
+                    if rc is None:
+                        continue
+                    handle["logf"].close()
+                    task = next(t for t in state["tasks"] if t.get("id") == tid)
+                    task["rc"] = int(rc)
+                    task["finished_utc"] = utc_now()
+                    log_path = task.get("log")
+                    if int(rc) == 0:
+                        task["status"] = "done"
+                        print(f"[queue5] done  {tid} rc=0", flush=True)
+                    else:
+                        task["status"] = "failed"
+                        any_failed = True
+                        if task.get("kind") == "train":
+                            _mark_train_failure(task)
+                        print(
+                            f"[queue5] FAILED {tid} rc={rc}; see {log_path}",
+                            file=sys.stderr, flush=True,
+                        )
+                    save_state(state_path, state)
+                    del running[tid]
+                if running:
+                    time.sleep(1.0)
+                continue
+
+            pending_left = [t for t in state["tasks"] if t.get("status") == "pending"]
+            if not pending_left:
+                break
+            if not any(task_ready(t, state["tasks"]) for t in pending_left):
+                print(
+                    f"[queue5] no runnable pending task left ({len(pending_left)} pending)",
+                    file=sys.stderr, flush=True,
+                )
+                break
+    finally:
+        for handle in running.values():
+            try:
+                handle["logf"].close()
+            except Exception:  # noqa: BLE001
+                pass
 
     counts = _summarize_state(state)
     all_done = counts.get("done", 0) == len(state["tasks"])
@@ -462,7 +559,10 @@ def cmd_reset_failed(args) -> int:
 
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
-        description="Run5 GPU1-only sequential queue controller (train -> diagnose best/last -> summarize)."
+        description=(
+            "Run5 GPU1-only parallel queue controller (train -> diagnose best/last -> "
+            "summarize), with per-arm torchrun ports."
+        )
     )
     p.add_argument("command", choices=("run", "status", "reset-failed"))
     p.add_argument("--plan", default=DEFAULT_PLAN)
@@ -480,6 +580,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--version", default="")
     p.add_argument("--min-free-mib", type=int, default=DEFAULT_MIN_FREE_MIB)
     p.add_argument("--memory-poll-seconds", type=float, default=20.0)
+    p.add_argument("--max-parallel", type=int, default=DEFAULT_MAX_PARALLEL)
     p.add_argument("--no-memory-wait", action="store_true")
     p.add_argument("--dry-run", action="store_true")
     return p

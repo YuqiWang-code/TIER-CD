@@ -119,6 +119,9 @@ any of those files it finds.
   `tools/queue_run5.py run`; requires `APPROVED=1` and an approved stage (the
   queue also requires every stage listed in that stage's `requires` to be
   approved); takes the shared GPU1 flock; waits for free memory on GPU1.
+  Ready tasks at the same dependency level run concurrently up to
+  `MAX_PARALLEL` (default 4; forwarded as `--max-parallel`), each train arm
+  gets its own torchrun master port (29701 + arm index) and child `MASTER_PORT`.
 - `wait_then_queue_gpu1.sh` — one-shot waiter that holds the Run5 queue behind the
   CASA-CD DualStream Run5 pipeline on GPU1: waits until its PID exits, verifies
   GPU1 is idle (`WAIT_GPU_IDLE_MIB`, default 30000 MiB) and then runs
@@ -147,7 +150,8 @@ both eval and training forwards plus a backward pass.  It does not train.
    (bank must match the frozen sha).
 3. Dry-run the queue first:
    `python tools/queue_run5.py run --plan docs/experiments/v1_tier/Run5_plan.json --stage screen --dry-run`
-4. Launch the serialized GPU1 queue (still requires `APPROVED=1`):
+4. Launch the parallel GPU1 queue (still requires `APPROVED=1`; independent
+   arms run concurrently up to `MAX_PARALLEL=4`):
    `APPROVED=1 bash train_scripts/v1_tier/Run5/queue_gpu1.sh`
    (`STAGE=screen`, `SEED=42`; status/reset commands are printed by the wrapper).
    To queue behind the existing GPU1 CASA Run5 pipeline (8 experiments), launch

@@ -747,7 +747,7 @@ def run_diagnostics(args) -> Dict[str, Any]:
         "checkpoint": {
             "path": str(ckpt_path),
             "sha256": sha256_file(ckpt_path),
-            "kind": checkpoint_kind(ckpt),
+            "kind": checkpoint_kind(ckpt_path),
             "epoch": int(ckpt["epoch"]) if isinstance(ckpt.get("epoch"), (int, float)) else ckpt.get("epoch"),
             "best_f1": ckpt.get("best_f1"),
         },

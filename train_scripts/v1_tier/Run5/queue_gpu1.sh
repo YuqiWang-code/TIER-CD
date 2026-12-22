@@ -19,6 +19,7 @@
 #   BACKGROUND=1               background with setsid nohup (default); 0 = foreground
 #   MIN_FREE_MIB=12000         required free memory on GPU1 before launching a GPU task
 #   POLL_SECONDS=20            memory wait poll interval (forwarded as --memory-poll-seconds)
+#   MAX_PARALLEL=4             max concurrent tasks (forwarded as --max-parallel)
 # Additional trailing args are forwarded to tools/queue_run5.py run (e.g. --dry-run).
 set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -53,6 +54,7 @@ log_dir="${LOG_DIR:-$OUTPUT_ROOT/$VERSION/Run5_queue_logs}"
 log="${LOG:-/tmp/v1_run5_${stage}_queue.log}"
 min_free_mib="${MIN_FREE_MIB:-12000}"
 poll_seconds="${POLL_SECONDS:-20}"
+max_parallel="${MAX_PARALLEL:-4}"
 
 python_bin="$PY"
 if [[ ! -x "$python_bin" ]]; then
@@ -82,6 +84,7 @@ python_args=(
   --version "$VERSION"
   --min-free-mib "$min_free_mib"
   --memory-poll-seconds "$poll_seconds"
+  --max-parallel "$max_parallel"
   "$@"
 )
 

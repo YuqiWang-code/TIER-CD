@@ -558,6 +558,9 @@ def test_queue_stage_approval_tasks_and_gpu_policy(tmp_path, monkeypatch):
         "train:B", "diagnose:B", "train:P", "diagnose:P",
         "train:R", "diagnose:R", "summarize",
     ]
+    train_tasks = [t for t in tasks if t["kind"] == "train"]
+    assert [t["master_port"] for t in train_tasks] == [29701, 29702, 29703]
+    assert len({t["master_port"] for t in train_tasks}) == len(train_tasks)
     # Per-arm seed override when run name is absent.
     plan2 = copy.deepcopy(plan)
     plan2["stages"]["screen"]["arms"][0]["run"] = ""
@@ -614,6 +617,54 @@ def test_queue_requires_prior_stage_approval(tmp_path, monkeypatch):
             "run", "--plan", str(plan_path), "--output-root", str(tmp_path / "out"),
             "--stage", "module",
         ])
+
+
+def test_queue_parallel_runs_ready_tasks_with_distinct_ports(tmp_path, monkeypatch):
+    plan = _load_plan()
+    plan_path = tmp_path / "plan.json"
+    _write_json(plan_path, plan)
+    monkeypatch.setenv("GPU", "1")
+    monkeypatch.delenv("CUDA_VISIBLE_DEVICES", raising=False)
+    monkeypatch.setattr(q5.time, "sleep", lambda _s: None)
+
+    class _FakeProc:
+        def __init__(self, cmd, env, poll_calls):
+            self.cmd = cmd
+            self.env = env
+            self.polls = 0
+            self.max_concurrent_polls = poll_calls
+
+        def poll(self):
+            self.polls += 1
+            return None if self.polls == 1 else 0
+
+    popen_calls = []
+    active = []
+    max_active = {"n": 0}
+
+    def fake_popen(cmd, **kwargs):
+        active.append(cmd[-1])
+        max_active["n"] = max(max_active["n"], len(active))
+        popen_calls.append((list(cmd), dict(kwargs.get("env") or {})))
+        return _FakeProc(cmd, kwargs.get("env") or {}, active)
+
+    monkeypatch.setattr(q5.subprocess, "Popen", fake_popen)
+    out = tmp_path / "out"
+    rc = q5.main([
+        "run", "--plan", str(plan_path), "--output-root", str(out),
+        "--stage", "screen", "--max-parallel", "3", "--no-memory-wait",
+    ])
+    assert rc == 0
+    # All three screen trains are launched in the same pass (parallel), and
+    # each receives its own torchrun master port; then all diagnoses run.
+    train_ports = [env.get("MASTER_PORT") for cmd, env in popen_calls if "train_one.sh" in " ".join(cmd)]
+    assert sorted(train_ports) == ["29701", "29702", "29703"]
+    diag_ports = [env.get("MASTER_PORT") for cmd, env in popen_calls if "diagnose_one.sh" in " ".join(cmd)]
+    assert len(diag_ports) == 3 and all(p is None for p in diag_ports)
+    assert all("train_one.sh" in " ".join(cmd) for cmd, _ in popen_calls[:3])
+    assert max_active["n"] >= 3
+    state = q5.load_state(out / "v1_tier" / "Run5_queue_state.json")
+    assert all(t["status"] == "done" and t["rc"] == 0 for t in state["tasks"])
 
 
 def test_smoke_plan_and_mode_validation():
