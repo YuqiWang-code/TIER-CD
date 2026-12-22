@@ -76,7 +76,7 @@
 - `queue_gpu1.sh`：后台 `setsid nohup` 调 `queue_run6.py`，必须 `APPROVED=1`；支持 `--dry-run/--status/--reset-failed/--reset-failed-only`。
 - `README.md`：本轮运行、审批、资产与产物说明。
 
-## 5. 本地验证（2026-12-22，未上服务器训练）
+## 5. 本地与服务器验证（2026-12-22，未上服务器训练）
 
 | 检查 | 结果 |
 |---|---|
@@ -86,16 +86,16 @@
 | `python tools/summarize_v6_val.py --dry-run` | exit 0；schema `run6-report-1`，8 臂 missing/complete=false（当前无训练产物） |
 | `python tools/collect_metrics.py --version v1_tier --dry-run` | exit 0；现有 v1_tier 19 行可正常汇总，Run6 尚无运行产物不写入 |
 | `bash -n train_scripts/v1_tier/Run6/*.sh` | 全部通过 |
+| 服务器 CPU（tiercd 环境）`python tools/smoke_run6.py --device cpu` | **PASSED**（8 arm configs；远端 `.commit=905a93f`；未启动任何训练） |
 
 新增测试覆盖：四组错误互斥与远背景配额、空错误零损失、正常/±20% worst-view 平局与保护项、ICTPDV6 证据形状与背景分位数、ECSRV6+ICTPDV6 模型整合（含三视图反向）、零强度重放与正常前向一致、T1/T2 对称；`diagnose_v6` 分组、`summarize_v6` 门控/交互量/身份校验、`queue_run6` 审批与 49 任务构建、`collect_metrics` Run6 行身份校验、`smoke_run6` 8 臂模式校验。
 
 ## 6. 尚未执行 / 下一步
 
 1. **LEVIR 原型库**：按 `LEVIR-CD-256/list/train.txt`（7120 对）用 `tools/build_ictpd_bank.py` 在服务器构建 `$CKPT_ROOT/v1_tier/assets/LEVIR-CD-256/ictpd_bank_k16.pth`，回填 `Run6_plan.json` 的 `bank_assets["LEVIR-CD-256"].sha256`，`prepare_assets.sh` 校验通过后才可启动 I/ALL 臂。
-2. **服务器烟测**（可选，CPU）：上传后执行 `python tools/smoke_run6.py --device cpu`，确认服务器环境无遗漏；不启动训练。
-3. **用户审阅并批准** `main` 阶段：将 `Run6_plan.json` 的 `stages.main.approved` 置 `true` 并提交/上传，之后才允许 `train_one.sh`/`train_screen.sh`/`queue_gpu1.sh`（GPU1-only、单并发）启动。
-4. 训练后：同步 8 臂产物 → `summarize_v6_val.py` 生成 `Run6_main_report.json` → `collect_metrics.py --version v1_tier` 写指标表 → 回填本记录与 README/AGENTS；仅在预注册门槛通过且候选冻结后才访问测试集。
+2. **用户审阅并批准** `main` 阶段：将 `Run6_plan.json` 的 `stages.main.approved` 置 `true` 并提交/上传，之后才允许 `train_one.sh`/`train_screen.sh`/`queue_gpu1.sh`（GPU1-only、单并发）启动。
+3. 训练后：同步 8 臂产物 → `summarize_v6_val.py` 生成 `Run6_main_report.json` → `collect_metrics.py --version v1_tier` 写指标表 → 回填本记录与 README/AGENTS；仅在预注册门槛通过且候选冻结后才访问测试集。
 
 ## 7. 证据边界
 
-本轮尚无 Run6 训练结果；以上所有运行门槛与协议均为预注册，未经过服务器验证。实现遵循 `docs/temporary/TIER-CD_Run6_双时相证据解耦与结构修复改进方案.md`（sha256 见文首），尚未运行或接触任何 test 划分。Run5 的 B/P/R 结果仍为当前最新结果（见 [Run5 设计与执行记录](Run5_设计与执行记录.md)）。
+本轮尚无 Run6 训练结果；以上所有运行门槛与协议均为预注册，尚未经过服务器训练验证（服务器仅完成 CPU 烟测，未启动训练）。实现遵循 `docs/temporary/TIER-CD_Run6_双时相证据解耦与结构修复改进方案.md`（sha256 见文首），尚未运行或接触任何 test 划分。Run5 的 B/P/R 结果仍为当前最新结果（见 [Run5 设计与执行记录](Run5_设计与执行记录.md)）。
