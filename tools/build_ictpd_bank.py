@@ -147,9 +147,12 @@ def _initial_centers(tokens, k, seed):
             pick = int(torch.randint(len(remaining), (1,), generator=generator).item())
             chosen.append(remaining[pick])
         else:
-            chosen.append(int(torch.multinomial(distance, 1, generator=generator).item()))
+            # ``tokens`` may live on CUDA while the seed generator is CPU;
+            # multinomial requires the probabilities and generator on the same
+            # device, so draw on CPU and index back on the token device.
+            chosen.append(int(torch.multinomial(distance.detach().cpu(), 1, generator=generator).item()))
         best = torch.maximum(best, tokens @ tokens[chosen[-1]])
-    return tokens[torch.tensor(chosen, dtype=torch.long)].clone()
+    return tokens[torch.tensor(chosen, dtype=torch.long, device=tokens.device)].clone()
 
 
 def spherical_kmeans(tokens, k=K, iterations=ITERATIONS, seed=2026):
