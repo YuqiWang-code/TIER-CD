@@ -108,11 +108,20 @@
 - 新增测试：`test_queue_bank_task_and_parallel_dependencies`（建库任务首项、LEVIR I/ALL 依赖建库、E/B 不依赖、I/E/ALL 诊断依赖各数据集 B 训练、summarize 依赖全部 50 任务、`update_plan_bank_sha` 原子回填保留 SYSU sha）与 `test_queue_gpu_policy_accepts_plan_gpu`（gpu=0 合法、env/plan 不一致报错、`gpu_free_mib` 调用 `nvidia-smi -i 0`）。
 - 2026-12-23 本地复测：`pytest tests/test_tools_v6.py -q`（改写队列后基线 11 passed）；`queue_run6.py --gpu 0 --dry-run` 输出 50 任务 exit 0；`smoke_run6.py --device cpu` PASSED；`summarize_v6_val.py --dry-run --report ...` exit 0；全量 425 项待本次改动后复跑。未上传/未启动训练。
 
+### 5.3 首次执行与故障恢复（2026-12-23）
+
+- **01:24 UTC** GPU0 队列启动（`queue_run6.py --gpu 0 --min-free-mib 20000 --per-task-mib 10000 --max-parallel 3`），等待显存空位后于 **00:27 UTC** 自动启动 LEVIR 建库、`B_LEVIR`、`E_LEVIR` 与 `B_SYSU` 训练（3 路并行）。
+- **LEVIR 建库失败**：`tools/build_ictpd_bank.py` 的 `_initial_centers` 在 CUDA tokens 上用 CPU generator 调 `torch.multinomial`，报 `Expected a 'cuda' device type for generator but found 'cpu'`。已修复（distance 先 detach 到 CPU、chosen 索引回 tokens 设备，commit `01ea243`）并在服务器 CPU 上重建 LEVIR K=16 库，sha256 `528fb720446bb9228643f681f8643535803c4a97a899820191081656408858ed`，plan 回填（commit `7f19b68`）。`I_LEVIR`/`ALL_LEVIR` 因此前依赖失败未跑。
+- **已完成**：`B_LEVIR`（200/200，best val F1 0.909615@131，13:20 CST）与 `E_LEVIR`（200/200，best val F1 0.908810@127，13:28 CST）训练完成，诊断待显存空位。
+- **`B_SYSU` 仍在运行**：00:28 UTC 起，至 14:11 CST 约 epoch 139/200，近期 ~112 s/epoch，预计 16:05 CST 前后结束；训练日志 `Run6_logs/Run6_B_SYSU_seed42_strict_train.log`。
+- **`I_SYSU` OOM 失败**：bqwang 的新进程（GPU0 约 28 GiB）在 13:30 CST 启动，与 `B_SYSU` 共享后显存耗尽（`train.py` 1090 行/`engine.py` 362/`model.py` 379），`I_SYSU` 退出 1；旧控制器不自动重试失败任务且 `summarize:main` 已被依赖传播标记失败，队列停在 `waiting for GPU0: free=1220 MiB < 10000`。
+- **恢复措施**：停止旧控制器（避免 B_SYSU 结束后与接管逻辑竞争），部署服务器端 `.tmp/run6_resume_supervisor.sh`：等 `B_SYSU` 进程树结束后核验 summary（200 轮），在状态文件中标记其终态、重置失败任务，并以 `--reset-failed` 重启 GPU0 队列（`/tmp/v1_run6_main_queue_resume.log`）；新控制器在 GPU0 空余 ≥10 GiB（首次启动阈值 20 GiB）时继续 `E_SYSU`/`ALL_SYSU`、`I_SYSU`、LEVIR `I`/`ALL` 训练及全部诊断。GPU1 仍归 bqwang 占用（约 28.5 GiB），未使用。
+
 ## 6. 尚未执行 / 下一步
 
-1. **GPU0 后台队列已获批准**：上传后启动 `GPU=0 APPROVED=1 STAGE=main` 队列；首任务自动构建 LEVIR-CD-256 K=16 原型库（`$CKPT_ROOT/v1_tier/assets/LEVIR-CD-256/ictpd_bank_k16.pth`）并回填 sha256，之后在 GPU0 显存空位足够时并行启动最多 3 个训练任务（每个任务至少 10 GB 空余，启动前至少 20 GB 空闲；显存不足时自动等待 bqwang 实验或其它进程释放）。
+1. **GPU0 队列执行中**：LEVIR 库已建好并回填；`B_LEVIR`/`E_LEVIR` 完成；`B_SYSU` 预计 16:05 CST 完成；之后由恢复脚本重新启动的队列在 bqwang 释放 GPU0（≥20 GiB 空闲 / 每任务 ≥10 GiB）后并行执行剩余 4 个训练（`I_LEVIR`、`ALL_LEVIR`、`E_SYSU`、`ALL_SYSU`，最多 3 路）和全部 40 个诊断任务。
 2. 训练/诊断/汇总全部完成后：同步 8 臂产物 → `summarize_v6_val.py` 生成 `Run6_main_report.json` → `collect_metrics.py --version v1_tier` 写指标表 → 回填本记录与 README/AGENTS；仅在预注册门槛通过且候选冻结后才访问测试集。
 
 ## 7. 证据边界
 
-本轮尚无 Run6 训练结果；以上所有运行门槛与协议均为预注册，尚未经过服务器训练验证（服务器仅完成 CPU 烟测，Run6 队列已在 GPU0 排队等待显存空位，尚未开始训练）。实现遵循 `docs/temporary/TIER-CD_Run6_双时相证据解耦与结构修复改进方案.md`（sha256 见文首），尚未运行或接触任何 test 划分。Run5 的 B/P/R 结果仍为当前最新结果（见 [Run5 设计与执行记录](Run5_设计与执行记录.md)）。
+Run6 训练进行中：`B_LEVIR` 与 `E_LEVIR` 的 strict-val 最佳 F1 分别为 0.909615（epoch 131）与 0.908810（epoch 127），`B_SYSU` 仍在训练（14:11 CST 约 epoch 139/200）；其余 5 臂（LEVIR `I`/`ALL`、SYSU `E`/`I`/`ALL`）待队列恢复后执行。诊断与汇总尚未完成；以上运行门槛与协议均为预注册，尚未访问 test。实现遵循 `docs/temporary/TIER-CD_Run6_双时相证据解耦与结构修复改进方案.md`（sha256 见文首）。Run5 的 B/P/R 结果仍为当前最新已验证结论（见 [Run5 设计与执行记录](Run5_设计与执行记录.md)）。
