@@ -115,13 +115,13 @@
 - **已完成**：`B_LEVIR`（200/200，best val F1 0.909615@131，13:20 CST）与 `E_LEVIR`（200/200，best val F1 0.908810@127，13:28 CST）训练完成，诊断待显存空位。
 - **`B_SYSU` 仍在运行**：00:28 UTC 起，至 14:11 CST 约 epoch 139/200，近期 ~112 s/epoch，预计 16:05 CST 前后结束；训练日志 `Run6_logs/Run6_B_SYSU_seed42_strict_train.log`。
 - **`I_SYSU` OOM 失败**：bqwang 的新进程（GPU0 约 28 GiB）在 13:30 CST 启动，与 `B_SYSU` 共享后显存耗尽（`train.py` 1090 行/`engine.py` 362/`model.py` 379），`I_SYSU` 退出 1；旧控制器不自动重试失败任务且 `summarize:main` 已被依赖传播标记失败，队列停在 `waiting for GPU0: free=1220 MiB < 10000`。
-- **恢复措施**：停止旧控制器（避免 B_SYSU 结束后与接管逻辑竞争），部署服务器端 `.tmp/run6_resume_supervisor.sh`：等 `B_SYSU` 进程树结束后核验 summary（200 轮），在状态文件中标记其终态、重置失败任务，并以 `--reset-failed` 重启 GPU0 队列（`/tmp/v1_run6_main_queue_resume.log`）；新控制器在 GPU0 空余 ≥10 GiB（首次启动阈值 20 GiB）时继续 `E_SYSU`/`ALL_SYSU`、`I_SYSU`、LEVIR `I`/`ALL` 训练及全部诊断。GPU1 仍归 bqwang 占用（约 28.5 GiB），未使用。
+- **恢复措施（14:37 CST 更新）**：用户指示 GPU0 上正在跑的 `B_SYSU` 跑完即停用 GPU0，剩余队列改到 GPU1 串行单列运行。已停止 GPU0 恢复脚本；`Run6_plan.json` 改为 `gpu=1`（commit `698cecb`）；状态文件中将 `train:B_SYSU` 标记为 completed（避免 GPU1 队列重复启动，实际仍由 GPU0 孤儿进程训练，完训后需核验 summary）、重置所有 failed 任务；以 `GPU=1 APPROVED=1 STAGE=main MIN_FREE_MIB=3000 PER_TASK_MIB=3000 MAX_PARALLEL=1 BACKGROUND=1 LOG=/tmp/v1_run6_main_queue_gpu1.log bash train_scripts/v1_tier/Run6/queue_gpu1.sh --reset-failed` 启动 GPU1 串行队列（pid 3668377）。**14:37 CST 已启动 `I_LEVIR`**（GPU1 空闲 3554 MiB，占用约 2.7 GiB），之后按队列顺序依次 `ALL_LEVIR`、`I_SYSU`、`E_SYSU`、`ALL_SYSU`，最后全部诊断与 summarize。GPU0 仅保留 `B_SYSU` 至其完训（预计 16:05 CST），之后不再使用。
 
 ## 6. 尚未执行 / 下一步
 
-1. **GPU0 队列执行中**：LEVIR 库已建好并回填；`B_LEVIR`/`E_LEVIR` 完成；`B_SYSU` 预计 16:05 CST 完成；之后由恢复脚本重新启动的队列在 bqwang 释放 GPU0（≥20 GiB 空闲 / 每任务 ≥10 GiB）后并行执行剩余 5 个训练（`E_SYSU`、`I_SYSU`、`ALL_SYSU`、`I_LEVIR`、`ALL_LEVIR`，最多 3 路）和全部诊断任务。
+1. **GPU1 串行队列执行中**：LEVIR 库已建好并回填；`B_LEVIR`/`E_LEVIR` 完成；`B_SYSU` 仍在 GPU0 训练（预计 16:05 CST 完训，跑完即停用 GPU0，需核验 summary）；GPU1 串行队列（`MAX_PARALLEL=1`）14:37 CST 已启动 `I_LEVIR`，随后依次 `ALL_LEVIR`、`I_SYSU`、`E_SYSU`、`ALL_SYSU` 及全部诊断/汇总。
 2. 训练/诊断/汇总全部完成后：同步 8 臂产物 → `summarize_v6_val.py` 生成 `Run6_main_report.json` → `collect_metrics.py --version v1_tier` 写指标表 → 回填本记录与 README/AGENTS；仅在预注册门槛通过且候选冻结后才访问测试集。
 
 ## 7. 证据边界
 
-Run6 训练进行中：`B_LEVIR` 与 `E_LEVIR` 的 strict-val 最佳 F1 分别为 0.909615（epoch 131）与 0.908810（epoch 127），`B_SYSU` 仍在训练（14:11 CST 约 epoch 139/200）；其余 5 臂（LEVIR `I`/`ALL`、SYSU `E`/`I`/`ALL`）待队列恢复后执行。诊断与汇总尚未完成；以上运行门槛与协议均为预注册，尚未访问 test。实现遵循 `docs/temporary/TIER-CD_Run6_双时相证据解耦与结构修复改进方案.md`（sha256 见文首）。Run5 的 B/P/R 结果仍为当前最新已验证结论（见 [Run5 设计与执行记录](Run5_设计与执行记录.md)）。
+Run6 训练进行中：`B_LEVIR` 与 `E_LEVIR` 的 strict-val 最佳 F1 分别为 0.909615（epoch 131）与 0.908810（epoch 127），`B_SYSU` 仍在 GPU0 训练（14:38 CST 约 epoch 152/200）；其余 5 臂（LEVIR `I`/`ALL`、SYSU `E`/`I`/`ALL`）在 GPU1 串行队列中依次执行（`I_LEVIR` 已于 14:37 CST 启动）。诊断与汇总尚未完成；以上运行门槛与协议均为预注册，尚未访问 test。实现遵循 `docs/temporary/TIER-CD_Run6_双时相证据解耦与结构修复改进方案.md`（sha256 见文首）。Run5 的 B/P/R 结果仍为当前最新已验证结论（见 [Run5 设计与执行记录](Run5_设计与执行记录.md)）。

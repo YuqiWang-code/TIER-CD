@@ -5,16 +5,18 @@ Run6 预注册 8 组训练：`LEVIR-CD-256` 与 `SYSU-CD-256` 各 `ALL / E / I /
 （`run6-evidence-1`）、strict、seed 42、batch 16、输入 256×256、diff_mean、basic、
 hinge + 2.0 Lovasz、AdamW、200 轮、pulse 0.05（start 5 / ramp 5 / decay 30 / end 60）、
 `--evidence-start 10`、`ictpd-student-start 10`、`ecsr-student-start 5`。
-物理 GPU 由 `Run6_plan.json` 的 `gpu` 字段决定（当前为 **GPU 0**；`GPU` 与
+物理 GPU 由 `Run6_plan.json` 的 `gpu` 字段决定（2026-12-23 14:37 CST 起为 **GPU 1**：
+剩余队列改到 GPU1 串行单列运行；GPU0 上正在跑的 `B_SYSU` 跑完即停用 GPU0。`GPU` 与
 `CUDA_VISIBLE_DEVICES` 必须与 plan 一致，`common.sh` 会在未设置时强制为
 `CUDA_VISIBLE_DEVICES=$GPU`，不一致则 exit 2）。锁按 GPU 隔离：
-`/tmp/tiercd_v1_gpu${GPU}.lock`（Run6 GPU0 与 GPU1 上的 Run5 互不阻塞）。
+`/tmp/tiercd_v1_gpu${GPU}.lock`。
 部署仍为 C1（2,894,018 参数）。
 
 ## 阶段与审批
 
-`Run6_plan.json` 的 `stages.main.approved` 当前为 **`true`**（2026-12-23 用户明确
-指示：在 GPU0 排队，等 bqwang 实验结束或出现大显存空位后自动建库并启动训练，能并行就并行）。
+`Run6_plan.json` 的 `stages.main.approved` 当前为 **`true`**（2026-12-23 用户先指示在 GPU0 排队并行；
+14:37 CST 改为：GPU0 上正在跑的 `B_SYSU` 跑完即停用 GPU0，剩余队列在 GPU1 串行单列运行，
+`MAX_PARALLEL=1`、`MIN_FREE_MIB=3000`、`PER_TASK_MIB=3000`）。
 `train_one.sh` / `train_screen.sh` / `queue_gpu1.sh` 仍通过 `APPROVED=1` + plan
 `approved=true` 双重校验。
 
@@ -22,12 +24,12 @@ hinge + 2.0 Lovasz、AdamW、200 轮、pulse 0.05（start 5 / ramp 5 / decay 30 
 
 SYSU：复用 Run4 冻结库（sha256 `fbe9987c...`），位于
 `$CKPT_ROOT/v1_tier/assets/SYSU-CD-256/ictpd_bank_k16.pth`。
-LEVIR：尚未建库（plan 中 sha256 为 null）。**启动 `queue_gpu1.sh` 时队列会自动先跑
-`tools/build_ictpd_bank.py`（`prepare:bank:LEVIR-CD-256`，GPU0），完成后计算 sha256
-原子回填服务器上的 `Run6_plan.json`，再启动依赖它的 LEVIR I / ALL 臂。** 手动建库方式：
+LEVIR：已于 2026-12-23 在服务器 CPU 建库并回填 plan（sha256
+`528fb720446bb9228643f681f8643535803c4a97a899820191081656408858ed`，位于
+`$CKPT_ROOT/v1_tier/assets/LEVIR-CD-256/ictpd_bank_k16.pth`）。手动重建方式：
 `python tools/build_ictpd_bank.py --dataset LEVIR-CD-256 --data-root /share_datasets/CD \
-  --output $CKPT_ROOT/v1_tier/assets/LEVIR-CD-256/ictpd_bank_k16.pth --device cuda:0`
-（env `CUDA_VISIBLE_DEVICES=0`），再把 sha256 回填 plan 并上传。
+  --output $CKPT_ROOT/v1_tier/assets/LEVIR-CD-256/ictpd_bank_k16.pth --device cpu`，
+再把 sha256 回填 plan 并上传。
 只有 I / ALL 臂读取库；B / E 不需要。
 
 检查：`bash train_scripts/v1_tier/Run6/prepare_assets.sh [--check-only] [--arm ARM_ID]`
@@ -43,11 +45,10 @@ bash train_scripts/v1_tier/Run6/diagnose_one.sh ALL_SYSU best 42
 # 全套 8 臂（每个数据集内按 B -> I -> E -> ALL 顺序；需 APPROVED=1 且 plan stage approved=true，保证 B best 作为诊断参考先完成）
 APPROVED=1 bash train_scripts/v1_tier/Run6/train_screen.sh
 # 或后台队列（每臂 train -> diagnose best/last/epoch_010/030/059，末尾 summarize）
-# 队列会等待 GPU 显存空位（默认 MIN_FREE_MIB=20000），并行上限 MAX_PARALLEL=3，
-# 每个新任务至少需 PER_TASK_MIB=10000 空闲显存，并自动建缺失的 LEVIR 原型库。
-APPROVED=1 STAGE=main MIN_FREE_MIB=20000 MAX_PARALLEL=3 bash train_scripts/v1_tier/Run6/queue_gpu1.sh
-# 等 bqwang 的 GPU0 实验结束后自动排队启动（当前正在 GPU0 后台运行）：
-#   GPU=0 APPROVED=1 STAGE=main BACKGROUND=1 nohup bash .../queue_gpu1.sh > /tmp/run6_queue_launch.log 2>&1 &
+# 当前 GPU1 串行单列队列（2026-12-23 14:37 CST 启动，日志 /tmp/v1_run6_main_queue_gpu1.log）：
+GPU=1 APPROVED=1 STAGE=main MIN_FREE_MIB=3000 PER_TASK_MIB=3000 MAX_PARALLEL=1 \
+  BACKGROUND=1 LOG=/tmp/v1_run6_main_queue_gpu1.log bash train_scripts/v1_tier/Run6/queue_gpu1.sh --reset-failed
+# 通用并行队列（显存充足时）：MIN_FREE_MIB=20000 PER_TASK_MIB=10000 MAX_PARALLEL=3
 # 预演（不要求 approved，不写 state）
 STAGE=main bash train_scripts/v1_tier/Run6/queue_gpu1.sh --dry-run
 # 状态 / 重置失败任务 / 忽略旧 state 重跑
