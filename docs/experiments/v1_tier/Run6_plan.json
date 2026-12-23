@@ -7,7 +7,7 @@
     "path": "docs/temporary/TIER-CD_Run6_双时相证据解耦与结构修复改进方案.md",
     "sha256": "c061f98a8415e89379bfcb7ea3003dda6e8b1a1b143534ded727ef76aaadca20"
   },
-  "gpu": 0,
+  "gpu": 1,
   "seed": 42,
   "datasets": [
     "LEVIR-CD-256",
@@ -150,7 +150,7 @@
     "lr_head": 0.0003,
     "weight_decay": 0.0005,
     "warmup_epochs": 5,
-    "min_lr": 0.000001,
+    "min_lr": 1e-06,
     "clip_grad": 1.0,
     "precision": "bf16",
     "innovation_policy": "pulse",
@@ -163,7 +163,11 @@
     "ecsr_max_weight": 0.025,
     "ictpd_student_start": 10,
     "ecsr_student_start": 5,
-    "diagnostic_epochs": [10, 30, 59],
+    "diagnostic_epochs": [
+      10,
+      30,
+      59
+    ],
     "selection_metric": "strict_val_f1_unrounded"
   },
   "bank_assets": {
@@ -190,13 +194,29 @@
     "six_metrics_all_positive": true,
     "module_contribution": {
       "ictpd": {
-        "single": {"arm": "I", "vs": "B", "delta": "I-B"},
-        "with_ecsr": {"arm": "ALL", "vs": "E", "delta": "ALL-E"},
+        "single": {
+          "arm": "I",
+          "vs": "B",
+          "delta": "I-B"
+        },
+        "with_ecsr": {
+          "arm": "ALL",
+          "vs": "E",
+          "delta": "ALL-E"
+        },
         "require_combined_gain_positive": true
       },
       "ecsr": {
-        "single": {"arm": "E", "vs": "B", "delta": "E-B"},
-        "with_ictpd": {"arm": "ALL", "vs": "I", "delta": "ALL-I"},
+        "single": {
+          "arm": "E",
+          "vs": "B",
+          "delta": "E-B"
+        },
+        "with_ictpd": {
+          "arm": "ALL",
+          "vs": "I",
+          "delta": "ALL-I"
+        },
         "require_combined_gain_positive": true
       },
       "interaction": "F1(ALL) - F1(I) - F1(E) + F1(B)"
@@ -208,14 +228,26 @@
     "subset_seed": 42,
     "split": "val",
     "reference_arm": "B",
-    "kinds": ["best", "last", "epoch_010", "epoch_030", "epoch_059"]
+    "kinds": [
+      "best",
+      "last",
+      "epoch_010",
+      "epoch_030",
+      "epoch_059"
+    ]
   },
   "stages": {
     "main": {
       "approved": true,
       "arms": [
-        "ALL_LEVIR", "E_LEVIR", "I_LEVIR", "B_LEVIR",
-        "ALL_SYSU", "E_SYSU", "I_SYSU", "B_SYSU"
+        "ALL_LEVIR",
+        "E_LEVIR",
+        "I_LEVIR",
+        "B_LEVIR",
+        "ALL_SYSU",
+        "E_SYSU",
+        "I_SYSU",
+        "B_SYSU"
       ]
     }
   }
