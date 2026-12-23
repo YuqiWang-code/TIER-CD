@@ -176,8 +176,8 @@
     "LEVIR-CD-256": {
       "root": "CKPT_ROOT",
       "path": "v1_tier/assets/LEVIR-CD-256/ictpd_bank_k16.pth",
-      "sha256": null,
-      "note": "需按 LEVIR-CD-256 list/train.txt（7120 对）用 tools/build_ictpd_bank.py 建库后放到 CKPT_ROOT/v1_tier/assets/LEVIR-CD-256/ictpd_bank_k16.pth 并回填 sha256；未建库前 prepare_assets/训练报错。"
+      "sha256": "528fb720446bb9228643f681f8643535803c4a97a899820191081656408858ed",
+      "note": "2026-12-23 由 tools/build_ictpd_bank.py 按 LEVIR-CD-256 list/train.txt（7120 对）在 CPU 构建（--device cpu，seed 2026，k=16，pairs=512，tokens_per_frame=64）；位于 CKPT_ROOT/v1_tier/assets/LEVIR-CD-256/ictpd_bank_k16.pth，ICTPD I/ALL 臂共用。"
     }
   },
   "gates": {
