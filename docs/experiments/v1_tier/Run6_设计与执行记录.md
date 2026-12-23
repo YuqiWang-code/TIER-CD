@@ -119,7 +119,7 @@
 
 ## 6. 尚未执行 / 下一步
 
-1. **GPU0 队列执行中**：LEVIR 库已建好并回填；`B_LEVIR`/`E_LEVIR` 完成；`B_SYSU` 预计 16:05 CST 完成；之后由恢复脚本重新启动的队列在 bqwang 释放 GPU0（≥20 GiB 空闲 / 每任务 ≥10 GiB）后并行执行剩余 4 个训练（`I_LEVIR`、`ALL_LEVIR`、`E_SYSU`、`ALL_SYSU`，最多 3 路）和全部 40 个诊断任务。
+1. **GPU0 队列执行中**：LEVIR 库已建好并回填；`B_LEVIR`/`E_LEVIR` 完成；`B_SYSU` 预计 16:05 CST 完成；之后由恢复脚本重新启动的队列在 bqwang 释放 GPU0（≥20 GiB 空闲 / 每任务 ≥10 GiB）后并行执行剩余 5 个训练（`E_SYSU`、`I_SYSU`、`ALL_SYSU`、`I_LEVIR`、`ALL_LEVIR`，最多 3 路）和全部诊断任务。
 2. 训练/诊断/汇总全部完成后：同步 8 臂产物 → `summarize_v6_val.py` 生成 `Run6_main_report.json` → `collect_metrics.py --version v1_tier` 写指标表 → 回填本记录与 README/AGENTS；仅在预注册门槛通过且候选冻结后才访问测试集。
 
 ## 7. 证据边界
