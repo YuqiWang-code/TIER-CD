@@ -1,0 +1,15 @@
+
+===== 2026-12-23T00:27:22Z /home/yqwang/miniforge3/envs/tiercd/bin/python /home/yqwang/projects/TIER-CD/tools/build_ictpd_bank.py --dataset LEVIR-CD-256 --data-root /share_datasets/CD --output /share_datasets/yqwang/checkpoints/TIER-CD/v1_tier/assets/LEVIR-CD-256/ictpd_bank_k16.pth --device cuda:0 =====
+[ictpd-bank] dataset=LEVIR-CD-256 train_pairs=7120 sampled=512 list=/share_datasets/CD/LEVIR-CD-256/list/train.txt
+Traceback (most recent call last):
+  File "/home/yqwang/projects/TIER-CD/tools/build_ictpd_bank.py", line 418, in <module>
+    raise SystemExit(main())
+  File "/home/yqwang/projects/TIER-CD/tools/build_ictpd_bank.py", line 413, in main
+    build_bank(args)
+  File "/home/yqwang/projects/TIER-CD/tools/build_ictpd_bank.py", line 324, in build_bank
+    centers, _assign, counts = spherical_kmeans(
+  File "/home/yqwang/projects/TIER-CD/tools/build_ictpd_bank.py", line 178, in spherical_kmeans
+    centers = _initial_centers(tokens, k, seed)
+  File "/home/yqwang/projects/TIER-CD/tools/build_ictpd_bank.py", line 150, in _initial_centers
+    chosen.append(int(torch.multinomial(distance, 1, generator=generator).item()))
+RuntimeError: Expected a 'cuda' device type for generator but found 'cpu'

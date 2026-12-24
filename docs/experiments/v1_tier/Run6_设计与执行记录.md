@@ -1,9 +1,9 @@
 # TIER-CD Run6 设计与执行记录
 
-状态：**实现、工具、训练脚本、预注册 plan 与本地 CPU 测试已完成；2026-12-23 用户批准在物理 GPU0 排队（等 bqwang 实验结束/出现大显存空位后自动建库并启动训练，能并行就并行）；`main.approved=true`、`gpu=0`；LEVIR-CD-256 的 K=16 训练集原型库由队列首任务自动构建并回填 sha256；test 未访问。**  
+状态：**实现、工具、训练脚本、预注册 plan、8 臂完整训练、40 份诊断与汇总全部完成（2026-12-24 08:52 CST 探查确认）；`main.approved=true`、`gpu=1`；LEVIR-CD-256 K=16 训练集原型库已构建（sha256 `528fb720446bb9228643f681f8643535803c4a97a899820191081656408858ed`）；8 臂 strict-val 已回填指标表与 README；无任何候选通过预注册 performance 门，test 未访问。**  
 日期：2026-12-22 · 版本：`v1_tier`  
 方案来源：[Run6 改进方案](../../temporary/TIER-CD_Run6_双时相证据解耦与结构修复改进方案.md)（sha256 `c061f98a8415e89379bfcb7ea3003dda6e8b1a1b143534ded727ef76aaadca20`）  
-机器可读注册：[Run6_plan.json](Run6_plan.json)（schema `run6-plan-1`；唯一 stage `main`，8 个 arm，`approved=true`，`gpu=0`）
+机器可读注册：[Run6_plan.json](Run6_plan.json)（schema `run6-plan-1`；唯一 stage `main`，8 个 arm，`approved=true`，`gpu=1`）
 
 ## 1. 本轮目标与 8 组实验
 
@@ -117,11 +117,36 @@
 - **`I_SYSU` OOM 失败**：bqwang 的新进程（GPU0 约 28 GiB）在 13:30 CST 启动，与 `B_SYSU` 共享后显存耗尽（`train.py` 1090 行/`engine.py` 362/`model.py` 379），`I_SYSU` 退出 1；旧控制器不自动重试失败任务且 `summarize:main` 已被依赖传播标记失败，队列停在 `waiting for GPU0: free=1220 MiB < 10000`。
 - **恢复措施（14:37 CST 更新）**：用户指示 GPU0 上正在跑的 `B_SYSU` 跑完即停用 GPU0，剩余队列改到 GPU1 串行单列运行。已停止 GPU0 恢复脚本；`Run6_plan.json` 改为 `gpu=1`（commit `698cecb`）；状态文件中将 `train:B_SYSU` 标记为 completed（避免 GPU1 队列重复启动，实际仍由 GPU0 孤儿进程训练，完训后需核验 summary）、重置所有 failed 任务；以 `GPU=1 APPROVED=1 STAGE=main MIN_FREE_MIB=3000 PER_TASK_MIB=3000 MAX_PARALLEL=1 BACKGROUND=1 LOG=/tmp/v1_run6_main_queue_gpu1.log bash train_scripts/v1_tier/Run6/queue_gpu1.sh --reset-failed` 启动 GPU1 串行队列（pid 3668377）。**14:37 CST 已启动 `I_LEVIR`**（GPU1 空闲 3554 MiB，占用约 2.7 GiB），之后按队列顺序依次 `ALL_LEVIR`、`I_SYSU`、`E_SYSU`、`ALL_SYSU`，最后全部诊断与 summarize。GPU0 仅保留 `B_SYSU` 至其完训（预计 16:05 CST），之后不再使用。
 
+### 5.4 最终执行与结果（2026-12-24 08:52 CST 探查）
+
+- **队列与产出**：`Run6_queue_state.json` 为 `completed`（2026-12-23T18:11:06Z；completed 49 / failed 0 / pending 0 / running 0）；`Run6_main_report.json`（90,106 B，complete=true）含 8 臂全部 `complete`、40 份 `diagnostics_val_{best,last,epoch_010,epoch_030,epoch_059}.json` 齐全。`I_SYSU` 在清理 OOM 遗留输出目录后由监督脚本（supervisor）以 `--reset-failed` 重启队列补跑成功（8584 s），`summarize:main` exit 0。所有 8 臂训练均完成 200/200 轮（日志 `DONE`，exit 0）。
+- **最佳 strict-val 指标（SYSU-CD-256 / LEVIR-CD-256，seed 42，200 轮；数值×100）**：
+
+| 数据集 | 臂 | 最佳轮 | Precision | Recall | F1 | IoU | OA | Kappa | Tail20 F1 |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| LEVIR-CD-256 | B | 131 | 91.1189 | 90.8046 | 90.9615 | 83.4214 | 99.2427 | 90.5663 | 90.7821 |
+| LEVIR-CD-256 | I（ICTPD-v6） | 162 | 91.2506 | 90.5329 | 90.8904 | 83.3019 | 99.2384 | 90.4930 | 90.7036 |
+| LEVIR-CD-256 | E（ECSR-v6） | 127 | 91.0993 | 90.6637 | 90.8810 | 83.2861 | 99.2365 | 90.4825 | 90.6321 |
+| LEVIR-CD-256 | ALL | 143 | 91.0875 | 90.7036 | 90.8952 | 83.3099 | 99.2374 | 90.4972 | 90.7100 |
+| SYSU-CD-256 | B | 8 | 83.1277 | 78.9683 | 80.9946 | 68.0597 | 92.0213 | 75.9496 | 79.5567 |
+| SYSU-CD-256 | I（ICTPD-v6） | 24 | 83.9192 | 78.4537 | 81.0945 | 68.2007 | 92.1246 | 76.1280 | 79.1096 |
+| SYSU-CD-256 | E（ECSR-v6） | 23 | 84.1871 | 78.3855 | 81.1828 | 68.3258 | 92.1768 | 76.2526 | 79.4415 |
+| SYSU-CD-256 | ALL | 27 | 85.0472 | 77.9674 | 81.3536 | 68.5680 | 92.3053 | 76.5175 | 79.4587 |
+
+- **预注册门控（`Run6_main_report.json`）**：
+  * `performance`（F1 ≥ B+0.50pp、IoU>0 同向、Tail20 ≥ B−0.30pp）：LEVIR 的 I/E/ALL 全部 fail（F1 Δ −0.0711 / −0.0805 / −0.0663 pp，IoU Δ −0.1196 / −0.1353 / −0.1115 pp）；SYSU 的 I fail（F1 +0.0998 pp、Tail20 −0.4471 pp < −0.30pp）、E fail（F1 +0.1881 pp）、ALL fail（F1 +0.3589 pp）。B 自身作为参考通过。
+  * `six_metrics_all_positive`：8 臂中全部非 B 臂均为 false。LEVIR 的 I 仅 Precision +0.1318 pp 为正（其余五项为负），E / ALL 六项均为负；SYSU 的 I/E/ALL 仅 Recall 为负其余五项为正（I：P +0.7915 / R −0.5146 / F1 +0.0998 / IoU +0.1411 / OA +0.1033 / Kappa +0.1783 pp；E：P +1.0594 / R −0.5828 / F1 +0.1881 / IoU +0.2661 / OA +0.1555 / Kappa +0.3030 pp；ALL：P +1.9194 / R −1.0009 / F1 +0.3589 / IoU +0.5084 / OA +0.2840 / Kappa +0.5679 pp）。
+  * `module_contribution`：两数据集 `ictpd_pass=true`、`ecsr_pass=true`（报告规则仅要求 combined increment >0：LEVIR ALL−E +0.0142 pp、ALL−I +0.0048 pp；SYSU ALL−E +0.1708 pp、ALL−I +0.2591 pp；LEVIR `single_positive=false`，SYSU true）。
+  * report 无 `stop_rule` 字段；所有候选门槛均未通过，**test 未访问**。
+- **训练成本（summary 秒总和）**：LEVIR B 17,519 s / I 8,301 s / E 17,991 s / ALL 6,219 s；SYSU B 26,314 s / I 8,557 s / E 8,927 s / ALL 8,815 s；峰值显存 B 1,967 MB / I 2,210 MB / E 2,414 MB / ALL 2,539 MB。
+- **回填**：产物已同步本地（138/138 文件）；`docs/experiment_metrics.xlsx` 的 `v1_tier` 由 19 行增至 27 行（新增 8 条 Run6 strict-val 记录，`final test pending`）；`docs/experiments/v1_tier/Run6_main_report.json` 已归档（与 `outputs/v1_tier/Run6_main_report.json` 同一文件）；README/AGENTS 已更新。
+
 ## 6. 尚未执行 / 下一步
 
-1. **GPU1 串行队列执行中**：LEVIR 库已建好并回填；`B_LEVIR`/`E_LEVIR` 完成；`B_SYSU` 仍在 GPU0 训练（预计 16:05 CST 完训，跑完即停用 GPU0，需核验 summary）；GPU1 串行队列（`MAX_PARALLEL=1`）14:37 CST 已启动 `I_LEVIR`，随后依次 `ALL_LEVIR`、`I_SYSU`、`E_SYSU`、`ALL_SYSU` 及全部诊断/汇总。
-2. 训练/诊断/汇总全部完成后：同步 8 臂产物 → `summarize_v6_val.py` 生成 `Run6_main_report.json` → `collect_metrics.py --version v1_tier` 写指标表 → 回填本记录与 README/AGENTS；仅在预注册门槛通过且候选冻结后才访问测试集。
+1. **Run6 结果审阅**：8 臂均未通过预注册 `performance` 门（SYSU 单点为 E +0.1881pp、ALL +0.3589pp，但 I/E/ALL 均 Recall 下降且 LEVIR 全面下降）；`module_contribution` 规则按报告为 pass 但 `single_positive` 在 LEVIR 为 false，不能作为继续依据。是否访问测试、进入新一轮或停止由用户决定；**不要自动访问 test 或启动新训练**。
+2. **Run5 module/controls/seeds** 仍待用户审阅批准（Run5 B/P/R 已记录，P/R 未过全部门槛）；Run6 运行已结束，GPU0/GPU1 无本仓库进程。
+3. 每次改 `models/`、`tools/`、`train_scripts/` 后复跑本地 `python -m pytest tests -q`（当前 425/427 passed 记录见 §5）与 `tools/smoke_run6.py --device cpu`。
 
 ## 7. 证据边界
 
-Run6 训练进行中：`B_LEVIR` 与 `E_LEVIR` 的 strict-val 最佳 F1 分别为 0.909615（epoch 131）与 0.908810（epoch 127），`B_SYSU` 仍在 GPU0 训练（14:38 CST 约 epoch 152/200）；其余 5 臂（LEVIR `I`/`ALL`、SYSU `E`/`I`/`ALL`）在 GPU1 串行队列中依次执行（`I_LEVIR` 已于 14:37 CST 启动）。诊断与汇总尚未完成；以上运行门槛与协议均为预注册，尚未访问 test。实现遵循 `docs/temporary/TIER-CD_Run6_双时相证据解耦与结构修复改进方案.md`（sha256 见文首）。Run5 的 B/P/R 结果仍为当前最新已验证结论（见 [Run5 设计与执行记录](Run5_设计与执行记录.md)）。
+Run6 八臂训练、40 份诊断与 `Run6_main_report.json` 已完成（2026-12-24 08:52 CST 探查）；所有判定均来自严格验证集（每 epoch 全量 val，按未舍入 F1 选 best，统一 argmax 六项共用同一权重），未访问 test。实现遵循 `docs/temporary/TIER-CD_Run6_双时相证据解耦与结构修复改进方案.md`（sha256 见文首）。Run5 的 B/P/R 结果与现在的 Run6 结果均为单种子 strict-val；最终泛化需冻结后独立测试与跨数据集实验确认。

@@ -1,0 +1,8 @@
+
+===== 2026-12-23T15:46:00Z bash /home/yqwang/projects/TIER-CD/train_scripts/v1_tier/Run6/diagnose_one.sh ALL_SYSU epoch_059 42 =====
+[plan] arm 'ALL_SYSU' seed 42 stage 'main' approved (ictpd=v6_full ecsr=v6_full run=Run6_ALL_SYSU_seed42_strict)
+[2026-12-23T15:46:00Z] [diag] arm_id=ALL_SYSU dataset=SYSU kind=epoch_059 run=Run6_ALL_SYSU_seed42_strict device=cuda:0 (physical GPU1) ckpt=/share_datasets/yqwang/checkpoints/TIER-CD/v1_tier/Run6_ALL_SYSU_seed42_strict/SYSU-CD-256/diagnostic_epoch_059.pth reference_B=/share_datasets/yqwang/checkpoints/TIER-CD/v1_tier/Run6_B_SYSU_seed42_strict/SYSU-CD-256/SYSU-CD-256_best_F1=0.8099.pth
+[2026-12-23T15:46:00Z] [diag] output=/home/yqwang/outputs/TIER-CD/v1_tier/Run6_ALL_SYSU_seed42_strict/SYSU-CD-256/diagnostics_val_epoch_059.json
+[diagnose_v6] wrote /home/yqwang/outputs/TIER-CD/v1_tier/Run6_ALL_SYSU_seed42_strict/SYSU-CD-256/diagnostics_val_epoch_059.json
+[2026-12-23T15:46:11Z] [diag] wrote /home/yqwang/outputs/TIER-CD/v1_tier/Run6_ALL_SYSU_seed42_strict/SYSU-CD-256/diagnostics_val_epoch_059.json
+[2026-12-23T15:46:11Z] [diag] DONE arm_id=ALL_SYSU dataset=SYSU run=Run6_ALL_SYSU_seed42_strict kind=epoch_059

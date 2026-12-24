@@ -1,0 +1,2655 @@
+{
+  "schema": "run6-report-1",
+  "tool": "tools/summarize_v6_val.py",
+  "tool_version": "1.0",
+  "created_utc": "2026-12-23T18:11:06Z",
+  "dry_run": false,
+  "plan": {
+    "path": "/home/yqwang/projects/TIER-CD/docs/experiments/v1_tier/Run6_plan.json",
+    "sha256": "84fdfcd55e3dd9275cfdcbf7e104fdb06c9e35e24f580652b53cfc122e4623b9",
+    "schema": "run6-plan-1",
+    "run": "Run6"
+  },
+  "stage": "main",
+  "stage_approved": true,
+  "complete": true,
+  "required_arms": [
+    "B_LEVIR",
+    "I_LEVIR",
+    "E_LEVIR",
+    "ALL_LEVIR",
+    "B_SYSU",
+    "I_SYSU",
+    "E_SYSU",
+    "ALL_SYSU"
+  ],
+  "incomplete_arms": [],
+  "missing_arms": [],
+  "stage_missing_plan_arms": [],
+  "arms": {
+    "B_LEVIR": {
+      "id": "B_LEVIR",
+      "arm": "B",
+      "label": "LEVIR",
+      "dataset": "LEVIR-CD-256",
+      "run": "Run6_B_LEVIR_seed42_strict",
+      "output_dir": "/home/yqwang/outputs/TIER-CD/v1_tier/Run6_B_LEVIR_seed42_strict/LEVIR-CD-256",
+      "status": "complete",
+      "errors": [],
+      "warnings": [],
+      "summary": {
+        "best_f1": 0.9096148127697379,
+        "best_epoch": 131,
+        "best_checkpoint": "/share_datasets/yqwang/checkpoints/TIER-CD/v1_tier/Run6_B_LEVIR_seed42_strict/LEVIR-CD-256/LEVIR-CD-256_best_F1=0.9096.pth",
+        "best_checkpoint_sha256": "5f24c4f066ce381b9e6b04459d66b6a4f4ea84a4648cd182774b434622713984",
+        "epochs": 200,
+        "epochs_planned": 200,
+        "seed": 42,
+        "impl_version": "run6-evidence-1",
+        "protocol": "strict",
+        "eval_split": "val",
+        "router_mode": "off",
+        "innovation": {
+          "ictpd_mode": "off",
+          "ecsr_mode": "off",
+          "router_mode": "off",
+          "policy": "pulse",
+          "start": 5,
+          "ramp": 5,
+          "decay_start": 30,
+          "end": 60,
+          "ecsr_student_start": 5,
+          "ictpd_student_start": 10,
+          "evidence_start": 10,
+          "ictpd_weight": 0.0,
+          "ecsr_weight": 0.0
+        },
+        "params_m": 2.894018,
+        "train_params_m": 2.894018,
+        "flops_g": 1.062109184,
+        "test_pending": true,
+        "finished": "2026-12-23 13:20:01"
+      },
+      "best": {
+        "epoch": 131,
+        "tp": 2557302,
+        "fp": 249254,
+        "fn": 258966,
+        "tn": 64043342,
+        "precision": 0.9111886596953704,
+        "recall": 0.9080463933120001,
+        "f1": 0.9096148127702379,
+        "iou": 0.834214205606745,
+        "oa": 0.9924269318580627,
+        "kappa": 0.9056627244437689
+      },
+      "last": {
+        "epoch": 199,
+        "tp": 2548621,
+        "fp": 248114,
+        "fn": 267647,
+        "tn": 64044482,
+        "precision": 0.9112844084262541,
+        "recall": 0.9049639451927161,
+        "f1": 0.9081131793444615,
+        "iou": 0.8316916755156505,
+        "oa": 0.9923145622014999,
+        "kappa": 0.9041027941666449
+      },
+      "tail20": {
+        "epochs": [
+          180,
+          181,
+          182,
+          183,
+          184,
+          185,
+          186,
+          187,
+          188,
+          189,
+          190,
+          191,
+          192,
+          193,
+          194,
+          195,
+          196,
+          197,
+          198,
+          199
+        ],
+        "mean_f1": 0.9078208033810815
+      },
+      "cost": {
+        "epochs_logged": 200,
+        "seconds_total": 17519.1,
+        "seconds_mean": 87.59549999999999,
+        "summary_peak_alloc_mb": 1966.98974609375,
+        "summary_peak_reserved_mb": 2040.0,
+        "train_params_m": 2.894018,
+        "flops_g": 1.062109184
+      },
+      "diagnostics": {
+        "best": {
+          "present": true,
+          "path": "/home/yqwang/outputs/TIER-CD/v1_tier/Run6_B_LEVIR_seed42_strict/LEVIR-CD-256/diagnostics_val_best.json",
+          "sha256": "d5bd74acb9565892d9d95b0b46220957aa7ba7f8d7e3d9cc0123a30a311e78ee",
+          "schema": "run6-diagnostics-1",
+          "subset_size": 256
+        },
+        "last": {
+          "present": true,
+          "path": "/home/yqwang/outputs/TIER-CD/v1_tier/Run6_B_LEVIR_seed42_strict/LEVIR-CD-256/diagnostics_val_last.json",
+          "sha256": "5757dc7c83e7a79a0f63dfc4b81c485fe01bbc885feb53d15a1c9eb29f98ea37",
+          "schema": "run6-diagnostics-1",
+          "subset_size": 256
+        },
+        "epoch_010": {
+          "present": true,
+          "path": "/home/yqwang/outputs/TIER-CD/v1_tier/Run6_B_LEVIR_seed42_strict/LEVIR-CD-256/diagnostics_val_epoch_010.json",
+          "sha256": "63623adba06424ee2b62665120328a4f0fc1ad2a64f9d07a05c67df0ed5015e8",
+          "schema": "run6-diagnostics-1",
+          "subset_size": 256
+        },
+        "epoch_030": {
+          "present": true,
+          "path": "/home/yqwang/outputs/TIER-CD/v1_tier/Run6_B_LEVIR_seed42_strict/LEVIR-CD-256/diagnostics_val_epoch_030.json",
+          "sha256": "5862610c55f5bfdb70641ca3521c32783049323b43a0b8ca2b925d1624a87bae",
+          "schema": "run6-diagnostics-1",
+          "subset_size": 256
+        },
+        "epoch_059": {
+          "present": true,
+          "path": "/home/yqwang/outputs/TIER-CD/v1_tier/Run6_B_LEVIR_seed42_strict/LEVIR-CD-256/diagnostics_val_epoch_059.json",
+          "sha256": "e2b442b53b30fd2105d249a9603586e2e08f5a617c9a03242a078a631f6a4858",
+          "schema": "run6-diagnostics-1",
+          "subset_size": 256
+        }
+      }
+    },
+    "I_LEVIR": {
+      "id": "I_LEVIR",
+      "arm": "I",
+      "label": "LEVIR",
+      "dataset": "LEVIR-CD-256",
+      "run": "Run6_I_LEVIR_seed42_strict",
+      "output_dir": "/home/yqwang/outputs/TIER-CD/v1_tier/Run6_I_LEVIR_seed42_strict/LEVIR-CD-256",
+      "status": "complete",
+      "errors": [],
+      "warnings": [],
+      "summary": {
+        "best_f1": 0.9089035941550536,
+        "best_epoch": 162,
+        "best_checkpoint": "/share_datasets/yqwang/checkpoints/TIER-CD/v1_tier/Run6_I_LEVIR_seed42_strict/LEVIR-CD-256/LEVIR-CD-256_best_F1=0.9089.pth",
+        "best_checkpoint_sha256": "88664447339743cea5c0df0d1cbe487472d6e7d05817c00ad0d29f9dacb212ca",
+        "epochs": 200,
+        "epochs_planned": 200,
+        "seed": 42,
+        "impl_version": "run6-evidence-1",
+        "protocol": "strict",
+        "eval_split": "val",
+        "router_mode": "off",
+        "innovation": {
+          "ictpd_mode": "v6_full",
+          "ecsr_mode": "off",
+          "router_mode": "off",
+          "policy": "pulse",
+          "start": 5,
+          "ramp": 5,
+          "decay_start": 30,
+          "end": 60,
+          "ecsr_student_start": 5,
+          "ictpd_student_start": 10,
+          "evidence_start": 10,
+          "ictpd_weight": 0.025,
+          "ecsr_weight": 0.0
+        },
+        "params_m": 2.894018,
+        "train_params_m": 5.124386,
+        "flops_g": 1.062109184,
+        "test_pending": true,
+        "finished": "2026-12-23 16:56:28"
+      },
+      "best": {
+        "epoch": 162,
+        "tp": 2549650,
+        "fp": 244468,
+        "fn": 266618,
+        "tn": 64048128,
+        "precision": 0.9125062005255326,
+        "recall": 0.9053293223514239,
+        "f1": 0.9089035941555537,
+        "iou": 0.8330185942204751,
+        "oa": 0.9923842251300812,
+        "kappa": 0.9049296555008792
+      },
+      "last": {
+        "epoch": 199,
+        "tp": 2545212,
+        "fp": 245861,
+        "fn": 271056,
+        "tn": 64046735,
+        "precision": 0.9119116554816015,
+        "recall": 0.9037534780070646,
+        "f1": 0.9078142385134059,
+        "iou": 0.8311903254239126,
+        "oa": 0.9922973364591599,
+        "kappa": 0.9037950755011748
+      },
+      "tail20": {
+        "epochs": [
+          180,
+          181,
+          182,
+          183,
+          184,
+          185,
+          186,
+          187,
+          188,
+          189,
+          190,
+          191,
+          192,
+          193,
+          194,
+          195,
+          196,
+          197,
+          198,
+          199
+        ],
+        "mean_f1": 0.9070355220694729
+      },
+      "cost": {
+        "epochs_logged": 200,
+        "seconds_total": 8301.000000000002,
+        "seconds_mean": 41.50500000000001,
+        "summary_peak_alloc_mb": 2210.32861328125,
+        "summary_peak_reserved_mb": 2318.0,
+        "train_params_m": 5.124386,
+        "flops_g": 1.062109184
+      },
+      "diagnostics": {
+        "best": {
+          "present": true,
+          "path": "/home/yqwang/outputs/TIER-CD/v1_tier/Run6_I_LEVIR_seed42_strict/LEVIR-CD-256/diagnostics_val_best.json",
+          "sha256": "aa1495a15ac9c556f2e3d3915cbfbbeac592d91be5b5f65e2bac9921dcad62be",
+          "schema": "run6-diagnostics-1",
+          "subset_size": 256
+        },
+        "last": {
+          "present": true,
+          "path": "/home/yqwang/outputs/TIER-CD/v1_tier/Run6_I_LEVIR_seed42_strict/LEVIR-CD-256/diagnostics_val_last.json",
+          "sha256": "cf8dcfc6e0d5fce5d3027f9f9a288d475bd65815285851f3165312e56a595de4",
+          "schema": "run6-diagnostics-1",
+          "subset_size": 256
+        },
+        "epoch_010": {
+          "present": true,
+          "path": "/home/yqwang/outputs/TIER-CD/v1_tier/Run6_I_LEVIR_seed42_strict/LEVIR-CD-256/diagnostics_val_epoch_010.json",
+          "sha256": "8c0dd20a274e40f4c274889019be6bdcf5a2062e803cb62156b377bff6c95260",
+          "schema": "run6-diagnostics-1",
+          "subset_size": 256
+        },
+        "epoch_030": {
+          "present": true,
+          "path": "/home/yqwang/outputs/TIER-CD/v1_tier/Run6_I_LEVIR_seed42_strict/LEVIR-CD-256/diagnostics_val_epoch_030.json",
+          "sha256": "f17c0dbd22732cdd70f0e825a1e61c121f932ef3eedaf11d46520021591eb419",
+          "schema": "run6-diagnostics-1",
+          "subset_size": 256
+        },
+        "epoch_059": {
+          "present": true,
+          "path": "/home/yqwang/outputs/TIER-CD/v1_tier/Run6_I_LEVIR_seed42_strict/LEVIR-CD-256/diagnostics_val_epoch_059.json",
+          "sha256": "3d287447d4a43709b727a49ec89221e3e0abc0fe851ccaf7a26ed9e674658a9e",
+          "schema": "run6-diagnostics-1",
+          "subset_size": 256
+        }
+      }
+    },
+    "E_LEVIR": {
+      "id": "E_LEVIR",
+      "arm": "E",
+      "label": "LEVIR",
+      "dataset": "LEVIR-CD-256",
+      "run": "Run6_E_LEVIR_seed42_strict",
+      "output_dir": "/home/yqwang/outputs/TIER-CD/v1_tier/Run6_E_LEVIR_seed42_strict/LEVIR-CD-256",
+      "status": "complete",
+      "errors": [],
+      "warnings": [],
+      "summary": {
+        "best_f1": 0.9088099825784645,
+        "best_epoch": 127,
+        "best_checkpoint": "/share_datasets/yqwang/checkpoints/TIER-CD/v1_tier/Run6_E_LEVIR_seed42_strict/LEVIR-CD-256/LEVIR-CD-256_best_F1=0.9088.pth",
+        "best_checkpoint_sha256": "cb11cebdc79ef38e8b5e913d981432af8fe7964dd8a40f234a02d960c874bbae",
+        "epochs": 200,
+        "epochs_planned": 200,
+        "seed": 42,
+        "impl_version": "run6-evidence-1",
+        "protocol": "strict",
+        "eval_split": "val",
+        "router_mode": "off",
+        "innovation": {
+          "ictpd_mode": "off",
+          "ecsr_mode": "v6_full",
+          "router_mode": "off",
+          "policy": "pulse",
+          "start": 5,
+          "ramp": 5,
+          "decay_start": 30,
+          "end": 60,
+          "ecsr_student_start": 5,
+          "ictpd_student_start": 10,
+          "evidence_start": 10,
+          "ictpd_weight": 0.0,
+          "ecsr_weight": 0.025
+        },
+        "params_m": 2.894018,
+        "train_params_m": 2.894018,
+        "flops_g": 1.062109184,
+        "test_pending": true,
+        "finished": "2026-12-23 13:28:07"
+      },
+      "best": {
+        "epoch": 127,
+        "tp": 2553333,
+        "fp": 249468,
+        "fn": 262935,
+        "tn": 64043128,
+        "precision": 0.910993324178206,
+        "recall": 0.9066370814141268,
+        "f1": 0.9088099825789646,
+        "iou": 0.8328613422682188,
+        "oa": 0.9923646003007889,
+        "kappa": 0.9048254936768316
+      },
+      "last": {
+        "epoch": 199,
+        "tp": 2549911,
+        "fp": 255641,
+        "fn": 266357,
+        "tn": 64036955,
+        "precision": 0.9088803201651582,
+        "recall": 0.9054219981905132,
+        "f1": 0.9071478631475216,
+        "iou": 0.8300737424188022,
+        "oa": 0.9922216236591339,
+        "kappa": 0.9030886669411184
+      },
+      "tail20": {
+        "epochs": [
+          180,
+          181,
+          182,
+          183,
+          184,
+          185,
+          186,
+          187,
+          188,
+          189,
+          190,
+          191,
+          192,
+          193,
+          194,
+          195,
+          196,
+          197,
+          198,
+          199
+        ],
+        "mean_f1": 0.9063211375551207
+      },
+      "cost": {
+        "epochs_logged": 200,
+        "seconds_total": 17990.599999999995,
+        "seconds_mean": 89.95299999999997,
+        "summary_peak_alloc_mb": 2414.24365234375,
+        "summary_peak_reserved_mb": 2496.0,
+        "train_params_m": 2.894018,
+        "flops_g": 1.062109184
+      },
+      "diagnostics": {
+        "best": {
+          "present": true,
+          "path": "/home/yqwang/outputs/TIER-CD/v1_tier/Run6_E_LEVIR_seed42_strict/LEVIR-CD-256/diagnostics_val_best.json",
+          "sha256": "b4525bf9c007e489fb53634b16ca12405d0977e132bd5adbe3c886f46dd5a0b3",
+          "schema": "run6-diagnostics-1",
+          "subset_size": 256
+        },
+        "last": {
+          "present": true,
+          "path": "/home/yqwang/outputs/TIER-CD/v1_tier/Run6_E_LEVIR_seed42_strict/LEVIR-CD-256/diagnostics_val_last.json",
+          "sha256": "17f4519bd0eef6bd2d8271943568b39a7536a4c49c54a158e5dad19fc247cb19",
+          "schema": "run6-diagnostics-1",
+          "subset_size": 256
+        },
+        "epoch_010": {
+          "present": true,
+          "path": "/home/yqwang/outputs/TIER-CD/v1_tier/Run6_E_LEVIR_seed42_strict/LEVIR-CD-256/diagnostics_val_epoch_010.json",
+          "sha256": "3eb559cfdfb2335571bc4269199eb61be73130c4913dd26b90baee1dcee0f86e",
+          "schema": "run6-diagnostics-1",
+          "subset_size": 256
+        },
+        "epoch_030": {
+          "present": true,
+          "path": "/home/yqwang/outputs/TIER-CD/v1_tier/Run6_E_LEVIR_seed42_strict/LEVIR-CD-256/diagnostics_val_epoch_030.json",
+          "sha256": "60c574a17af35958753173bfb35faac4f9d232f72395683f5ddf54a68006d8c2",
+          "schema": "run6-diagnostics-1",
+          "subset_size": 256
+        },
+        "epoch_059": {
+          "present": true,
+          "path": "/home/yqwang/outputs/TIER-CD/v1_tier/Run6_E_LEVIR_seed42_strict/LEVIR-CD-256/diagnostics_val_epoch_059.json",
+          "sha256": "cbe137316fdf043ded68d181353c03dcfa804c23144908fa0f09936644d2c10f",
+          "schema": "run6-diagnostics-1",
+          "subset_size": 256
+        }
+      }
+    },
+    "ALL_LEVIR": {
+      "id": "ALL_LEVIR",
+      "arm": "ALL",
+      "label": "LEVIR",
+      "dataset": "LEVIR-CD-256",
+      "run": "Run6_ALL_LEVIR_seed42_strict",
+      "output_dir": "/home/yqwang/outputs/TIER-CD/v1_tier/Run6_ALL_LEVIR_seed42_strict/LEVIR-CD-256",
+      "status": "complete",
+      "errors": [],
+      "warnings": [],
+      "summary": {
+        "best_f1": 0.9089517149742022,
+        "best_epoch": 143,
+        "best_checkpoint": "/share_datasets/yqwang/checkpoints/TIER-CD/v1_tier/Run6_ALL_LEVIR_seed42_strict/LEVIR-CD-256/LEVIR-CD-256_best_F1=0.9090.pth",
+        "best_checkpoint_sha256": "0cbedd6216fcd801eccebefc7fec1f88cff72beb8515f63518716d9452a51844",
+        "epochs": 200,
+        "epochs_planned": 200,
+        "seed": 42,
+        "impl_version": "run6-evidence-1",
+        "protocol": "strict",
+        "eval_split": "val",
+        "router_mode": "off",
+        "innovation": {
+          "ictpd_mode": "v6_full",
+          "ecsr_mode": "v6_full",
+          "router_mode": "off",
+          "policy": "pulse",
+          "start": 5,
+          "ramp": 5,
+          "decay_start": 30,
+          "end": 60,
+          "ecsr_student_start": 5,
+          "ictpd_student_start": 10,
+          "evidence_start": 10,
+          "ictpd_weight": 0.025,
+          "ecsr_weight": 0.025
+        },
+        "params_m": 2.894018,
+        "train_params_m": 5.124386,
+        "flops_g": 1.062109184,
+        "test_pending": true,
+        "finished": "2026-12-23 18:40:36"
+      },
+      "best": {
+        "epoch": 143,
+        "tp": 2554457,
+        "fp": 249941,
+        "fn": 261811,
+        "tn": 64042655,
+        "precision": 0.9108753465093044,
+        "recall": 0.9070361911579438,
+        "f1": 0.9089517149747023,
+        "iou": 0.8330994397316034,
+        "oa": 0.9923743009567261,
+        "kappa": 0.9049722335513456
+      },
+      "last": {
+        "epoch": 199,
+        "tp": 2556612,
+        "fp": 261840,
+        "fn": 259656,
+        "tn": 64030756,
+        "precision": 0.9070979388685704,
+        "recall": 0.9078013882201552,
+        "f1": 0.907449527216969,
+        "iou": 0.8305790440101517,
+        "oa": 0.9922291040420532,
+        "kappa": 0.9033938131084156
+      },
+      "tail20": {
+        "epochs": [
+          180,
+          181,
+          182,
+          183,
+          184,
+          185,
+          186,
+          187,
+          188,
+          189,
+          190,
+          191,
+          192,
+          193,
+          194,
+          195,
+          196,
+          197,
+          198,
+          199
+        ],
+        "mean_f1": 0.9070996714346101
+      },
+      "cost": {
+        "epochs_logged": 200,
+        "seconds_total": 6218.699999999998,
+        "seconds_mean": 31.09349999999999,
+        "summary_peak_alloc_mb": 2539.34423828125,
+        "summary_peak_reserved_mb": 2680.0,
+        "train_params_m": 5.124386,
+        "flops_g": 1.062109184
+      },
+      "diagnostics": {
+        "best": {
+          "present": true,
+          "path": "/home/yqwang/outputs/TIER-CD/v1_tier/Run6_ALL_LEVIR_seed42_strict/LEVIR-CD-256/diagnostics_val_best.json",
+          "sha256": "54d4e37e1bfc7c86ed04fd19c756b6d0d985769330592b8a2bf6252b81147ea3",
+          "schema": "run6-diagnostics-1",
+          "subset_size": 256
+        },
+        "last": {
+          "present": true,
+          "path": "/home/yqwang/outputs/TIER-CD/v1_tier/Run6_ALL_LEVIR_seed42_strict/LEVIR-CD-256/diagnostics_val_last.json",
+          "sha256": "3284354ce04063b51c4ec82a606bb997b39711db3da3c86e75d0a7c0faaaea14",
+          "schema": "run6-diagnostics-1",
+          "subset_size": 256
+        },
+        "epoch_010": {
+          "present": true,
+          "path": "/home/yqwang/outputs/TIER-CD/v1_tier/Run6_ALL_LEVIR_seed42_strict/LEVIR-CD-256/diagnostics_val_epoch_010.json",
+          "sha256": "b0d204a695e1bd3c0d37341cb83ddd98b798bf7bf248d32867f2bdc2729e826d",
+          "schema": "run6-diagnostics-1",
+          "subset_size": 256
+        },
+        "epoch_030": {
+          "present": true,
+          "path": "/home/yqwang/outputs/TIER-CD/v1_tier/Run6_ALL_LEVIR_seed42_strict/LEVIR-CD-256/diagnostics_val_epoch_030.json",
+          "sha256": "a219ffbaa30a87310f556789fb12c9017d6adb0f582c64dcc68117f53fd29154",
+          "schema": "run6-diagnostics-1",
+          "subset_size": 256
+        },
+        "epoch_059": {
+          "present": true,
+          "path": "/home/yqwang/outputs/TIER-CD/v1_tier/Run6_ALL_LEVIR_seed42_strict/LEVIR-CD-256/diagnostics_val_epoch_059.json",
+          "sha256": "ee7a9221ca9d382bd123d1a7e5e61383c22def5fe4d747dcf5771fa74bf1aadd",
+          "schema": "run6-diagnostics-1",
+          "subset_size": 256
+        }
+      }
+    },
+    "B_SYSU": {
+      "id": "B_SYSU",
+      "arm": "B",
+      "label": "SYSU",
+      "dataset": "SYSU-CD-256",
+      "run": "Run6_B_SYSU_seed42_strict",
+      "output_dir": "/home/yqwang/outputs/TIER-CD/v1_tier/Run6_B_SYSU_seed42_strict/SYSU-CD-256",
+      "status": "complete",
+      "errors": [],
+      "warnings": [],
+      "summary": {
+        "best_f1": 0.8099464419485802,
+        "best_epoch": 8,
+        "best_checkpoint": "/share_datasets/yqwang/checkpoints/TIER-CD/v1_tier/Run6_B_SYSU_seed42_strict/SYSU-CD-256/SYSU-CD-256_best_F1=0.8099.pth",
+        "best_checkpoint_sha256": "70c24f81e5c76d446b680a4405f325c74421e653376ffb8a238a5aa430ddc47e",
+        "epochs": 200,
+        "epochs_planned": 200,
+        "seed": 42,
+        "impl_version": "run6-evidence-1",
+        "protocol": "strict",
+        "eval_split": "val",
+        "router_mode": "off",
+        "innovation": {
+          "ictpd_mode": "off",
+          "ecsr_mode": "off",
+          "router_mode": "off",
+          "policy": "pulse",
+          "start": 5,
+          "ramp": 5,
+          "decay_start": 30,
+          "end": 60,
+          "ecsr_student_start": 5,
+          "ictpd_student_start": 10,
+          "evidence_start": 10,
+          "ictpd_weight": 0.0,
+          "ecsr_weight": 0.0
+        },
+        "params_m": 2.894018,
+        "train_params_m": 2.894018,
+        "flops_g": 1.062109184,
+        "test_pending": true,
+        "finished": "2026-12-23 15:47:05"
+      },
+      "best": {
+        "epoch": 8,
+        "tp": 44567957,
+        "fp": 9045860,
+        "fn": 11869841,
+        "tn": 196660342,
+        "precision": 0.8312774484980243,
+        "recall": 0.7896827760714548,
+        "f1": 0.8099464419490799,
+        "iou": 0.6805966306891408,
+        "oa": 0.9202129325866699,
+        "kappa": 0.7594963276996445
+      },
+      "last": {
+        "epoch": 199,
+        "tp": 41270608,
+        "fp": 6098219,
+        "fn": 15167190,
+        "tn": 199607983,
+        "precision": 0.8712609244049889,
+        "recall": 0.7312582960802262,
+        "f1": 0.7951440093539309,
+        "iou": 0.659949417629204,
+        "oa": 0.9188789024353027,
+        "kappa": 0.7450504425166664
+      },
+      "tail20": {
+        "epochs": [
+          180,
+          181,
+          182,
+          183,
+          184,
+          185,
+          186,
+          187,
+          188,
+          189,
+          190,
+          191,
+          192,
+          193,
+          194,
+          195,
+          196,
+          197,
+          198,
+          199
+        ],
+        "mean_f1": 0.7955673566887403
+      },
+      "cost": {
+        "epochs_logged": 200,
+        "seconds_total": 26314.3,
+        "seconds_mean": 131.5715,
+        "summary_peak_alloc_mb": 1966.98974609375,
+        "summary_peak_reserved_mb": 2040.0,
+        "train_params_m": 2.894018,
+        "flops_g": 1.062109184
+      },
+      "diagnostics": {
+        "best": {
+          "present": true,
+          "path": "/home/yqwang/outputs/TIER-CD/v1_tier/Run6_B_SYSU_seed42_strict/SYSU-CD-256/diagnostics_val_best.json",
+          "sha256": "6e6a21ef1fdbf4a7f73a3808a2e64db7bfa022b57b6e6542f1e64e587117dad0",
+          "schema": "run6-diagnostics-1",
+          "subset_size": 256
+        },
+        "last": {
+          "present": true,
+          "path": "/home/yqwang/outputs/TIER-CD/v1_tier/Run6_B_SYSU_seed42_strict/SYSU-CD-256/diagnostics_val_last.json",
+          "sha256": "88166d7edaed69be393c90e641ed1f71832d103224ef24871fb83964e1836172",
+          "schema": "run6-diagnostics-1",
+          "subset_size": 256
+        },
+        "epoch_010": {
+          "present": true,
+          "path": "/home/yqwang/outputs/TIER-CD/v1_tier/Run6_B_SYSU_seed42_strict/SYSU-CD-256/diagnostics_val_epoch_010.json",
+          "sha256": "434177ef84c78574fa6b1afe0fe0f68b396db0b869fe5f3450f7029b5c52438f",
+          "schema": "run6-diagnostics-1",
+          "subset_size": 256
+        },
+        "epoch_030": {
+          "present": true,
+          "path": "/home/yqwang/outputs/TIER-CD/v1_tier/Run6_B_SYSU_seed42_strict/SYSU-CD-256/diagnostics_val_epoch_030.json",
+          "sha256": "467dc2601fb3393e6356990f0616d8500be6a2ab2b5a23c80bdec48d9563736b",
+          "schema": "run6-diagnostics-1",
+          "subset_size": 256
+        },
+        "epoch_059": {
+          "present": true,
+          "path": "/home/yqwang/outputs/TIER-CD/v1_tier/Run6_B_SYSU_seed42_strict/SYSU-CD-256/diagnostics_val_epoch_059.json",
+          "sha256": "6d451604d74acb7ff795559d1a92a14879444a7cb30d895034a94410e039f317",
+          "schema": "run6-diagnostics-1",
+          "subset_size": 256
+        }
+      }
+    },
+    "I_SYSU": {
+      "id": "I_SYSU",
+      "arm": "I",
+      "label": "SYSU",
+      "dataset": "SYSU-CD-256",
+      "run": "Run6_I_SYSU_seed42_strict",
+      "output_dir": "/home/yqwang/outputs/TIER-CD/v1_tier/Run6_I_SYSU_seed42_strict/SYSU-CD-256",
+      "status": "complete",
+      "errors": [],
+      "warnings": [],
+      "summary": {
+        "best_f1": 0.8109445635364475,
+        "best_epoch": 24,
+        "best_checkpoint": "/share_datasets/yqwang/checkpoints/TIER-CD/v1_tier/Run6_I_SYSU_seed42_strict/SYSU-CD-256/SYSU-CD-256_best_F1=0.8109.pth",
+        "best_checkpoint_sha256": "7d6074a91d91051508badb58a52e5727d19d7388db2e373f20cf7b56fe018a82",
+        "epochs": 200,
+        "epochs_planned": 200,
+        "seed": 42,
+        "impl_version": "run6-evidence-1",
+        "protocol": "strict",
+        "eval_split": "val",
+        "router_mode": "off",
+        "innovation": {
+          "ictpd_mode": "v6_full",
+          "ecsr_mode": "off",
+          "router_mode": "off",
+          "policy": "pulse",
+          "start": 5,
+          "ramp": 5,
+          "decay_start": 30,
+          "end": 60,
+          "ecsr_student_start": 5,
+          "ictpd_student_start": 10,
+          "evidence_start": 10,
+          "ictpd_weight": 0.025,
+          "ecsr_weight": 0.0
+        },
+        "params_m": 2.894018,
+        "train_params_m": 5.124386,
+        "flops_g": 1.062109184,
+        "test_pending": true,
+        "finished": "2026-12-24 02:09:46"
+      },
+      "best": {
+        "epoch": 24,
+        "tp": 44277531,
+        "fp": 8484567,
+        "fn": 12160267,
+        "tn": 197221635,
+        "precision": 0.839192008627102,
+        "recall": 0.7845368276062081,
+        "f1": 0.810944563536947,
+        "iou": 0.6820073637181886,
+        "oa": 0.921246208190918,
+        "kappa": 0.7612796897361542
+      },
+      "last": {
+        "epoch": 199,
+        "tp": 41062813,
+        "fp": 6267798,
+        "fn": 15374985,
+        "tn": 199438404,
+        "precision": 0.8675741160408853,
+        "recall": 0.727576455055883,
+        "f1": 0.7914318701754404,
+        "iou": 0.6548508525459195,
+        "oa": 0.9174393348693848,
+        "kappa": 0.7404584198017241
+      },
+      "tail20": {
+        "epochs": [
+          180,
+          181,
+          182,
+          183,
+          184,
+          185,
+          186,
+          187,
+          188,
+          189,
+          190,
+          191,
+          192,
+          193,
+          194,
+          195,
+          196,
+          197,
+          198,
+          199
+        ],
+        "mean_f1": 0.7910962230322788
+      },
+      "cost": {
+        "epochs_logged": 200,
+        "seconds_total": 8556.50000000001,
+        "seconds_mean": 42.78250000000005,
+        "summary_peak_alloc_mb": 2210.32861328125,
+        "summary_peak_reserved_mb": 2318.0,
+        "train_params_m": 5.124386,
+        "flops_g": 1.062109184
+      },
+      "diagnostics": {
+        "best": {
+          "present": true,
+          "path": "/home/yqwang/outputs/TIER-CD/v1_tier/Run6_I_SYSU_seed42_strict/SYSU-CD-256/diagnostics_val_best.json",
+          "sha256": "7c6ac728c85e0fe7c00a033e1e88aa55e5134abd4d3c2c02bacca3b6b30e8f0b",
+          "schema": "run6-diagnostics-1",
+          "subset_size": 256
+        },
+        "last": {
+          "present": true,
+          "path": "/home/yqwang/outputs/TIER-CD/v1_tier/Run6_I_SYSU_seed42_strict/SYSU-CD-256/diagnostics_val_last.json",
+          "sha256": "48d599d98b82fa78c263e75078ab403be556a7a66d25dbf4576b16490efa8390",
+          "schema": "run6-diagnostics-1",
+          "subset_size": 256
+        },
+        "epoch_010": {
+          "present": true,
+          "path": "/home/yqwang/outputs/TIER-CD/v1_tier/Run6_I_SYSU_seed42_strict/SYSU-CD-256/diagnostics_val_epoch_010.json",
+          "sha256": "fc7235309df553941f8b367a2b94a5f7b17b5e03f1f2371cc821199f2dbf5358",
+          "schema": "run6-diagnostics-1",
+          "subset_size": 256
+        },
+        "epoch_030": {
+          "present": true,
+          "path": "/home/yqwang/outputs/TIER-CD/v1_tier/Run6_I_SYSU_seed42_strict/SYSU-CD-256/diagnostics_val_epoch_030.json",
+          "sha256": "b9f35357668af231ce1d7558c4905e125ee732b501e3b545b2d93338028f7689",
+          "schema": "run6-diagnostics-1",
+          "subset_size": 256
+        },
+        "epoch_059": {
+          "present": true,
+          "path": "/home/yqwang/outputs/TIER-CD/v1_tier/Run6_I_SYSU_seed42_strict/SYSU-CD-256/diagnostics_val_epoch_059.json",
+          "sha256": "faff163ef17d2fdca22151c723e45c72efcd9199157e760a738185de0379921d",
+          "schema": "run6-diagnostics-1",
+          "subset_size": 256
+        }
+      }
+    },
+    "E_SYSU": {
+      "id": "E_SYSU",
+      "arm": "E",
+      "label": "SYSU",
+      "dataset": "SYSU-CD-256",
+      "run": "Run6_E_SYSU_seed42_strict",
+      "output_dir": "/home/yqwang/outputs/TIER-CD/v1_tier/Run6_E_SYSU_seed42_strict/SYSU-CD-256",
+      "status": "complete",
+      "errors": [],
+      "warnings": [],
+      "summary": {
+        "best_f1": 0.8118279364179369,
+        "best_epoch": 23,
+        "best_checkpoint": "/share_datasets/yqwang/checkpoints/TIER-CD/v1_tier/Run6_E_SYSU_seed42_strict/SYSU-CD-256/SYSU-CD-256_best_F1=0.8118.pth",
+        "best_checkpoint_sha256": "f31ead06fd441a0d28a87078ff99323e78bfbb52e68af6957467e0924ea46df4",
+        "epochs": 200,
+        "epochs_planned": 200,
+        "seed": 42,
+        "impl_version": "run6-evidence-1",
+        "protocol": "strict",
+        "eval_split": "val",
+        "router_mode": "off",
+        "innovation": {
+          "ictpd_mode": "off",
+          "ecsr_mode": "v6_full",
+          "router_mode": "off",
+          "policy": "pulse",
+          "start": 5,
+          "ramp": 5,
+          "decay_start": 30,
+          "end": 60,
+          "ecsr_student_start": 5,
+          "ictpd_student_start": 10,
+          "evidence_start": 10,
+          "ictpd_weight": 0.0,
+          "ecsr_weight": 0.025
+        },
+        "params_m": 2.894018,
+        "train_params_m": 2.894018,
+        "flops_g": 1.062109184,
+        "test_pending": true,
+        "finished": "2026-12-23 21:10:03"
+      },
+      "best": {
+        "epoch": 23,
+        "tp": 44239040,
+        "fp": 8309409,
+        "fn": 12198758,
+        "tn": 197396793,
+        "precision": 0.8418714698886736,
+        "recall": 0.7838548201331313,
+        "f1": 0.8118279364184363,
+        "iou": 0.6832578894098088,
+        "oa": 0.9217675514221192,
+        "kappa": 0.7625259385099091
+      },
+      "last": {
+        "epoch": 199,
+        "tp": 41131151,
+        "fp": 5957366,
+        "fn": 15306647,
+        "tn": 199748836,
+        "precision": 0.8734858012198601,
+        "recall": 0.7287873102348891,
+        "f1": 0.7946028215145106,
+        "iou": 0.6592041492190004,
+        "oa": 0.9188842277526855,
+        "kappa": 0.7445784089029569
+      },
+      "tail20": {
+        "epochs": [
+          180,
+          181,
+          182,
+          183,
+          184,
+          185,
+          186,
+          187,
+          188,
+          189,
+          190,
+          191,
+          192,
+          193,
+          194,
+          195,
+          196,
+          197,
+          198,
+          199
+        ],
+        "mean_f1": 0.7944149985622945
+      },
+      "cost": {
+        "epochs_logged": 200,
+        "seconds_total": 8927.199999999999,
+        "seconds_mean": 44.635999999999996,
+        "summary_peak_alloc_mb": 2414.24365234375,
+        "summary_peak_reserved_mb": 2496.0,
+        "train_params_m": 2.894018,
+        "flops_g": 1.062109184
+      },
+      "diagnostics": {
+        "best": {
+          "present": true,
+          "path": "/home/yqwang/outputs/TIER-CD/v1_tier/Run6_E_SYSU_seed42_strict/SYSU-CD-256/diagnostics_val_best.json",
+          "sha256": "17b2e152bfae3ce9792c244bb4cacbe96b51bc88ab0faf41cb0c40ea748583da",
+          "schema": "run6-diagnostics-1",
+          "subset_size": 256
+        },
+        "last": {
+          "present": true,
+          "path": "/home/yqwang/outputs/TIER-CD/v1_tier/Run6_E_SYSU_seed42_strict/SYSU-CD-256/diagnostics_val_last.json",
+          "sha256": "234b63571471cb1cc596ddc09f0bf56561e986023ec7206f08de69fecc1ec09a",
+          "schema": "run6-diagnostics-1",
+          "subset_size": 256
+        },
+        "epoch_010": {
+          "present": true,
+          "path": "/home/yqwang/outputs/TIER-CD/v1_tier/Run6_E_SYSU_seed42_strict/SYSU-CD-256/diagnostics_val_epoch_010.json",
+          "sha256": "586cc6a4e8a10de3067cd0eb7e40cfa091399c4637d1ee01aeb7c4705d4fc847",
+          "schema": "run6-diagnostics-1",
+          "subset_size": 256
+        },
+        "epoch_030": {
+          "present": true,
+          "path": "/home/yqwang/outputs/TIER-CD/v1_tier/Run6_E_SYSU_seed42_strict/SYSU-CD-256/diagnostics_val_epoch_030.json",
+          "sha256": "5da9673d5d62949160267036464603ab8fc9e69348546e87450837d3c7337c1f",
+          "schema": "run6-diagnostics-1",
+          "subset_size": 256
+        },
+        "epoch_059": {
+          "present": true,
+          "path": "/home/yqwang/outputs/TIER-CD/v1_tier/Run6_E_SYSU_seed42_strict/SYSU-CD-256/diagnostics_val_epoch_059.json",
+          "sha256": "038e5dbbc8417fe5b4720c53818071934ae322d325b9b478c51a2899b245aac7",
+          "schema": "run6-diagnostics-1",
+          "subset_size": 256
+        }
+      }
+    },
+    "ALL_SYSU": {
+      "id": "ALL_SYSU",
+      "arm": "ALL",
+      "label": "SYSU",
+      "dataset": "SYSU-CD-256",
+      "run": "Run6_ALL_SYSU_seed42_strict",
+      "output_dir": "/home/yqwang/outputs/TIER-CD/v1_tier/Run6_ALL_SYSU_seed42_strict/SYSU-CD-256",
+      "status": "complete",
+      "errors": [],
+      "warnings": [],
+      "summary": {
+        "best_f1": 0.8135355074160222,
+        "best_epoch": 27,
+        "best_checkpoint": "/share_datasets/yqwang/checkpoints/TIER-CD/v1_tier/Run6_ALL_SYSU_seed42_strict/SYSU-CD-256/SYSU-CD-256_best_F1=0.8135.pth",
+        "best_checkpoint_sha256": "83391d2fef3669c4b9ad29a7a5e73727a0155d49c49fa1572f700f35bf7839bc",
+        "epochs": 200,
+        "epochs_planned": 200,
+        "seed": 42,
+        "impl_version": "run6-evidence-1",
+        "protocol": "strict",
+        "eval_split": "val",
+        "router_mode": "off",
+        "innovation": {
+          "ictpd_mode": "v6_full",
+          "ecsr_mode": "v6_full",
+          "router_mode": "off",
+          "policy": "pulse",
+          "start": 5,
+          "ramp": 5,
+          "decay_start": 30,
+          "end": 60,
+          "ecsr_student_start": 5,
+          "ictpd_student_start": 10,
+          "evidence_start": 10,
+          "ictpd_weight": 0.025,
+          "ecsr_weight": 0.025
+        },
+        "params_m": 2.894018,
+        "train_params_m": 5.124386,
+        "flops_g": 1.062109184,
+        "test_pending": true,
+        "finished": "2026-12-23 23:37:24"
+      },
+      "best": {
+        "epoch": 27,
+        "tp": 44003078,
+        "fp": 7736524,
+        "fn": 12434720,
+        "tn": 197969678,
+        "precision": 0.8504719073795736,
+        "recall": 0.7796738986875427,
+        "f1": 0.8135355074165214,
+        "iou": 0.6856804501962639,
+        "oa": 0.9230528106689453,
+        "kappa": 0.7651749774152844
+      },
+      "last": {
+        "epoch": 199,
+        "tp": 41503462,
+        "fp": 6312398,
+        "fn": 14934336,
+        "tn": 199393804,
+        "precision": 0.8679852668131453,
+        "recall": 0.7353841480491496,
+        "f1": 0.7962015491101521,
+        "iou": 0.6614076870771846,
+        "oa": 0.9189501419067383,
+        "kappa": 0.7460493282282458
+      },
+      "tail20": {
+        "epochs": [
+          180,
+          181,
+          182,
+          183,
+          184,
+          185,
+          186,
+          187,
+          188,
+          189,
+          190,
+          191,
+          192,
+          193,
+          194,
+          195,
+          196,
+          197,
+          198,
+          199
+        ],
+        "mean_f1": 0.7945865437059206
+      },
+      "cost": {
+        "epochs_logged": 200,
+        "seconds_total": 8814.5,
+        "seconds_mean": 44.0725,
+        "summary_peak_alloc_mb": 2539.34423828125,
+        "summary_peak_reserved_mb": 2680.0,
+        "train_params_m": 5.124386,
+        "flops_g": 1.062109184
+      },
+      "diagnostics": {
+        "best": {
+          "present": true,
+          "path": "/home/yqwang/outputs/TIER-CD/v1_tier/Run6_ALL_SYSU_seed42_strict/SYSU-CD-256/diagnostics_val_best.json",
+          "sha256": "1f4526485c8035e47dbc061f2c9dc7882eb036f3201cc67dfb8815dde3e2084d",
+          "schema": "run6-diagnostics-1",
+          "subset_size": 256
+        },
+        "last": {
+          "present": true,
+          "path": "/home/yqwang/outputs/TIER-CD/v1_tier/Run6_ALL_SYSU_seed42_strict/SYSU-CD-256/diagnostics_val_last.json",
+          "sha256": "cfe5d1ff97e65de2c1e3ceea10d0cd5ec83670aa8f0002d113e6524ef3d4a77c",
+          "schema": "run6-diagnostics-1",
+          "subset_size": 256
+        },
+        "epoch_010": {
+          "present": true,
+          "path": "/home/yqwang/outputs/TIER-CD/v1_tier/Run6_ALL_SYSU_seed42_strict/SYSU-CD-256/diagnostics_val_epoch_010.json",
+          "sha256": "3ee2f291f2f1d8de37c165d2477ad8619c06c6bf65477995d319d542e75c5d09",
+          "schema": "run6-diagnostics-1",
+          "subset_size": 256
+        },
+        "epoch_030": {
+          "present": true,
+          "path": "/home/yqwang/outputs/TIER-CD/v1_tier/Run6_ALL_SYSU_seed42_strict/SYSU-CD-256/diagnostics_val_epoch_030.json",
+          "sha256": "f168b09eb79a6a91fe8affe6d7edb7bd61d269b622920788ef1eead7ae6d7f5f",
+          "schema": "run6-diagnostics-1",
+          "subset_size": 256
+        },
+        "epoch_059": {
+          "present": true,
+          "path": "/home/yqwang/outputs/TIER-CD/v1_tier/Run6_ALL_SYSU_seed42_strict/SYSU-CD-256/diagnostics_val_epoch_059.json",
+          "sha256": "db01395333fe8071a1b220ae3e7edf44baf6d8c9160efd9a91ad9b6c1cb018f3",
+          "schema": "run6-diagnostics-1",
+          "subset_size": 256
+        }
+      }
+    }
+  },
+  "datasets": {
+    "LEVIR-CD-256": {
+      "label": "LEVIR",
+      "arms": {
+        "B": {
+          "id": "B_LEVIR",
+          "arm": "B",
+          "label": "LEVIR",
+          "dataset": "LEVIR-CD-256",
+          "run": "Run6_B_LEVIR_seed42_strict",
+          "output_dir": "/home/yqwang/outputs/TIER-CD/v1_tier/Run6_B_LEVIR_seed42_strict/LEVIR-CD-256",
+          "status": "complete",
+          "errors": [],
+          "warnings": [],
+          "summary": {
+            "best_f1": 0.9096148127697379,
+            "best_epoch": 131,
+            "best_checkpoint": "/share_datasets/yqwang/checkpoints/TIER-CD/v1_tier/Run6_B_LEVIR_seed42_strict/LEVIR-CD-256/LEVIR-CD-256_best_F1=0.9096.pth",
+            "best_checkpoint_sha256": "5f24c4f066ce381b9e6b04459d66b6a4f4ea84a4648cd182774b434622713984",
+            "epochs": 200,
+            "epochs_planned": 200,
+            "seed": 42,
+            "impl_version": "run6-evidence-1",
+            "protocol": "strict",
+            "eval_split": "val",
+            "router_mode": "off",
+            "innovation": {
+              "ictpd_mode": "off",
+              "ecsr_mode": "off",
+              "router_mode": "off",
+              "policy": "pulse",
+              "start": 5,
+              "ramp": 5,
+              "decay_start": 30,
+              "end": 60,
+              "ecsr_student_start": 5,
+              "ictpd_student_start": 10,
+              "evidence_start": 10,
+              "ictpd_weight": 0.0,
+              "ecsr_weight": 0.0
+            },
+            "params_m": 2.894018,
+            "train_params_m": 2.894018,
+            "flops_g": 1.062109184,
+            "test_pending": true,
+            "finished": "2026-12-23 13:20:01"
+          },
+          "best": {
+            "epoch": 131,
+            "tp": 2557302,
+            "fp": 249254,
+            "fn": 258966,
+            "tn": 64043342,
+            "precision": 0.9111886596953704,
+            "recall": 0.9080463933120001,
+            "f1": 0.9096148127702379,
+            "iou": 0.834214205606745,
+            "oa": 0.9924269318580627,
+            "kappa": 0.9056627244437689
+          },
+          "last": {
+            "epoch": 199,
+            "tp": 2548621,
+            "fp": 248114,
+            "fn": 267647,
+            "tn": 64044482,
+            "precision": 0.9112844084262541,
+            "recall": 0.9049639451927161,
+            "f1": 0.9081131793444615,
+            "iou": 0.8316916755156505,
+            "oa": 0.9923145622014999,
+            "kappa": 0.9041027941666449
+          },
+          "tail20": {
+            "epochs": [
+              180,
+              181,
+              182,
+              183,
+              184,
+              185,
+              186,
+              187,
+              188,
+              189,
+              190,
+              191,
+              192,
+              193,
+              194,
+              195,
+              196,
+              197,
+              198,
+              199
+            ],
+            "mean_f1": 0.9078208033810815
+          },
+          "cost": {
+            "epochs_logged": 200,
+            "seconds_total": 17519.1,
+            "seconds_mean": 87.59549999999999,
+            "summary_peak_alloc_mb": 1966.98974609375,
+            "summary_peak_reserved_mb": 2040.0,
+            "train_params_m": 2.894018,
+            "flops_g": 1.062109184
+          },
+          "diagnostics": {
+            "best": {
+              "present": true,
+              "path": "/home/yqwang/outputs/TIER-CD/v1_tier/Run6_B_LEVIR_seed42_strict/LEVIR-CD-256/diagnostics_val_best.json",
+              "sha256": "d5bd74acb9565892d9d95b0b46220957aa7ba7f8d7e3d9cc0123a30a311e78ee",
+              "schema": "run6-diagnostics-1",
+              "subset_size": 256
+            },
+            "last": {
+              "present": true,
+              "path": "/home/yqwang/outputs/TIER-CD/v1_tier/Run6_B_LEVIR_seed42_strict/LEVIR-CD-256/diagnostics_val_last.json",
+              "sha256": "5757dc7c83e7a79a0f63dfc4b81c485fe01bbc885feb53d15a1c9eb29f98ea37",
+              "schema": "run6-diagnostics-1",
+              "subset_size": 256
+            },
+            "epoch_010": {
+              "present": true,
+              "path": "/home/yqwang/outputs/TIER-CD/v1_tier/Run6_B_LEVIR_seed42_strict/LEVIR-CD-256/diagnostics_val_epoch_010.json",
+              "sha256": "63623adba06424ee2b62665120328a4f0fc1ad2a64f9d07a05c67df0ed5015e8",
+              "schema": "run6-diagnostics-1",
+              "subset_size": 256
+            },
+            "epoch_030": {
+              "present": true,
+              "path": "/home/yqwang/outputs/TIER-CD/v1_tier/Run6_B_LEVIR_seed42_strict/LEVIR-CD-256/diagnostics_val_epoch_030.json",
+              "sha256": "5862610c55f5bfdb70641ca3521c32783049323b43a0b8ca2b925d1624a87bae",
+              "schema": "run6-diagnostics-1",
+              "subset_size": 256
+            },
+            "epoch_059": {
+              "present": true,
+              "path": "/home/yqwang/outputs/TIER-CD/v1_tier/Run6_B_LEVIR_seed42_strict/LEVIR-CD-256/diagnostics_val_epoch_059.json",
+              "sha256": "e2b442b53b30fd2105d249a9603586e2e08f5a617c9a03242a078a631f6a4858",
+              "schema": "run6-diagnostics-1",
+              "subset_size": 256
+            }
+          }
+        },
+        "I": {
+          "id": "I_LEVIR",
+          "arm": "I",
+          "label": "LEVIR",
+          "dataset": "LEVIR-CD-256",
+          "run": "Run6_I_LEVIR_seed42_strict",
+          "output_dir": "/home/yqwang/outputs/TIER-CD/v1_tier/Run6_I_LEVIR_seed42_strict/LEVIR-CD-256",
+          "status": "complete",
+          "errors": [],
+          "warnings": [],
+          "summary": {
+            "best_f1": 0.9089035941550536,
+            "best_epoch": 162,
+            "best_checkpoint": "/share_datasets/yqwang/checkpoints/TIER-CD/v1_tier/Run6_I_LEVIR_seed42_strict/LEVIR-CD-256/LEVIR-CD-256_best_F1=0.9089.pth",
+            "best_checkpoint_sha256": "88664447339743cea5c0df0d1cbe487472d6e7d05817c00ad0d29f9dacb212ca",
+            "epochs": 200,
+            "epochs_planned": 200,
+            "seed": 42,
+            "impl_version": "run6-evidence-1",
+            "protocol": "strict",
+            "eval_split": "val",
+            "router_mode": "off",
+            "innovation": {
+              "ictpd_mode": "v6_full",
+              "ecsr_mode": "off",
+              "router_mode": "off",
+              "policy": "pulse",
+              "start": 5,
+              "ramp": 5,
+              "decay_start": 30,
+              "end": 60,
+              "ecsr_student_start": 5,
+              "ictpd_student_start": 10,
+              "evidence_start": 10,
+              "ictpd_weight": 0.025,
+              "ecsr_weight": 0.0
+            },
+            "params_m": 2.894018,
+            "train_params_m": 5.124386,
+            "flops_g": 1.062109184,
+            "test_pending": true,
+            "finished": "2026-12-23 16:56:28"
+          },
+          "best": {
+            "epoch": 162,
+            "tp": 2549650,
+            "fp": 244468,
+            "fn": 266618,
+            "tn": 64048128,
+            "precision": 0.9125062005255326,
+            "recall": 0.9053293223514239,
+            "f1": 0.9089035941555537,
+            "iou": 0.8330185942204751,
+            "oa": 0.9923842251300812,
+            "kappa": 0.9049296555008792
+          },
+          "last": {
+            "epoch": 199,
+            "tp": 2545212,
+            "fp": 245861,
+            "fn": 271056,
+            "tn": 64046735,
+            "precision": 0.9119116554816015,
+            "recall": 0.9037534780070646,
+            "f1": 0.9078142385134059,
+            "iou": 0.8311903254239126,
+            "oa": 0.9922973364591599,
+            "kappa": 0.9037950755011748
+          },
+          "tail20": {
+            "epochs": [
+              180,
+              181,
+              182,
+              183,
+              184,
+              185,
+              186,
+              187,
+              188,
+              189,
+              190,
+              191,
+              192,
+              193,
+              194,
+              195,
+              196,
+              197,
+              198,
+              199
+            ],
+            "mean_f1": 0.9070355220694729
+          },
+          "cost": {
+            "epochs_logged": 200,
+            "seconds_total": 8301.000000000002,
+            "seconds_mean": 41.50500000000001,
+            "summary_peak_alloc_mb": 2210.32861328125,
+            "summary_peak_reserved_mb": 2318.0,
+            "train_params_m": 5.124386,
+            "flops_g": 1.062109184
+          },
+          "diagnostics": {
+            "best": {
+              "present": true,
+              "path": "/home/yqwang/outputs/TIER-CD/v1_tier/Run6_I_LEVIR_seed42_strict/LEVIR-CD-256/diagnostics_val_best.json",
+              "sha256": "aa1495a15ac9c556f2e3d3915cbfbbeac592d91be5b5f65e2bac9921dcad62be",
+              "schema": "run6-diagnostics-1",
+              "subset_size": 256
+            },
+            "last": {
+              "present": true,
+              "path": "/home/yqwang/outputs/TIER-CD/v1_tier/Run6_I_LEVIR_seed42_strict/LEVIR-CD-256/diagnostics_val_last.json",
+              "sha256": "cf8dcfc6e0d5fce5d3027f9f9a288d475bd65815285851f3165312e56a595de4",
+              "schema": "run6-diagnostics-1",
+              "subset_size": 256
+            },
+            "epoch_010": {
+              "present": true,
+              "path": "/home/yqwang/outputs/TIER-CD/v1_tier/Run6_I_LEVIR_seed42_strict/LEVIR-CD-256/diagnostics_val_epoch_010.json",
+              "sha256": "8c0dd20a274e40f4c274889019be6bdcf5a2062e803cb62156b377bff6c95260",
+              "schema": "run6-diagnostics-1",
+              "subset_size": 256
+            },
+            "epoch_030": {
+              "present": true,
+              "path": "/home/yqwang/outputs/TIER-CD/v1_tier/Run6_I_LEVIR_seed42_strict/LEVIR-CD-256/diagnostics_val_epoch_030.json",
+              "sha256": "f17c0dbd22732cdd70f0e825a1e61c121f932ef3eedaf11d46520021591eb419",
+              "schema": "run6-diagnostics-1",
+              "subset_size": 256
+            },
+            "epoch_059": {
+              "present": true,
+              "path": "/home/yqwang/outputs/TIER-CD/v1_tier/Run6_I_LEVIR_seed42_strict/LEVIR-CD-256/diagnostics_val_epoch_059.json",
+              "sha256": "3d287447d4a43709b727a49ec89221e3e0abc0fe851ccaf7a26ed9e674658a9e",
+              "schema": "run6-diagnostics-1",
+              "subset_size": 256
+            }
+          }
+        },
+        "E": {
+          "id": "E_LEVIR",
+          "arm": "E",
+          "label": "LEVIR",
+          "dataset": "LEVIR-CD-256",
+          "run": "Run6_E_LEVIR_seed42_strict",
+          "output_dir": "/home/yqwang/outputs/TIER-CD/v1_tier/Run6_E_LEVIR_seed42_strict/LEVIR-CD-256",
+          "status": "complete",
+          "errors": [],
+          "warnings": [],
+          "summary": {
+            "best_f1": 0.9088099825784645,
+            "best_epoch": 127,
+            "best_checkpoint": "/share_datasets/yqwang/checkpoints/TIER-CD/v1_tier/Run6_E_LEVIR_seed42_strict/LEVIR-CD-256/LEVIR-CD-256_best_F1=0.9088.pth",
+            "best_checkpoint_sha256": "cb11cebdc79ef38e8b5e913d981432af8fe7964dd8a40f234a02d960c874bbae",
+            "epochs": 200,
+            "epochs_planned": 200,
+            "seed": 42,
+            "impl_version": "run6-evidence-1",
+            "protocol": "strict",
+            "eval_split": "val",
+            "router_mode": "off",
+            "innovation": {
+              "ictpd_mode": "off",
+              "ecsr_mode": "v6_full",
+              "router_mode": "off",
+              "policy": "pulse",
+              "start": 5,
+              "ramp": 5,
+              "decay_start": 30,
+              "end": 60,
+              "ecsr_student_start": 5,
+              "ictpd_student_start": 10,
+              "evidence_start": 10,
+              "ictpd_weight": 0.0,
+              "ecsr_weight": 0.025
+            },
+            "params_m": 2.894018,
+            "train_params_m": 2.894018,
+            "flops_g": 1.062109184,
+            "test_pending": true,
+            "finished": "2026-12-23 13:28:07"
+          },
+          "best": {
+            "epoch": 127,
+            "tp": 2553333,
+            "fp": 249468,
+            "fn": 262935,
+            "tn": 64043128,
+            "precision": 0.910993324178206,
+            "recall": 0.9066370814141268,
+            "f1": 0.9088099825789646,
+            "iou": 0.8328613422682188,
+            "oa": 0.9923646003007889,
+            "kappa": 0.9048254936768316
+          },
+          "last": {
+            "epoch": 199,
+            "tp": 2549911,
+            "fp": 255641,
+            "fn": 266357,
+            "tn": 64036955,
+            "precision": 0.9088803201651582,
+            "recall": 0.9054219981905132,
+            "f1": 0.9071478631475216,
+            "iou": 0.8300737424188022,
+            "oa": 0.9922216236591339,
+            "kappa": 0.9030886669411184
+          },
+          "tail20": {
+            "epochs": [
+              180,
+              181,
+              182,
+              183,
+              184,
+              185,
+              186,
+              187,
+              188,
+              189,
+              190,
+              191,
+              192,
+              193,
+              194,
+              195,
+              196,
+              197,
+              198,
+              199
+            ],
+            "mean_f1": 0.9063211375551207
+          },
+          "cost": {
+            "epochs_logged": 200,
+            "seconds_total": 17990.599999999995,
+            "seconds_mean": 89.95299999999997,
+            "summary_peak_alloc_mb": 2414.24365234375,
+            "summary_peak_reserved_mb": 2496.0,
+            "train_params_m": 2.894018,
+            "flops_g": 1.062109184
+          },
+          "diagnostics": {
+            "best": {
+              "present": true,
+              "path": "/home/yqwang/outputs/TIER-CD/v1_tier/Run6_E_LEVIR_seed42_strict/LEVIR-CD-256/diagnostics_val_best.json",
+              "sha256": "b4525bf9c007e489fb53634b16ca12405d0977e132bd5adbe3c886f46dd5a0b3",
+              "schema": "run6-diagnostics-1",
+              "subset_size": 256
+            },
+            "last": {
+              "present": true,
+              "path": "/home/yqwang/outputs/TIER-CD/v1_tier/Run6_E_LEVIR_seed42_strict/LEVIR-CD-256/diagnostics_val_last.json",
+              "sha256": "17f4519bd0eef6bd2d8271943568b39a7536a4c49c54a158e5dad19fc247cb19",
+              "schema": "run6-diagnostics-1",
+              "subset_size": 256
+            },
+            "epoch_010": {
+              "present": true,
+              "path": "/home/yqwang/outputs/TIER-CD/v1_tier/Run6_E_LEVIR_seed42_strict/LEVIR-CD-256/diagnostics_val_epoch_010.json",
+              "sha256": "3eb559cfdfb2335571bc4269199eb61be73130c4913dd26b90baee1dcee0f86e",
+              "schema": "run6-diagnostics-1",
+              "subset_size": 256
+            },
+            "epoch_030": {
+              "present": true,
+              "path": "/home/yqwang/outputs/TIER-CD/v1_tier/Run6_E_LEVIR_seed42_strict/LEVIR-CD-256/diagnostics_val_epoch_030.json",
+              "sha256": "60c574a17af35958753173bfb35faac4f9d232f72395683f5ddf54a68006d8c2",
+              "schema": "run6-diagnostics-1",
+              "subset_size": 256
+            },
+            "epoch_059": {
+              "present": true,
+              "path": "/home/yqwang/outputs/TIER-CD/v1_tier/Run6_E_LEVIR_seed42_strict/LEVIR-CD-256/diagnostics_val_epoch_059.json",
+              "sha256": "cbe137316fdf043ded68d181353c03dcfa804c23144908fa0f09936644d2c10f",
+              "schema": "run6-diagnostics-1",
+              "subset_size": 256
+            }
+          }
+        },
+        "ALL": {
+          "id": "ALL_LEVIR",
+          "arm": "ALL",
+          "label": "LEVIR",
+          "dataset": "LEVIR-CD-256",
+          "run": "Run6_ALL_LEVIR_seed42_strict",
+          "output_dir": "/home/yqwang/outputs/TIER-CD/v1_tier/Run6_ALL_LEVIR_seed42_strict/LEVIR-CD-256",
+          "status": "complete",
+          "errors": [],
+          "warnings": [],
+          "summary": {
+            "best_f1": 0.9089517149742022,
+            "best_epoch": 143,
+            "best_checkpoint": "/share_datasets/yqwang/checkpoints/TIER-CD/v1_tier/Run6_ALL_LEVIR_seed42_strict/LEVIR-CD-256/LEVIR-CD-256_best_F1=0.9090.pth",
+            "best_checkpoint_sha256": "0cbedd6216fcd801eccebefc7fec1f88cff72beb8515f63518716d9452a51844",
+            "epochs": 200,
+            "epochs_planned": 200,
+            "seed": 42,
+            "impl_version": "run6-evidence-1",
+            "protocol": "strict",
+            "eval_split": "val",
+            "router_mode": "off",
+            "innovation": {
+              "ictpd_mode": "v6_full",
+              "ecsr_mode": "v6_full",
+              "router_mode": "off",
+              "policy": "pulse",
+              "start": 5,
+              "ramp": 5,
+              "decay_start": 30,
+              "end": 60,
+              "ecsr_student_start": 5,
+              "ictpd_student_start": 10,
+              "evidence_start": 10,
+              "ictpd_weight": 0.025,
+              "ecsr_weight": 0.025
+            },
+            "params_m": 2.894018,
+            "train_params_m": 5.124386,
+            "flops_g": 1.062109184,
+            "test_pending": true,
+            "finished": "2026-12-23 18:40:36"
+          },
+          "best": {
+            "epoch": 143,
+            "tp": 2554457,
+            "fp": 249941,
+            "fn": 261811,
+            "tn": 64042655,
+            "precision": 0.9108753465093044,
+            "recall": 0.9070361911579438,
+            "f1": 0.9089517149747023,
+            "iou": 0.8330994397316034,
+            "oa": 0.9923743009567261,
+            "kappa": 0.9049722335513456
+          },
+          "last": {
+            "epoch": 199,
+            "tp": 2556612,
+            "fp": 261840,
+            "fn": 259656,
+            "tn": 64030756,
+            "precision": 0.9070979388685704,
+            "recall": 0.9078013882201552,
+            "f1": 0.907449527216969,
+            "iou": 0.8305790440101517,
+            "oa": 0.9922291040420532,
+            "kappa": 0.9033938131084156
+          },
+          "tail20": {
+            "epochs": [
+              180,
+              181,
+              182,
+              183,
+              184,
+              185,
+              186,
+              187,
+              188,
+              189,
+              190,
+              191,
+              192,
+              193,
+              194,
+              195,
+              196,
+              197,
+              198,
+              199
+            ],
+            "mean_f1": 0.9070996714346101
+          },
+          "cost": {
+            "epochs_logged": 200,
+            "seconds_total": 6218.699999999998,
+            "seconds_mean": 31.09349999999999,
+            "summary_peak_alloc_mb": 2539.34423828125,
+            "summary_peak_reserved_mb": 2680.0,
+            "train_params_m": 5.124386,
+            "flops_g": 1.062109184
+          },
+          "diagnostics": {
+            "best": {
+              "present": true,
+              "path": "/home/yqwang/outputs/TIER-CD/v1_tier/Run6_ALL_LEVIR_seed42_strict/LEVIR-CD-256/diagnostics_val_best.json",
+              "sha256": "54d4e37e1bfc7c86ed04fd19c756b6d0d985769330592b8a2bf6252b81147ea3",
+              "schema": "run6-diagnostics-1",
+              "subset_size": 256
+            },
+            "last": {
+              "present": true,
+              "path": "/home/yqwang/outputs/TIER-CD/v1_tier/Run6_ALL_LEVIR_seed42_strict/LEVIR-CD-256/diagnostics_val_last.json",
+              "sha256": "3284354ce04063b51c4ec82a606bb997b39711db3da3c86e75d0a7c0faaaea14",
+              "schema": "run6-diagnostics-1",
+              "subset_size": 256
+            },
+            "epoch_010": {
+              "present": true,
+              "path": "/home/yqwang/outputs/TIER-CD/v1_tier/Run6_ALL_LEVIR_seed42_strict/LEVIR-CD-256/diagnostics_val_epoch_010.json",
+              "sha256": "b0d204a695e1bd3c0d37341cb83ddd98b798bf7bf248d32867f2bdc2729e826d",
+              "schema": "run6-diagnostics-1",
+              "subset_size": 256
+            },
+            "epoch_030": {
+              "present": true,
+              "path": "/home/yqwang/outputs/TIER-CD/v1_tier/Run6_ALL_LEVIR_seed42_strict/LEVIR-CD-256/diagnostics_val_epoch_030.json",
+              "sha256": "a219ffbaa30a87310f556789fb12c9017d6adb0f582c64dcc68117f53fd29154",
+              "schema": "run6-diagnostics-1",
+              "subset_size": 256
+            },
+            "epoch_059": {
+              "present": true,
+              "path": "/home/yqwang/outputs/TIER-CD/v1_tier/Run6_ALL_LEVIR_seed42_strict/LEVIR-CD-256/diagnostics_val_epoch_059.json",
+              "sha256": "ee7a9221ca9d382bd123d1a7e5e61383c22def5fe4d747dcf5771fa74bf1aadd",
+              "schema": "run6-diagnostics-1",
+              "subset_size": 256
+            }
+          }
+        }
+      },
+      "complete": true,
+      "required_arms": [
+        "B",
+        "I",
+        "E",
+        "ALL"
+      ],
+      "missing_arms": [],
+      "gates": {
+        "performance": {
+          "B": {
+            "evaluable": true,
+            "reference": true,
+            "f1_delta_pp": 0.0,
+            "iou_delta_pp": 0.0,
+            "tail20_delta_pp": 0.0,
+            "pass": true
+          },
+          "I": {
+            "evaluable": true,
+            "reference": false,
+            "f1_delta_pp": -0.07112186146842614,
+            "iou_delta_pp": -0.11956113862698903,
+            "tail20_delta_pp": -0.07852813116085988,
+            "pass": false,
+            "failures": [
+              "f1_delta_pp -0.0711 < 0.5",
+              "iou_delta_pp -0.1196 <= 0"
+            ],
+            "reference_arm": "B"
+          },
+          "E": {
+            "evaluable": true,
+            "reference": false,
+            "f1_delta_pp": -0.08048301912733091,
+            "iou_delta_pp": -0.13528633385261335,
+            "tail20_delta_pp": -0.14996658259608386,
+            "pass": false,
+            "failures": [
+              "f1_delta_pp -0.0805 < 0.5",
+              "iou_delta_pp -0.1353 <= 0"
+            ],
+            "reference_arm": "B"
+          },
+          "ALL": {
+            "evaluable": true,
+            "reference": false,
+            "f1_delta_pp": -0.06630977955356387,
+            "iou_delta_pp": -0.11147658751415879,
+            "tail20_delta_pp": -0.07211319464713872,
+            "pass": false,
+            "failures": [
+              "f1_delta_pp -0.0663 < 0.5",
+              "iou_delta_pp -0.1115 <= 0"
+            ],
+            "reference_arm": "B"
+          }
+        },
+        "six_metrics_all_positive": {
+          "B": {
+            "evaluable": true,
+            "reference": true,
+            "deltas_pp": {
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0,
+              "iou": 0.0,
+              "oa": 0.0,
+              "kappa": 0.0
+            },
+            "all_positive": false,
+            "pass": false
+          },
+          "I": {
+            "evaluable": true,
+            "reference": false,
+            "deltas_pp": {
+              "precision": 0.13175408301621117,
+              "recall": -0.2717070960576162,
+              "f1": -0.07112186146842614,
+              "iou": -0.11956113862698903,
+              "oa": -0.004270672798156738,
+              "kappa": -0.07330689428897141
+            },
+            "all_positive": false,
+            "pass": false,
+            "non_positive_metrics": [
+              "recall",
+              "f1",
+              "iou",
+              "oa",
+              "kappa"
+            ]
+          },
+          "E": {
+            "evaluable": true,
+            "reference": false,
+            "deltas_pp": {
+              "precision": -0.01953355171644411,
+              "recall": -0.14093118978733,
+              "f1": -0.08048301912733091,
+              "iou": -0.13528633385261335,
+              "oa": -0.006233155727386475,
+              "kappa": -0.08372307669373136
+            },
+            "all_positive": false,
+            "pass": false,
+            "non_positive_metrics": [
+              "precision",
+              "recall",
+              "f1",
+              "iou",
+              "oa",
+              "kappa"
+            ]
+          },
+          "ALL": {
+            "evaluable": true,
+            "reference": false,
+            "deltas_pp": {
+              "precision": -0.03133131860660887,
+              "recall": -0.10102021540563388,
+              "f1": -0.06630977955356387,
+              "iou": -0.11147658751415879,
+              "oa": -0.005263090133666992,
+              "kappa": -0.06904908924233455
+            },
+            "all_positive": false,
+            "pass": false,
+            "non_positive_metrics": [
+              "precision",
+              "recall",
+              "f1",
+              "iou",
+              "oa",
+              "kappa"
+            ]
+          }
+        },
+        "module_contribution": {
+          "evaluable": true,
+          "deltas_pp": {
+            "I_minus_B": -0.07112186146842614,
+            "E_minus_B": -0.08048301912733091,
+            "ALL_minus_E": 0.014173239573767038,
+            "ALL_minus_I": 0.004812081914862265,
+            "interaction_ALL_minus_I_minus_E_plus_B": 0.08529510104219318
+          },
+          "ictpd": {
+            "single_delta_pp": -0.07112186146842614,
+            "combined_increment_pp": 0.014173239573767038,
+            "require_combined_increment_positive": true,
+            "single_positive": false,
+            "pass": true
+          },
+          "ecsr": {
+            "single_delta_pp": -0.08048301912733091,
+            "combined_increment_pp": 0.004812081914862265,
+            "require_combined_increment_positive": true,
+            "single_positive": false,
+            "pass": true
+          }
+        }
+      },
+      "verdicts": {
+        "B": {
+          "performance_pass": true,
+          "six_metrics_all_positive": false
+        },
+        "I": {
+          "performance_pass": false,
+          "six_metrics_all_positive": false
+        },
+        "E": {
+          "performance_pass": false,
+          "six_metrics_all_positive": false
+        },
+        "ALL": {
+          "performance_pass": false,
+          "six_metrics_all_positive": false
+        },
+        "module_contribution": {
+          "ictpd_pass": true,
+          "ecsr_pass": true
+        }
+      }
+    },
+    "SYSU-CD-256": {
+      "label": "SYSU",
+      "arms": {
+        "B": {
+          "id": "B_SYSU",
+          "arm": "B",
+          "label": "SYSU",
+          "dataset": "SYSU-CD-256",
+          "run": "Run6_B_SYSU_seed42_strict",
+          "output_dir": "/home/yqwang/outputs/TIER-CD/v1_tier/Run6_B_SYSU_seed42_strict/SYSU-CD-256",
+          "status": "complete",
+          "errors": [],
+          "warnings": [],
+          "summary": {
+            "best_f1": 0.8099464419485802,
+            "best_epoch": 8,
+            "best_checkpoint": "/share_datasets/yqwang/checkpoints/TIER-CD/v1_tier/Run6_B_SYSU_seed42_strict/SYSU-CD-256/SYSU-CD-256_best_F1=0.8099.pth",
+            "best_checkpoint_sha256": "70c24f81e5c76d446b680a4405f325c74421e653376ffb8a238a5aa430ddc47e",
+            "epochs": 200,
+            "epochs_planned": 200,
+            "seed": 42,
+            "impl_version": "run6-evidence-1",
+            "protocol": "strict",
+            "eval_split": "val",
+            "router_mode": "off",
+            "innovation": {
+              "ictpd_mode": "off",
+              "ecsr_mode": "off",
+              "router_mode": "off",
+              "policy": "pulse",
+              "start": 5,
+              "ramp": 5,
+              "decay_start": 30,
+              "end": 60,
+              "ecsr_student_start": 5,
+              "ictpd_student_start": 10,
+              "evidence_start": 10,
+              "ictpd_weight": 0.0,
+              "ecsr_weight": 0.0
+            },
+            "params_m": 2.894018,
+            "train_params_m": 2.894018,
+            "flops_g": 1.062109184,
+            "test_pending": true,
+            "finished": "2026-12-23 15:47:05"
+          },
+          "best": {
+            "epoch": 8,
+            "tp": 44567957,
+            "fp": 9045860,
+            "fn": 11869841,
+            "tn": 196660342,
+            "precision": 0.8312774484980243,
+            "recall": 0.7896827760714548,
+            "f1": 0.8099464419490799,
+            "iou": 0.6805966306891408,
+            "oa": 0.9202129325866699,
+            "kappa": 0.7594963276996445
+          },
+          "last": {
+            "epoch": 199,
+            "tp": 41270608,
+            "fp": 6098219,
+            "fn": 15167190,
+            "tn": 199607983,
+            "precision": 0.8712609244049889,
+            "recall": 0.7312582960802262,
+            "f1": 0.7951440093539309,
+            "iou": 0.659949417629204,
+            "oa": 0.9188789024353027,
+            "kappa": 0.7450504425166664
+          },
+          "tail20": {
+            "epochs": [
+              180,
+              181,
+              182,
+              183,
+              184,
+              185,
+              186,
+              187,
+              188,
+              189,
+              190,
+              191,
+              192,
+              193,
+              194,
+              195,
+              196,
+              197,
+              198,
+              199
+            ],
+            "mean_f1": 0.7955673566887403
+          },
+          "cost": {
+            "epochs_logged": 200,
+            "seconds_total": 26314.3,
+            "seconds_mean": 131.5715,
+            "summary_peak_alloc_mb": 1966.98974609375,
+            "summary_peak_reserved_mb": 2040.0,
+            "train_params_m": 2.894018,
+            "flops_g": 1.062109184
+          },
+          "diagnostics": {
+            "best": {
+              "present": true,
+              "path": "/home/yqwang/outputs/TIER-CD/v1_tier/Run6_B_SYSU_seed42_strict/SYSU-CD-256/diagnostics_val_best.json",
+              "sha256": "6e6a21ef1fdbf4a7f73a3808a2e64db7bfa022b57b6e6542f1e64e587117dad0",
+              "schema": "run6-diagnostics-1",
+              "subset_size": 256
+            },
+            "last": {
+              "present": true,
+              "path": "/home/yqwang/outputs/TIER-CD/v1_tier/Run6_B_SYSU_seed42_strict/SYSU-CD-256/diagnostics_val_last.json",
+              "sha256": "88166d7edaed69be393c90e641ed1f71832d103224ef24871fb83964e1836172",
+              "schema": "run6-diagnostics-1",
+              "subset_size": 256
+            },
+            "epoch_010": {
+              "present": true,
+              "path": "/home/yqwang/outputs/TIER-CD/v1_tier/Run6_B_SYSU_seed42_strict/SYSU-CD-256/diagnostics_val_epoch_010.json",
+              "sha256": "434177ef84c78574fa6b1afe0fe0f68b396db0b869fe5f3450f7029b5c52438f",
+              "schema": "run6-diagnostics-1",
+              "subset_size": 256
+            },
+            "epoch_030": {
+              "present": true,
+              "path": "/home/yqwang/outputs/TIER-CD/v1_tier/Run6_B_SYSU_seed42_strict/SYSU-CD-256/diagnostics_val_epoch_030.json",
+              "sha256": "467dc2601fb3393e6356990f0616d8500be6a2ab2b5a23c80bdec48d9563736b",
+              "schema": "run6-diagnostics-1",
+              "subset_size": 256
+            },
+            "epoch_059": {
+              "present": true,
+              "path": "/home/yqwang/outputs/TIER-CD/v1_tier/Run6_B_SYSU_seed42_strict/SYSU-CD-256/diagnostics_val_epoch_059.json",
+              "sha256": "6d451604d74acb7ff795559d1a92a14879444a7cb30d895034a94410e039f317",
+              "schema": "run6-diagnostics-1",
+              "subset_size": 256
+            }
+          }
+        },
+        "I": {
+          "id": "I_SYSU",
+          "arm": "I",
+          "label": "SYSU",
+          "dataset": "SYSU-CD-256",
+          "run": "Run6_I_SYSU_seed42_strict",
+          "output_dir": "/home/yqwang/outputs/TIER-CD/v1_tier/Run6_I_SYSU_seed42_strict/SYSU-CD-256",
+          "status": "complete",
+          "errors": [],
+          "warnings": [],
+          "summary": {
+            "best_f1": 0.8109445635364475,
+            "best_epoch": 24,
+            "best_checkpoint": "/share_datasets/yqwang/checkpoints/TIER-CD/v1_tier/Run6_I_SYSU_seed42_strict/SYSU-CD-256/SYSU-CD-256_best_F1=0.8109.pth",
+            "best_checkpoint_sha256": "7d6074a91d91051508badb58a52e5727d19d7388db2e373f20cf7b56fe018a82",
+            "epochs": 200,
+            "epochs_planned": 200,
+            "seed": 42,
+            "impl_version": "run6-evidence-1",
+            "protocol": "strict",
+            "eval_split": "val",
+            "router_mode": "off",
+            "innovation": {
+              "ictpd_mode": "v6_full",
+              "ecsr_mode": "off",
+              "router_mode": "off",
+              "policy": "pulse",
+              "start": 5,
+              "ramp": 5,
+              "decay_start": 30,
+              "end": 60,
+              "ecsr_student_start": 5,
+              "ictpd_student_start": 10,
+              "evidence_start": 10,
+              "ictpd_weight": 0.025,
+              "ecsr_weight": 0.0
+            },
+            "params_m": 2.894018,
+            "train_params_m": 5.124386,
+            "flops_g": 1.062109184,
+            "test_pending": true,
+            "finished": "2026-12-24 02:09:46"
+          },
+          "best": {
+            "epoch": 24,
+            "tp": 44277531,
+            "fp": 8484567,
+            "fn": 12160267,
+            "tn": 197221635,
+            "precision": 0.839192008627102,
+            "recall": 0.7845368276062081,
+            "f1": 0.810944563536947,
+            "iou": 0.6820073637181886,
+            "oa": 0.921246208190918,
+            "kappa": 0.7612796897361542
+          },
+          "last": {
+            "epoch": 199,
+            "tp": 41062813,
+            "fp": 6267798,
+            "fn": 15374985,
+            "tn": 199438404,
+            "precision": 0.8675741160408853,
+            "recall": 0.727576455055883,
+            "f1": 0.7914318701754404,
+            "iou": 0.6548508525459195,
+            "oa": 0.9174393348693848,
+            "kappa": 0.7404584198017241
+          },
+          "tail20": {
+            "epochs": [
+              180,
+              181,
+              182,
+              183,
+              184,
+              185,
+              186,
+              187,
+              188,
+              189,
+              190,
+              191,
+              192,
+              193,
+              194,
+              195,
+              196,
+              197,
+              198,
+              199
+            ],
+            "mean_f1": 0.7910962230322788
+          },
+          "cost": {
+            "epochs_logged": 200,
+            "seconds_total": 8556.50000000001,
+            "seconds_mean": 42.78250000000005,
+            "summary_peak_alloc_mb": 2210.32861328125,
+            "summary_peak_reserved_mb": 2318.0,
+            "train_params_m": 5.124386,
+            "flops_g": 1.062109184
+          },
+          "diagnostics": {
+            "best": {
+              "present": true,
+              "path": "/home/yqwang/outputs/TIER-CD/v1_tier/Run6_I_SYSU_seed42_strict/SYSU-CD-256/diagnostics_val_best.json",
+              "sha256": "7c6ac728c85e0fe7c00a033e1e88aa55e5134abd4d3c2c02bacca3b6b30e8f0b",
+              "schema": "run6-diagnostics-1",
+              "subset_size": 256
+            },
+            "last": {
+              "present": true,
+              "path": "/home/yqwang/outputs/TIER-CD/v1_tier/Run6_I_SYSU_seed42_strict/SYSU-CD-256/diagnostics_val_last.json",
+              "sha256": "48d599d98b82fa78c263e75078ab403be556a7a66d25dbf4576b16490efa8390",
+              "schema": "run6-diagnostics-1",
+              "subset_size": 256
+            },
+            "epoch_010": {
+              "present": true,
+              "path": "/home/yqwang/outputs/TIER-CD/v1_tier/Run6_I_SYSU_seed42_strict/SYSU-CD-256/diagnostics_val_epoch_010.json",
+              "sha256": "fc7235309df553941f8b367a2b94a5f7b17b5e03f1f2371cc821199f2dbf5358",
+              "schema": "run6-diagnostics-1",
+              "subset_size": 256
+            },
+            "epoch_030": {
+              "present": true,
+              "path": "/home/yqwang/outputs/TIER-CD/v1_tier/Run6_I_SYSU_seed42_strict/SYSU-CD-256/diagnostics_val_epoch_030.json",
+              "sha256": "b9f35357668af231ce1d7558c4905e125ee732b501e3b545b2d93338028f7689",
+              "schema": "run6-diagnostics-1",
+              "subset_size": 256
+            },
+            "epoch_059": {
+              "present": true,
+              "path": "/home/yqwang/outputs/TIER-CD/v1_tier/Run6_I_SYSU_seed42_strict/SYSU-CD-256/diagnostics_val_epoch_059.json",
+              "sha256": "faff163ef17d2fdca22151c723e45c72efcd9199157e760a738185de0379921d",
+              "schema": "run6-diagnostics-1",
+              "subset_size": 256
+            }
+          }
+        },
+        "E": {
+          "id": "E_SYSU",
+          "arm": "E",
+          "label": "SYSU",
+          "dataset": "SYSU-CD-256",
+          "run": "Run6_E_SYSU_seed42_strict",
+          "output_dir": "/home/yqwang/outputs/TIER-CD/v1_tier/Run6_E_SYSU_seed42_strict/SYSU-CD-256",
+          "status": "complete",
+          "errors": [],
+          "warnings": [],
+          "summary": {
+            "best_f1": 0.8118279364179369,
+            "best_epoch": 23,
+            "best_checkpoint": "/share_datasets/yqwang/checkpoints/TIER-CD/v1_tier/Run6_E_SYSU_seed42_strict/SYSU-CD-256/SYSU-CD-256_best_F1=0.8118.pth",
+            "best_checkpoint_sha256": "f31ead06fd441a0d28a87078ff99323e78bfbb52e68af6957467e0924ea46df4",
+            "epochs": 200,
+            "epochs_planned": 200,
+            "seed": 42,
+            "impl_version": "run6-evidence-1",
+            "protocol": "strict",
+            "eval_split": "val",
+            "router_mode": "off",
+            "innovation": {
+              "ictpd_mode": "off",
+              "ecsr_mode": "v6_full",
+              "router_mode": "off",
+              "policy": "pulse",
+              "start": 5,
+              "ramp": 5,
+              "decay_start": 30,
+              "end": 60,
+              "ecsr_student_start": 5,
+              "ictpd_student_start": 10,
+              "evidence_start": 10,
+              "ictpd_weight": 0.0,
+              "ecsr_weight": 0.025
+            },
+            "params_m": 2.894018,
+            "train_params_m": 2.894018,
+            "flops_g": 1.062109184,
+            "test_pending": true,
+            "finished": "2026-12-23 21:10:03"
+          },
+          "best": {
+            "epoch": 23,
+            "tp": 44239040,
+            "fp": 8309409,
+            "fn": 12198758,
+            "tn": 197396793,
+            "precision": 0.8418714698886736,
+            "recall": 0.7838548201331313,
+            "f1": 0.8118279364184363,
+            "iou": 0.6832578894098088,
+            "oa": 0.9217675514221192,
+            "kappa": 0.7625259385099091
+          },
+          "last": {
+            "epoch": 199,
+            "tp": 41131151,
+            "fp": 5957366,
+            "fn": 15306647,
+            "tn": 199748836,
+            "precision": 0.8734858012198601,
+            "recall": 0.7287873102348891,
+            "f1": 0.7946028215145106,
+            "iou": 0.6592041492190004,
+            "oa": 0.9188842277526855,
+            "kappa": 0.7445784089029569
+          },
+          "tail20": {
+            "epochs": [
+              180,
+              181,
+              182,
+              183,
+              184,
+              185,
+              186,
+              187,
+              188,
+              189,
+              190,
+              191,
+              192,
+              193,
+              194,
+              195,
+              196,
+              197,
+              198,
+              199
+            ],
+            "mean_f1": 0.7944149985622945
+          },
+          "cost": {
+            "epochs_logged": 200,
+            "seconds_total": 8927.199999999999,
+            "seconds_mean": 44.635999999999996,
+            "summary_peak_alloc_mb": 2414.24365234375,
+            "summary_peak_reserved_mb": 2496.0,
+            "train_params_m": 2.894018,
+            "flops_g": 1.062109184
+          },
+          "diagnostics": {
+            "best": {
+              "present": true,
+              "path": "/home/yqwang/outputs/TIER-CD/v1_tier/Run6_E_SYSU_seed42_strict/SYSU-CD-256/diagnostics_val_best.json",
+              "sha256": "17b2e152bfae3ce9792c244bb4cacbe96b51bc88ab0faf41cb0c40ea748583da",
+              "schema": "run6-diagnostics-1",
+              "subset_size": 256
+            },
+            "last": {
+              "present": true,
+              "path": "/home/yqwang/outputs/TIER-CD/v1_tier/Run6_E_SYSU_seed42_strict/SYSU-CD-256/diagnostics_val_last.json",
+              "sha256": "234b63571471cb1cc596ddc09f0bf56561e986023ec7206f08de69fecc1ec09a",
+              "schema": "run6-diagnostics-1",
+              "subset_size": 256
+            },
+            "epoch_010": {
+              "present": true,
+              "path": "/home/yqwang/outputs/TIER-CD/v1_tier/Run6_E_SYSU_seed42_strict/SYSU-CD-256/diagnostics_val_epoch_010.json",
+              "sha256": "586cc6a4e8a10de3067cd0eb7e40cfa091399c4637d1ee01aeb7c4705d4fc847",
+              "schema": "run6-diagnostics-1",
+              "subset_size": 256
+            },
+            "epoch_030": {
+              "present": true,
+              "path": "/home/yqwang/outputs/TIER-CD/v1_tier/Run6_E_SYSU_seed42_strict/SYSU-CD-256/diagnostics_val_epoch_030.json",
+              "sha256": "5da9673d5d62949160267036464603ab8fc9e69348546e87450837d3c7337c1f",
+              "schema": "run6-diagnostics-1",
+              "subset_size": 256
+            },
+            "epoch_059": {
+              "present": true,
+              "path": "/home/yqwang/outputs/TIER-CD/v1_tier/Run6_E_SYSU_seed42_strict/SYSU-CD-256/diagnostics_val_epoch_059.json",
+              "sha256": "038e5dbbc8417fe5b4720c53818071934ae322d325b9b478c51a2899b245aac7",
+              "schema": "run6-diagnostics-1",
+              "subset_size": 256
+            }
+          }
+        },
+        "ALL": {
+          "id": "ALL_SYSU",
+          "arm": "ALL",
+          "label": "SYSU",
+          "dataset": "SYSU-CD-256",
+          "run": "Run6_ALL_SYSU_seed42_strict",
+          "output_dir": "/home/yqwang/outputs/TIER-CD/v1_tier/Run6_ALL_SYSU_seed42_strict/SYSU-CD-256",
+          "status": "complete",
+          "errors": [],
+          "warnings": [],
+          "summary": {
+            "best_f1": 0.8135355074160222,
+            "best_epoch": 27,
+            "best_checkpoint": "/share_datasets/yqwang/checkpoints/TIER-CD/v1_tier/Run6_ALL_SYSU_seed42_strict/SYSU-CD-256/SYSU-CD-256_best_F1=0.8135.pth",
+            "best_checkpoint_sha256": "83391d2fef3669c4b9ad29a7a5e73727a0155d49c49fa1572f700f35bf7839bc",
+            "epochs": 200,
+            "epochs_planned": 200,
+            "seed": 42,
+            "impl_version": "run6-evidence-1",
+            "protocol": "strict",
+            "eval_split": "val",
+            "router_mode": "off",
+            "innovation": {
+              "ictpd_mode": "v6_full",
+              "ecsr_mode": "v6_full",
+              "router_mode": "off",
+              "policy": "pulse",
+              "start": 5,
+              "ramp": 5,
+              "decay_start": 30,
+              "end": 60,
+              "ecsr_student_start": 5,
+              "ictpd_student_start": 10,
+              "evidence_start": 10,
+              "ictpd_weight": 0.025,
+              "ecsr_weight": 0.025
+            },
+            "params_m": 2.894018,
+            "train_params_m": 5.124386,
+            "flops_g": 1.062109184,
+            "test_pending": true,
+            "finished": "2026-12-23 23:37:24"
+          },
+          "best": {
+            "epoch": 27,
+            "tp": 44003078,
+            "fp": 7736524,
+            "fn": 12434720,
+            "tn": 197969678,
+            "precision": 0.8504719073795736,
+            "recall": 0.7796738986875427,
+            "f1": 0.8135355074165214,
+            "iou": 0.6856804501962639,
+            "oa": 0.9230528106689453,
+            "kappa": 0.7651749774152844
+          },
+          "last": {
+            "epoch": 199,
+            "tp": 41503462,
+            "fp": 6312398,
+            "fn": 14934336,
+            "tn": 199393804,
+            "precision": 0.8679852668131453,
+            "recall": 0.7353841480491496,
+            "f1": 0.7962015491101521,
+            "iou": 0.6614076870771846,
+            "oa": 0.9189501419067383,
+            "kappa": 0.7460493282282458
+          },
+          "tail20": {
+            "epochs": [
+              180,
+              181,
+              182,
+              183,
+              184,
+              185,
+              186,
+              187,
+              188,
+              189,
+              190,
+              191,
+              192,
+              193,
+              194,
+              195,
+              196,
+              197,
+              198,
+              199
+            ],
+            "mean_f1": 0.7945865437059206
+          },
+          "cost": {
+            "epochs_logged": 200,
+            "seconds_total": 8814.5,
+            "seconds_mean": 44.0725,
+            "summary_peak_alloc_mb": 2539.34423828125,
+            "summary_peak_reserved_mb": 2680.0,
+            "train_params_m": 5.124386,
+            "flops_g": 1.062109184
+          },
+          "diagnostics": {
+            "best": {
+              "present": true,
+              "path": "/home/yqwang/outputs/TIER-CD/v1_tier/Run6_ALL_SYSU_seed42_strict/SYSU-CD-256/diagnostics_val_best.json",
+              "sha256": "1f4526485c8035e47dbc061f2c9dc7882eb036f3201cc67dfb8815dde3e2084d",
+              "schema": "run6-diagnostics-1",
+              "subset_size": 256
+            },
+            "last": {
+              "present": true,
+              "path": "/home/yqwang/outputs/TIER-CD/v1_tier/Run6_ALL_SYSU_seed42_strict/SYSU-CD-256/diagnostics_val_last.json",
+              "sha256": "cfe5d1ff97e65de2c1e3ceea10d0cd5ec83670aa8f0002d113e6524ef3d4a77c",
+              "schema": "run6-diagnostics-1",
+              "subset_size": 256
+            },
+            "epoch_010": {
+              "present": true,
+              "path": "/home/yqwang/outputs/TIER-CD/v1_tier/Run6_ALL_SYSU_seed42_strict/SYSU-CD-256/diagnostics_val_epoch_010.json",
+              "sha256": "3ee2f291f2f1d8de37c165d2477ad8619c06c6bf65477995d319d542e75c5d09",
+              "schema": "run6-diagnostics-1",
+              "subset_size": 256
+            },
+            "epoch_030": {
+              "present": true,
+              "path": "/home/yqwang/outputs/TIER-CD/v1_tier/Run6_ALL_SYSU_seed42_strict/SYSU-CD-256/diagnostics_val_epoch_030.json",
+              "sha256": "f168b09eb79a6a91fe8affe6d7edb7bd61d269b622920788ef1eead7ae6d7f5f",
+              "schema": "run6-diagnostics-1",
+              "subset_size": 256
+            },
+            "epoch_059": {
+              "present": true,
+              "path": "/home/yqwang/outputs/TIER-CD/v1_tier/Run6_ALL_SYSU_seed42_strict/SYSU-CD-256/diagnostics_val_epoch_059.json",
+              "sha256": "db01395333fe8071a1b220ae3e7edf44baf6d8c9160efd9a91ad9b6c1cb018f3",
+              "schema": "run6-diagnostics-1",
+              "subset_size": 256
+            }
+          }
+        }
+      },
+      "complete": true,
+      "required_arms": [
+        "B",
+        "I",
+        "E",
+        "ALL"
+      ],
+      "missing_arms": [],
+      "gates": {
+        "performance": {
+          "B": {
+            "evaluable": true,
+            "reference": true,
+            "f1_delta_pp": 0.0,
+            "iou_delta_pp": 0.0,
+            "tail20_delta_pp": 0.0,
+            "pass": true
+          },
+          "I": {
+            "evaluable": true,
+            "reference": false,
+            "f1_delta_pp": 0.09981215878670513,
+            "iou_delta_pp": 0.1410733029047817,
+            "tail20_delta_pp": -0.4471133656461568,
+            "pass": false,
+            "failures": [
+              "f1_delta_pp 0.0998 < 0.5",
+              "tail20_delta_pp -0.4471 < -0.3"
+            ],
+            "reference_arm": "B"
+          },
+          "E": {
+            "evaluable": true,
+            "reference": false,
+            "f1_delta_pp": 0.18814944693563707,
+            "iou_delta_pp": 0.2661258720668025,
+            "tail20_delta_pp": -0.11523581264458738,
+            "pass": false,
+            "failures": [
+              "f1_delta_pp 0.1881 < 0.5"
+            ],
+            "reference_arm": "B"
+          },
+          "ALL": {
+            "evaluable": true,
+            "reference": false,
+            "f1_delta_pp": 0.35890654674414213,
+            "iou_delta_pp": 0.5083819507123111,
+            "tail20_delta_pp": -0.09808129828197121,
+            "pass": false,
+            "failures": [
+              "f1_delta_pp 0.3589 < 0.5"
+            ],
+            "reference_arm": "B"
+          }
+        },
+        "six_metrics_all_positive": {
+          "B": {
+            "evaluable": true,
+            "reference": true,
+            "deltas_pp": {
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0,
+              "iou": 0.0,
+              "oa": 0.0,
+              "kappa": 0.0
+            },
+            "all_positive": false,
+            "pass": false
+          },
+          "I": {
+            "evaluable": true,
+            "reference": false,
+            "deltas_pp": {
+              "precision": 0.7914560129077652,
+              "recall": -0.514594846524663,
+              "f1": 0.09981215878670513,
+              "iou": 0.1410733029047817,
+              "oa": 0.10332756042480407,
+              "kappa": 0.17833620365097502
+            },
+            "all_positive": false,
+            "pass": false,
+            "non_positive_metrics": [
+              "recall"
+            ]
+          },
+          "E": {
+            "evaluable": true,
+            "reference": false,
+            "deltas_pp": {
+              "precision": 1.0594021390649244,
+              "recall": -0.5827955938323415,
+              "f1": 0.18814944693563707,
+              "iou": 0.2661258720668025,
+              "oa": 0.1554618835449273,
+              "kappa": 0.3029610810264649
+            },
+            "all_positive": false,
+            "pass": false,
+            "non_positive_metrics": [
+              "recall"
+            ]
+          },
+          "ALL": {
+            "evaluable": true,
+            "reference": false,
+            "deltas_pp": {
+              "precision": 1.9194458881549248,
+              "recall": -1.0008877383912096,
+              "f1": 0.35890654674414213,
+              "iou": 0.5083819507123111,
+              "oa": 0.2839878082275371,
+              "kappa": 0.5678649715639916
+            },
+            "all_positive": false,
+            "pass": false,
+            "non_positive_metrics": [
+              "recall"
+            ]
+          }
+        },
+        "module_contribution": {
+          "evaluable": true,
+          "deltas_pp": {
+            "I_minus_B": 0.09981215878670513,
+            "E_minus_B": 0.18814944693563707,
+            "ALL_minus_E": 0.17075709980850506,
+            "ALL_minus_I": 0.259094387957437,
+            "interaction_ALL_minus_I_minus_E_plus_B": 0.07094494102179993
+          },
+          "ictpd": {
+            "single_delta_pp": 0.09981215878670513,
+            "combined_increment_pp": 0.17075709980850506,
+            "require_combined_increment_positive": true,
+            "single_positive": true,
+            "pass": true
+          },
+          "ecsr": {
+            "single_delta_pp": 0.18814944693563707,
+            "combined_increment_pp": 0.259094387957437,
+            "require_combined_increment_positive": true,
+            "single_positive": true,
+            "pass": true
+          }
+        }
+      },
+      "verdicts": {
+        "B": {
+          "performance_pass": true,
+          "six_metrics_all_positive": false
+        },
+        "I": {
+          "performance_pass": false,
+          "six_metrics_all_positive": false
+        },
+        "E": {
+          "performance_pass": false,
+          "six_metrics_all_positive": false
+        },
+        "ALL": {
+          "performance_pass": false,
+          "six_metrics_all_positive": false
+        },
+        "module_contribution": {
+          "ictpd_pass": true,
+          "ecsr_pass": true
+        }
+      }
+    }
+  }
+}

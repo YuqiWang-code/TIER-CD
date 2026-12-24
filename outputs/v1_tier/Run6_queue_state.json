@@ -1,0 +1,1344 @@
+{
+  "schema": "run6-queue-1",
+  "tool": "tools/queue_run6.py",
+  "tool_version": "2.0",
+  "plan": "/home/yqwang/projects/TIER-CD/docs/experiments/v1_tier/Run6_plan.json",
+  "plan_sha256": "84fdfcd55e3dd9275cfdcbf7e104fdb06c9e35e24f580652b53cfc122e4623b9",
+  "stage": "main",
+  "gpu": 1,
+  "max_parallel": 1,
+  "min_free_mib": 3000,
+  "per_task_mib": 3000,
+  "created_utc": "2026-12-22T17:24:50Z",
+  "updated_utc": "2026-12-23T18:11:06Z",
+  "pid": 1211806,
+  "status": "completed",
+  "gpu_started": true,
+  "tasks": [
+    {
+      "id": "train:B_LEVIR",
+      "kind": "train",
+      "arm_id": "B_LEVIR",
+      "arm": "B",
+      "label": "LEVIR",
+      "dataset": "LEVIR-CD-256",
+      "seed": 42,
+      "run": "Run6_B_LEVIR_seed42_strict",
+      "cmd": [
+        "bash",
+        "/home/yqwang/projects/TIER-CD/train_scripts/v1_tier/Run6/train_one.sh",
+        "B_LEVIR",
+        "42"
+      ],
+      "log": "/home/yqwang/outputs/TIER-CD/v1_tier/Run6_logs/Run6_B_LEVIR_seed42_strict_train.log",
+      "status": "completed",
+      "depends_on": [],
+      "returncode": 0,
+      "started_utc": "2026-12-23T00:27:37Z",
+      "finished_utc": "2026-12-23T05:20:04Z"
+    },
+    {
+      "id": "diagnose:B_LEVIR:best",
+      "kind": "diagnose",
+      "arm_id": "B_LEVIR",
+      "arm": "B",
+      "label": "LEVIR",
+      "dataset": "LEVIR-CD-256",
+      "seed": 42,
+      "run": "Run6_B_LEVIR_seed42_strict",
+      "diag_kind": "best",
+      "cmd": [
+        "bash",
+        "/home/yqwang/projects/TIER-CD/train_scripts/v1_tier/Run6/diagnose_one.sh",
+        "B_LEVIR",
+        "best",
+        "42"
+      ],
+      "log": "/home/yqwang/outputs/TIER-CD/v1_tier/Run6_logs/Run6_B_LEVIR_seed42_strict_diagnose_best.log",
+      "status": "completed",
+      "depends_on": [
+        "train:B_LEVIR"
+      ],
+      "returncode": 0,
+      "started_utc": "2026-12-23T15:37:28Z",
+      "finished_utc": "2026-12-23T15:37:43Z"
+    },
+    {
+      "id": "diagnose:B_LEVIR:last",
+      "kind": "diagnose",
+      "arm_id": "B_LEVIR",
+      "arm": "B",
+      "label": "LEVIR",
+      "dataset": "LEVIR-CD-256",
+      "seed": 42,
+      "run": "Run6_B_LEVIR_seed42_strict",
+      "diag_kind": "last",
+      "cmd": [
+        "bash",
+        "/home/yqwang/projects/TIER-CD/train_scripts/v1_tier/Run6/diagnose_one.sh",
+        "B_LEVIR",
+        "last",
+        "42"
+      ],
+      "log": "/home/yqwang/outputs/TIER-CD/v1_tier/Run6_logs/Run6_B_LEVIR_seed42_strict_diagnose_last.log",
+      "status": "completed",
+      "depends_on": [
+        "train:B_LEVIR"
+      ],
+      "returncode": 0,
+      "started_utc": "2026-12-23T15:37:43Z",
+      "finished_utc": "2026-12-23T15:37:58Z"
+    },
+    {
+      "id": "diagnose:B_LEVIR:epoch_010",
+      "kind": "diagnose",
+      "arm_id": "B_LEVIR",
+      "arm": "B",
+      "label": "LEVIR",
+      "dataset": "LEVIR-CD-256",
+      "seed": 42,
+      "run": "Run6_B_LEVIR_seed42_strict",
+      "diag_kind": "epoch_010",
+      "cmd": [
+        "bash",
+        "/home/yqwang/projects/TIER-CD/train_scripts/v1_tier/Run6/diagnose_one.sh",
+        "B_LEVIR",
+        "epoch_010",
+        "42"
+      ],
+      "log": "/home/yqwang/outputs/TIER-CD/v1_tier/Run6_logs/Run6_B_LEVIR_seed42_strict_diagnose_epoch_010.log",
+      "status": "completed",
+      "depends_on": [
+        "train:B_LEVIR"
+      ],
+      "returncode": 0,
+      "started_utc": "2026-12-23T15:37:58Z",
+      "finished_utc": "2026-12-23T15:38:13Z"
+    },
+    {
+      "id": "diagnose:B_LEVIR:epoch_030",
+      "kind": "diagnose",
+      "arm_id": "B_LEVIR",
+      "arm": "B",
+      "label": "LEVIR",
+      "dataset": "LEVIR-CD-256",
+      "seed": 42,
+      "run": "Run6_B_LEVIR_seed42_strict",
+      "diag_kind": "epoch_030",
+      "cmd": [
+        "bash",
+        "/home/yqwang/projects/TIER-CD/train_scripts/v1_tier/Run6/diagnose_one.sh",
+        "B_LEVIR",
+        "epoch_030",
+        "42"
+      ],
+      "log": "/home/yqwang/outputs/TIER-CD/v1_tier/Run6_logs/Run6_B_LEVIR_seed42_strict_diagnose_epoch_030.log",
+      "status": "completed",
+      "depends_on": [
+        "train:B_LEVIR"
+      ],
+      "returncode": 0,
+      "started_utc": "2026-12-23T15:38:13Z",
+      "finished_utc": "2026-12-23T15:38:28Z"
+    },
+    {
+      "id": "diagnose:B_LEVIR:epoch_059",
+      "kind": "diagnose",
+      "arm_id": "B_LEVIR",
+      "arm": "B",
+      "label": "LEVIR",
+      "dataset": "LEVIR-CD-256",
+      "seed": 42,
+      "run": "Run6_B_LEVIR_seed42_strict",
+      "diag_kind": "epoch_059",
+      "cmd": [
+        "bash",
+        "/home/yqwang/projects/TIER-CD/train_scripts/v1_tier/Run6/diagnose_one.sh",
+        "B_LEVIR",
+        "epoch_059",
+        "42"
+      ],
+      "log": "/home/yqwang/outputs/TIER-CD/v1_tier/Run6_logs/Run6_B_LEVIR_seed42_strict_diagnose_epoch_059.log",
+      "status": "completed",
+      "depends_on": [
+        "train:B_LEVIR"
+      ],
+      "returncode": 0,
+      "started_utc": "2026-12-23T15:38:28Z",
+      "finished_utc": "2026-12-23T15:38:43Z"
+    },
+    {
+      "id": "train:I_LEVIR",
+      "kind": "train",
+      "arm_id": "I_LEVIR",
+      "arm": "I",
+      "label": "LEVIR",
+      "dataset": "LEVIR-CD-256",
+      "seed": 42,
+      "run": "Run6_I_LEVIR_seed42_strict",
+      "cmd": [
+        "bash",
+        "/home/yqwang/projects/TIER-CD/train_scripts/v1_tier/Run6/train_one.sh",
+        "I_LEVIR",
+        "42"
+      ],
+      "log": "/home/yqwang/outputs/TIER-CD/v1_tier/Run6_logs/Run6_I_LEVIR_seed42_strict_train.log",
+      "status": "completed",
+      "depends_on": [],
+      "returncode": 0,
+      "started_utc": "2026-12-23T06:37:37Z",
+      "finished_utc": "2026-12-23T08:56:30Z"
+    },
+    {
+      "id": "diagnose:I_LEVIR:best",
+      "kind": "diagnose",
+      "arm_id": "I_LEVIR",
+      "arm": "I",
+      "label": "LEVIR",
+      "dataset": "LEVIR-CD-256",
+      "seed": 42,
+      "run": "Run6_I_LEVIR_seed42_strict",
+      "diag_kind": "best",
+      "cmd": [
+        "bash",
+        "/home/yqwang/projects/TIER-CD/train_scripts/v1_tier/Run6/diagnose_one.sh",
+        "I_LEVIR",
+        "best",
+        "42"
+      ],
+      "log": "/home/yqwang/outputs/TIER-CD/v1_tier/Run6_logs/Run6_I_LEVIR_seed42_strict_diagnose_best.log",
+      "status": "completed",
+      "depends_on": [
+        "train:I_LEVIR",
+        "train:B_LEVIR"
+      ],
+      "returncode": 0,
+      "started_utc": "2026-12-23T15:38:43Z",
+      "finished_utc": "2026-12-23T15:38:58Z"
+    },
+    {
+      "id": "diagnose:I_LEVIR:last",
+      "kind": "diagnose",
+      "arm_id": "I_LEVIR",
+      "arm": "I",
+      "label": "LEVIR",
+      "dataset": "LEVIR-CD-256",
+      "seed": 42,
+      "run": "Run6_I_LEVIR_seed42_strict",
+      "diag_kind": "last",
+      "cmd": [
+        "bash",
+        "/home/yqwang/projects/TIER-CD/train_scripts/v1_tier/Run6/diagnose_one.sh",
+        "I_LEVIR",
+        "last",
+        "42"
+      ],
+      "log": "/home/yqwang/outputs/TIER-CD/v1_tier/Run6_logs/Run6_I_LEVIR_seed42_strict_diagnose_last.log",
+      "status": "completed",
+      "depends_on": [
+        "train:I_LEVIR",
+        "train:B_LEVIR"
+      ],
+      "returncode": 0,
+      "started_utc": "2026-12-23T15:38:58Z",
+      "finished_utc": "2026-12-23T15:39:13Z"
+    },
+    {
+      "id": "diagnose:I_LEVIR:epoch_010",
+      "kind": "diagnose",
+      "arm_id": "I_LEVIR",
+      "arm": "I",
+      "label": "LEVIR",
+      "dataset": "LEVIR-CD-256",
+      "seed": 42,
+      "run": "Run6_I_LEVIR_seed42_strict",
+      "diag_kind": "epoch_010",
+      "cmd": [
+        "bash",
+        "/home/yqwang/projects/TIER-CD/train_scripts/v1_tier/Run6/diagnose_one.sh",
+        "I_LEVIR",
+        "epoch_010",
+        "42"
+      ],
+      "log": "/home/yqwang/outputs/TIER-CD/v1_tier/Run6_logs/Run6_I_LEVIR_seed42_strict_diagnose_epoch_010.log",
+      "status": "completed",
+      "depends_on": [
+        "train:I_LEVIR",
+        "train:B_LEVIR"
+      ],
+      "returncode": 0,
+      "started_utc": "2026-12-23T15:39:13Z",
+      "finished_utc": "2026-12-23T15:39:28Z"
+    },
+    {
+      "id": "diagnose:I_LEVIR:epoch_030",
+      "kind": "diagnose",
+      "arm_id": "I_LEVIR",
+      "arm": "I",
+      "label": "LEVIR",
+      "dataset": "LEVIR-CD-256",
+      "seed": 42,
+      "run": "Run6_I_LEVIR_seed42_strict",
+      "diag_kind": "epoch_030",
+      "cmd": [
+        "bash",
+        "/home/yqwang/projects/TIER-CD/train_scripts/v1_tier/Run6/diagnose_one.sh",
+        "I_LEVIR",
+        "epoch_030",
+        "42"
+      ],
+      "log": "/home/yqwang/outputs/TIER-CD/v1_tier/Run6_logs/Run6_I_LEVIR_seed42_strict_diagnose_epoch_030.log",
+      "status": "completed",
+      "depends_on": [
+        "train:I_LEVIR",
+        "train:B_LEVIR"
+      ],
+      "returncode": 0,
+      "started_utc": "2026-12-23T15:39:28Z",
+      "finished_utc": "2026-12-23T15:39:43Z"
+    },
+    {
+      "id": "diagnose:I_LEVIR:epoch_059",
+      "kind": "diagnose",
+      "arm_id": "I_LEVIR",
+      "arm": "I",
+      "label": "LEVIR",
+      "dataset": "LEVIR-CD-256",
+      "seed": 42,
+      "run": "Run6_I_LEVIR_seed42_strict",
+      "diag_kind": "epoch_059",
+      "cmd": [
+        "bash",
+        "/home/yqwang/projects/TIER-CD/train_scripts/v1_tier/Run6/diagnose_one.sh",
+        "I_LEVIR",
+        "epoch_059",
+        "42"
+      ],
+      "log": "/home/yqwang/outputs/TIER-CD/v1_tier/Run6_logs/Run6_I_LEVIR_seed42_strict_diagnose_epoch_059.log",
+      "status": "completed",
+      "depends_on": [
+        "train:I_LEVIR",
+        "train:B_LEVIR"
+      ],
+      "returncode": 0,
+      "started_utc": "2026-12-23T15:39:43Z",
+      "finished_utc": "2026-12-23T15:39:58Z"
+    },
+    {
+      "id": "train:E_LEVIR",
+      "kind": "train",
+      "arm_id": "E_LEVIR",
+      "arm": "E",
+      "label": "LEVIR",
+      "dataset": "LEVIR-CD-256",
+      "seed": 42,
+      "run": "Run6_E_LEVIR_seed42_strict",
+      "cmd": [
+        "bash",
+        "/home/yqwang/projects/TIER-CD/train_scripts/v1_tier/Run6/train_one.sh",
+        "E_LEVIR",
+        "42"
+      ],
+      "log": "/home/yqwang/outputs/TIER-CD/v1_tier/Run6_logs/Run6_E_LEVIR_seed42_strict_train.log",
+      "status": "completed",
+      "depends_on": [],
+      "returncode": 0,
+      "started_utc": "2026-12-23T00:27:53Z",
+      "finished_utc": "2026-12-23T05:28:13Z"
+    },
+    {
+      "id": "diagnose:E_LEVIR:best",
+      "kind": "diagnose",
+      "arm_id": "E_LEVIR",
+      "arm": "E",
+      "label": "LEVIR",
+      "dataset": "LEVIR-CD-256",
+      "seed": 42,
+      "run": "Run6_E_LEVIR_seed42_strict",
+      "diag_kind": "best",
+      "cmd": [
+        "bash",
+        "/home/yqwang/projects/TIER-CD/train_scripts/v1_tier/Run6/diagnose_one.sh",
+        "E_LEVIR",
+        "best",
+        "42"
+      ],
+      "log": "/home/yqwang/outputs/TIER-CD/v1_tier/Run6_logs/Run6_E_LEVIR_seed42_strict_diagnose_best.log",
+      "status": "completed",
+      "depends_on": [
+        "train:E_LEVIR",
+        "train:B_LEVIR"
+      ],
+      "returncode": 0,
+      "started_utc": "2026-12-23T15:39:59Z",
+      "finished_utc": "2026-12-23T15:40:14Z"
+    },
+    {
+      "id": "diagnose:E_LEVIR:last",
+      "kind": "diagnose",
+      "arm_id": "E_LEVIR",
+      "arm": "E",
+      "label": "LEVIR",
+      "dataset": "LEVIR-CD-256",
+      "seed": 42,
+      "run": "Run6_E_LEVIR_seed42_strict",
+      "diag_kind": "last",
+      "cmd": [
+        "bash",
+        "/home/yqwang/projects/TIER-CD/train_scripts/v1_tier/Run6/diagnose_one.sh",
+        "E_LEVIR",
+        "last",
+        "42"
+      ],
+      "log": "/home/yqwang/outputs/TIER-CD/v1_tier/Run6_logs/Run6_E_LEVIR_seed42_strict_diagnose_last.log",
+      "status": "completed",
+      "depends_on": [
+        "train:E_LEVIR",
+        "train:B_LEVIR"
+      ],
+      "returncode": 0,
+      "started_utc": "2026-12-23T15:40:14Z",
+      "finished_utc": "2026-12-23T15:40:29Z"
+    },
+    {
+      "id": "diagnose:E_LEVIR:epoch_010",
+      "kind": "diagnose",
+      "arm_id": "E_LEVIR",
+      "arm": "E",
+      "label": "LEVIR",
+      "dataset": "LEVIR-CD-256",
+      "seed": 42,
+      "run": "Run6_E_LEVIR_seed42_strict",
+      "diag_kind": "epoch_010",
+      "cmd": [
+        "bash",
+        "/home/yqwang/projects/TIER-CD/train_scripts/v1_tier/Run6/diagnose_one.sh",
+        "E_LEVIR",
+        "epoch_010",
+        "42"
+      ],
+      "log": "/home/yqwang/outputs/TIER-CD/v1_tier/Run6_logs/Run6_E_LEVIR_seed42_strict_diagnose_epoch_010.log",
+      "status": "completed",
+      "depends_on": [
+        "train:E_LEVIR",
+        "train:B_LEVIR"
+      ],
+      "returncode": 0,
+      "started_utc": "2026-12-23T15:40:29Z",
+      "finished_utc": "2026-12-23T15:40:44Z"
+    },
+    {
+      "id": "diagnose:E_LEVIR:epoch_030",
+      "kind": "diagnose",
+      "arm_id": "E_LEVIR",
+      "arm": "E",
+      "label": "LEVIR",
+      "dataset": "LEVIR-CD-256",
+      "seed": 42,
+      "run": "Run6_E_LEVIR_seed42_strict",
+      "diag_kind": "epoch_030",
+      "cmd": [
+        "bash",
+        "/home/yqwang/projects/TIER-CD/train_scripts/v1_tier/Run6/diagnose_one.sh",
+        "E_LEVIR",
+        "epoch_030",
+        "42"
+      ],
+      "log": "/home/yqwang/outputs/TIER-CD/v1_tier/Run6_logs/Run6_E_LEVIR_seed42_strict_diagnose_epoch_030.log",
+      "status": "completed",
+      "depends_on": [
+        "train:E_LEVIR",
+        "train:B_LEVIR"
+      ],
+      "returncode": 0,
+      "started_utc": "2026-12-23T15:40:44Z",
+      "finished_utc": "2026-12-23T15:40:59Z"
+    },
+    {
+      "id": "diagnose:E_LEVIR:epoch_059",
+      "kind": "diagnose",
+      "arm_id": "E_LEVIR",
+      "arm": "E",
+      "label": "LEVIR",
+      "dataset": "LEVIR-CD-256",
+      "seed": 42,
+      "run": "Run6_E_LEVIR_seed42_strict",
+      "diag_kind": "epoch_059",
+      "cmd": [
+        "bash",
+        "/home/yqwang/projects/TIER-CD/train_scripts/v1_tier/Run6/diagnose_one.sh",
+        "E_LEVIR",
+        "epoch_059",
+        "42"
+      ],
+      "log": "/home/yqwang/outputs/TIER-CD/v1_tier/Run6_logs/Run6_E_LEVIR_seed42_strict_diagnose_epoch_059.log",
+      "status": "completed",
+      "depends_on": [
+        "train:E_LEVIR",
+        "train:B_LEVIR"
+      ],
+      "returncode": 0,
+      "started_utc": "2026-12-23T15:40:59Z",
+      "finished_utc": "2026-12-23T15:41:14Z"
+    },
+    {
+      "id": "train:ALL_LEVIR",
+      "kind": "train",
+      "arm_id": "ALL_LEVIR",
+      "arm": "ALL",
+      "label": "LEVIR",
+      "dataset": "LEVIR-CD-256",
+      "seed": 42,
+      "run": "Run6_ALL_LEVIR_seed42_strict",
+      "cmd": [
+        "bash",
+        "/home/yqwang/projects/TIER-CD/train_scripts/v1_tier/Run6/train_one.sh",
+        "ALL_LEVIR",
+        "42"
+      ],
+      "log": "/home/yqwang/outputs/TIER-CD/v1_tier/Run6_logs/Run6_ALL_LEVIR_seed42_strict_train.log",
+      "status": "completed",
+      "depends_on": [],
+      "returncode": 0,
+      "started_utc": "2026-12-23T08:56:30Z",
+      "finished_utc": "2026-12-23T10:40:41Z"
+    },
+    {
+      "id": "diagnose:ALL_LEVIR:best",
+      "kind": "diagnose",
+      "arm_id": "ALL_LEVIR",
+      "arm": "ALL",
+      "label": "LEVIR",
+      "dataset": "LEVIR-CD-256",
+      "seed": 42,
+      "run": "Run6_ALL_LEVIR_seed42_strict",
+      "diag_kind": "best",
+      "cmd": [
+        "bash",
+        "/home/yqwang/projects/TIER-CD/train_scripts/v1_tier/Run6/diagnose_one.sh",
+        "ALL_LEVIR",
+        "best",
+        "42"
+      ],
+      "log": "/home/yqwang/outputs/TIER-CD/v1_tier/Run6_logs/Run6_ALL_LEVIR_seed42_strict_diagnose_best.log",
+      "status": "completed",
+      "depends_on": [
+        "train:ALL_LEVIR",
+        "train:B_LEVIR"
+      ],
+      "returncode": 0,
+      "started_utc": "2026-12-23T15:41:14Z",
+      "finished_utc": "2026-12-23T15:41:29Z"
+    },
+    {
+      "id": "diagnose:ALL_LEVIR:last",
+      "kind": "diagnose",
+      "arm_id": "ALL_LEVIR",
+      "arm": "ALL",
+      "label": "LEVIR",
+      "dataset": "LEVIR-CD-256",
+      "seed": 42,
+      "run": "Run6_ALL_LEVIR_seed42_strict",
+      "diag_kind": "last",
+      "cmd": [
+        "bash",
+        "/home/yqwang/projects/TIER-CD/train_scripts/v1_tier/Run6/diagnose_one.sh",
+        "ALL_LEVIR",
+        "last",
+        "42"
+      ],
+      "log": "/home/yqwang/outputs/TIER-CD/v1_tier/Run6_logs/Run6_ALL_LEVIR_seed42_strict_diagnose_last.log",
+      "status": "completed",
+      "depends_on": [
+        "train:ALL_LEVIR",
+        "train:B_LEVIR"
+      ],
+      "returncode": 0,
+      "started_utc": "2026-12-23T15:41:29Z",
+      "finished_utc": "2026-12-23T15:41:44Z"
+    },
+    {
+      "id": "diagnose:ALL_LEVIR:epoch_010",
+      "kind": "diagnose",
+      "arm_id": "ALL_LEVIR",
+      "arm": "ALL",
+      "label": "LEVIR",
+      "dataset": "LEVIR-CD-256",
+      "seed": 42,
+      "run": "Run6_ALL_LEVIR_seed42_strict",
+      "diag_kind": "epoch_010",
+      "cmd": [
+        "bash",
+        "/home/yqwang/projects/TIER-CD/train_scripts/v1_tier/Run6/diagnose_one.sh",
+        "ALL_LEVIR",
+        "epoch_010",
+        "42"
+      ],
+      "log": "/home/yqwang/outputs/TIER-CD/v1_tier/Run6_logs/Run6_ALL_LEVIR_seed42_strict_diagnose_epoch_010.log",
+      "status": "completed",
+      "depends_on": [
+        "train:ALL_LEVIR",
+        "train:B_LEVIR"
+      ],
+      "returncode": 0,
+      "started_utc": "2026-12-23T15:41:44Z",
+      "finished_utc": "2026-12-23T15:41:59Z"
+    },
+    {
+      "id": "diagnose:ALL_LEVIR:epoch_030",
+      "kind": "diagnose",
+      "arm_id": "ALL_LEVIR",
+      "arm": "ALL",
+      "label": "LEVIR",
+      "dataset": "LEVIR-CD-256",
+      "seed": 42,
+      "run": "Run6_ALL_LEVIR_seed42_strict",
+      "diag_kind": "epoch_030",
+      "cmd": [
+        "bash",
+        "/home/yqwang/projects/TIER-CD/train_scripts/v1_tier/Run6/diagnose_one.sh",
+        "ALL_LEVIR",
+        "epoch_030",
+        "42"
+      ],
+      "log": "/home/yqwang/outputs/TIER-CD/v1_tier/Run6_logs/Run6_ALL_LEVIR_seed42_strict_diagnose_epoch_030.log",
+      "status": "completed",
+      "depends_on": [
+        "train:ALL_LEVIR",
+        "train:B_LEVIR"
+      ],
+      "returncode": 0,
+      "started_utc": "2026-12-23T15:41:59Z",
+      "finished_utc": "2026-12-23T15:42:14Z"
+    },
+    {
+      "id": "diagnose:ALL_LEVIR:epoch_059",
+      "kind": "diagnose",
+      "arm_id": "ALL_LEVIR",
+      "arm": "ALL",
+      "label": "LEVIR",
+      "dataset": "LEVIR-CD-256",
+      "seed": 42,
+      "run": "Run6_ALL_LEVIR_seed42_strict",
+      "diag_kind": "epoch_059",
+      "cmd": [
+        "bash",
+        "/home/yqwang/projects/TIER-CD/train_scripts/v1_tier/Run6/diagnose_one.sh",
+        "ALL_LEVIR",
+        "epoch_059",
+        "42"
+      ],
+      "log": "/home/yqwang/outputs/TIER-CD/v1_tier/Run6_logs/Run6_ALL_LEVIR_seed42_strict_diagnose_epoch_059.log",
+      "status": "completed",
+      "depends_on": [
+        "train:ALL_LEVIR",
+        "train:B_LEVIR"
+      ],
+      "returncode": 0,
+      "started_utc": "2026-12-23T15:42:14Z",
+      "finished_utc": "2026-12-23T15:42:29Z"
+    },
+    {
+      "id": "train:B_SYSU",
+      "kind": "train",
+      "arm_id": "B_SYSU",
+      "arm": "B",
+      "label": "SYSU",
+      "dataset": "SYSU-CD-256",
+      "seed": 42,
+      "run": "Run6_B_SYSU_seed42_strict",
+      "cmd": [
+        "bash",
+        "/home/yqwang/projects/TIER-CD/train_scripts/v1_tier/Run6/train_one.sh",
+        "B_SYSU",
+        "42"
+      ],
+      "log": "/home/yqwang/outputs/TIER-CD/v1_tier/Run6_logs/Run6_B_SYSU_seed42_strict_train.log",
+      "status": "completed",
+      "depends_on": [],
+      "returncode": 0,
+      "started_utc": "2026-12-23T00:28:08Z",
+      "finished_utc": "2026-12-23T06:37:36Z"
+    },
+    {
+      "id": "diagnose:B_SYSU:best",
+      "kind": "diagnose",
+      "arm_id": "B_SYSU",
+      "arm": "B",
+      "label": "SYSU",
+      "dataset": "SYSU-CD-256",
+      "seed": 42,
+      "run": "Run6_B_SYSU_seed42_strict",
+      "diag_kind": "best",
+      "cmd": [
+        "bash",
+        "/home/yqwang/projects/TIER-CD/train_scripts/v1_tier/Run6/diagnose_one.sh",
+        "B_SYSU",
+        "best",
+        "42"
+      ],
+      "log": "/home/yqwang/outputs/TIER-CD/v1_tier/Run6_logs/Run6_B_SYSU_seed42_strict_diagnose_best.log",
+      "status": "completed",
+      "depends_on": [
+        "train:B_SYSU"
+      ],
+      "returncode": 0,
+      "started_utc": "2026-12-23T15:42:29Z",
+      "finished_utc": "2026-12-23T15:42:44Z"
+    },
+    {
+      "id": "diagnose:B_SYSU:last",
+      "kind": "diagnose",
+      "arm_id": "B_SYSU",
+      "arm": "B",
+      "label": "SYSU",
+      "dataset": "SYSU-CD-256",
+      "seed": 42,
+      "run": "Run6_B_SYSU_seed42_strict",
+      "diag_kind": "last",
+      "cmd": [
+        "bash",
+        "/home/yqwang/projects/TIER-CD/train_scripts/v1_tier/Run6/diagnose_one.sh",
+        "B_SYSU",
+        "last",
+        "42"
+      ],
+      "log": "/home/yqwang/outputs/TIER-CD/v1_tier/Run6_logs/Run6_B_SYSU_seed42_strict_diagnose_last.log",
+      "status": "completed",
+      "depends_on": [
+        "train:B_SYSU"
+      ],
+      "returncode": 0,
+      "started_utc": "2026-12-23T15:42:44Z",
+      "finished_utc": "2026-12-23T15:42:59Z"
+    },
+    {
+      "id": "diagnose:B_SYSU:epoch_010",
+      "kind": "diagnose",
+      "arm_id": "B_SYSU",
+      "arm": "B",
+      "label": "SYSU",
+      "dataset": "SYSU-CD-256",
+      "seed": 42,
+      "run": "Run6_B_SYSU_seed42_strict",
+      "diag_kind": "epoch_010",
+      "cmd": [
+        "bash",
+        "/home/yqwang/projects/TIER-CD/train_scripts/v1_tier/Run6/diagnose_one.sh",
+        "B_SYSU",
+        "epoch_010",
+        "42"
+      ],
+      "log": "/home/yqwang/outputs/TIER-CD/v1_tier/Run6_logs/Run6_B_SYSU_seed42_strict_diagnose_epoch_010.log",
+      "status": "completed",
+      "depends_on": [
+        "train:B_SYSU"
+      ],
+      "returncode": 0,
+      "started_utc": "2026-12-23T15:42:59Z",
+      "finished_utc": "2026-12-23T15:43:14Z"
+    },
+    {
+      "id": "diagnose:B_SYSU:epoch_030",
+      "kind": "diagnose",
+      "arm_id": "B_SYSU",
+      "arm": "B",
+      "label": "SYSU",
+      "dataset": "SYSU-CD-256",
+      "seed": 42,
+      "run": "Run6_B_SYSU_seed42_strict",
+      "diag_kind": "epoch_030",
+      "cmd": [
+        "bash",
+        "/home/yqwang/projects/TIER-CD/train_scripts/v1_tier/Run6/diagnose_one.sh",
+        "B_SYSU",
+        "epoch_030",
+        "42"
+      ],
+      "log": "/home/yqwang/outputs/TIER-CD/v1_tier/Run6_logs/Run6_B_SYSU_seed42_strict_diagnose_epoch_030.log",
+      "status": "completed",
+      "depends_on": [
+        "train:B_SYSU"
+      ],
+      "returncode": 0,
+      "started_utc": "2026-12-23T15:43:14Z",
+      "finished_utc": "2026-12-23T15:43:29Z"
+    },
+    {
+      "id": "diagnose:B_SYSU:epoch_059",
+      "kind": "diagnose",
+      "arm_id": "B_SYSU",
+      "arm": "B",
+      "label": "SYSU",
+      "dataset": "SYSU-CD-256",
+      "seed": 42,
+      "run": "Run6_B_SYSU_seed42_strict",
+      "diag_kind": "epoch_059",
+      "cmd": [
+        "bash",
+        "/home/yqwang/projects/TIER-CD/train_scripts/v1_tier/Run6/diagnose_one.sh",
+        "B_SYSU",
+        "epoch_059",
+        "42"
+      ],
+      "log": "/home/yqwang/outputs/TIER-CD/v1_tier/Run6_logs/Run6_B_SYSU_seed42_strict_diagnose_epoch_059.log",
+      "status": "completed",
+      "depends_on": [
+        "train:B_SYSU"
+      ],
+      "returncode": 0,
+      "started_utc": "2026-12-23T15:43:29Z",
+      "finished_utc": "2026-12-23T15:43:44Z"
+    },
+    {
+      "id": "train:I_SYSU",
+      "kind": "train",
+      "arm_id": "I_SYSU",
+      "arm": "I",
+      "label": "SYSU",
+      "dataset": "SYSU-CD-256",
+      "seed": 42,
+      "run": "Run6_I_SYSU_seed42_strict",
+      "cmd": [
+        "bash",
+        "/home/yqwang/projects/TIER-CD/train_scripts/v1_tier/Run6/train_one.sh",
+        "I_SYSU",
+        "42"
+      ],
+      "log": "/home/yqwang/outputs/TIER-CD/v1_tier/Run6_logs/Run6_I_SYSU_seed42_strict_train.log",
+      "status": "completed",
+      "depends_on": [],
+      "started_utc": "2026-12-23T15:46:43Z",
+      "returncode": 0,
+      "finished_utc": "2026-12-23T18:09:51Z"
+    },
+    {
+      "id": "diagnose:I_SYSU:best",
+      "kind": "diagnose",
+      "arm_id": "I_SYSU",
+      "arm": "I",
+      "label": "SYSU",
+      "dataset": "SYSU-CD-256",
+      "seed": 42,
+      "run": "Run6_I_SYSU_seed42_strict",
+      "diag_kind": "best",
+      "cmd": [
+        "bash",
+        "/home/yqwang/projects/TIER-CD/train_scripts/v1_tier/Run6/diagnose_one.sh",
+        "I_SYSU",
+        "best",
+        "42"
+      ],
+      "log": "/home/yqwang/outputs/TIER-CD/v1_tier/Run6_logs/Run6_I_SYSU_seed42_strict_diagnose_best.log",
+      "status": "completed",
+      "depends_on": [
+        "train:I_SYSU",
+        "train:B_SYSU"
+      ],
+      "started_utc": "2026-12-23T18:09:51Z",
+      "returncode": 0,
+      "finished_utc": "2026-12-23T18:10:06Z"
+    },
+    {
+      "id": "diagnose:I_SYSU:last",
+      "kind": "diagnose",
+      "arm_id": "I_SYSU",
+      "arm": "I",
+      "label": "SYSU",
+      "dataset": "SYSU-CD-256",
+      "seed": 42,
+      "run": "Run6_I_SYSU_seed42_strict",
+      "diag_kind": "last",
+      "cmd": [
+        "bash",
+        "/home/yqwang/projects/TIER-CD/train_scripts/v1_tier/Run6/diagnose_one.sh",
+        "I_SYSU",
+        "last",
+        "42"
+      ],
+      "log": "/home/yqwang/outputs/TIER-CD/v1_tier/Run6_logs/Run6_I_SYSU_seed42_strict_diagnose_last.log",
+      "status": "completed",
+      "depends_on": [
+        "train:I_SYSU",
+        "train:B_SYSU"
+      ],
+      "started_utc": "2026-12-23T18:10:06Z",
+      "returncode": 0,
+      "finished_utc": "2026-12-23T18:10:21Z"
+    },
+    {
+      "id": "diagnose:I_SYSU:epoch_010",
+      "kind": "diagnose",
+      "arm_id": "I_SYSU",
+      "arm": "I",
+      "label": "SYSU",
+      "dataset": "SYSU-CD-256",
+      "seed": 42,
+      "run": "Run6_I_SYSU_seed42_strict",
+      "diag_kind": "epoch_010",
+      "cmd": [
+        "bash",
+        "/home/yqwang/projects/TIER-CD/train_scripts/v1_tier/Run6/diagnose_one.sh",
+        "I_SYSU",
+        "epoch_010",
+        "42"
+      ],
+      "log": "/home/yqwang/outputs/TIER-CD/v1_tier/Run6_logs/Run6_I_SYSU_seed42_strict_diagnose_epoch_010.log",
+      "status": "completed",
+      "depends_on": [
+        "train:I_SYSU",
+        "train:B_SYSU"
+      ],
+      "started_utc": "2026-12-23T18:10:21Z",
+      "returncode": 0,
+      "finished_utc": "2026-12-23T18:10:36Z"
+    },
+    {
+      "id": "diagnose:I_SYSU:epoch_030",
+      "kind": "diagnose",
+      "arm_id": "I_SYSU",
+      "arm": "I",
+      "label": "SYSU",
+      "dataset": "SYSU-CD-256",
+      "seed": 42,
+      "run": "Run6_I_SYSU_seed42_strict",
+      "diag_kind": "epoch_030",
+      "cmd": [
+        "bash",
+        "/home/yqwang/projects/TIER-CD/train_scripts/v1_tier/Run6/diagnose_one.sh",
+        "I_SYSU",
+        "epoch_030",
+        "42"
+      ],
+      "log": "/home/yqwang/outputs/TIER-CD/v1_tier/Run6_logs/Run6_I_SYSU_seed42_strict_diagnose_epoch_030.log",
+      "status": "completed",
+      "depends_on": [
+        "train:I_SYSU",
+        "train:B_SYSU"
+      ],
+      "started_utc": "2026-12-23T18:10:36Z",
+      "returncode": 0,
+      "finished_utc": "2026-12-23T18:10:51Z"
+    },
+    {
+      "id": "diagnose:I_SYSU:epoch_059",
+      "kind": "diagnose",
+      "arm_id": "I_SYSU",
+      "arm": "I",
+      "label": "SYSU",
+      "dataset": "SYSU-CD-256",
+      "seed": 42,
+      "run": "Run6_I_SYSU_seed42_strict",
+      "diag_kind": "epoch_059",
+      "cmd": [
+        "bash",
+        "/home/yqwang/projects/TIER-CD/train_scripts/v1_tier/Run6/diagnose_one.sh",
+        "I_SYSU",
+        "epoch_059",
+        "42"
+      ],
+      "log": "/home/yqwang/outputs/TIER-CD/v1_tier/Run6_logs/Run6_I_SYSU_seed42_strict_diagnose_epoch_059.log",
+      "status": "completed",
+      "depends_on": [
+        "train:I_SYSU",
+        "train:B_SYSU"
+      ],
+      "started_utc": "2026-12-23T18:10:51Z",
+      "returncode": 0,
+      "finished_utc": "2026-12-23T18:11:06Z"
+    },
+    {
+      "id": "train:E_SYSU",
+      "kind": "train",
+      "arm_id": "E_SYSU",
+      "arm": "E",
+      "label": "SYSU",
+      "dataset": "SYSU-CD-256",
+      "seed": 42,
+      "run": "Run6_E_SYSU_seed42_strict",
+      "cmd": [
+        "bash",
+        "/home/yqwang/projects/TIER-CD/train_scripts/v1_tier/Run6/train_one.sh",
+        "E_SYSU",
+        "42"
+      ],
+      "log": "/home/yqwang/outputs/TIER-CD/v1_tier/Run6_logs/Run6_E_SYSU_seed42_strict_train.log",
+      "status": "completed",
+      "depends_on": [],
+      "returncode": 0,
+      "started_utc": "2026-12-23T10:40:56Z",
+      "finished_utc": "2026-12-23T13:10:05Z"
+    },
+    {
+      "id": "diagnose:E_SYSU:best",
+      "kind": "diagnose",
+      "arm_id": "E_SYSU",
+      "arm": "E",
+      "label": "SYSU",
+      "dataset": "SYSU-CD-256",
+      "seed": 42,
+      "run": "Run6_E_SYSU_seed42_strict",
+      "diag_kind": "best",
+      "cmd": [
+        "bash",
+        "/home/yqwang/projects/TIER-CD/train_scripts/v1_tier/Run6/diagnose_one.sh",
+        "E_SYSU",
+        "best",
+        "42"
+      ],
+      "log": "/home/yqwang/outputs/TIER-CD/v1_tier/Run6_logs/Run6_E_SYSU_seed42_strict_diagnose_best.log",
+      "status": "completed",
+      "depends_on": [
+        "train:E_SYSU",
+        "train:B_SYSU"
+      ],
+      "returncode": 0,
+      "started_utc": "2026-12-23T15:43:44Z",
+      "finished_utc": "2026-12-23T15:43:59Z"
+    },
+    {
+      "id": "diagnose:E_SYSU:last",
+      "kind": "diagnose",
+      "arm_id": "E_SYSU",
+      "arm": "E",
+      "label": "SYSU",
+      "dataset": "SYSU-CD-256",
+      "seed": 42,
+      "run": "Run6_E_SYSU_seed42_strict",
+      "diag_kind": "last",
+      "cmd": [
+        "bash",
+        "/home/yqwang/projects/TIER-CD/train_scripts/v1_tier/Run6/diagnose_one.sh",
+        "E_SYSU",
+        "last",
+        "42"
+      ],
+      "log": "/home/yqwang/outputs/TIER-CD/v1_tier/Run6_logs/Run6_E_SYSU_seed42_strict_diagnose_last.log",
+      "status": "completed",
+      "depends_on": [
+        "train:E_SYSU",
+        "train:B_SYSU"
+      ],
+      "returncode": 0,
+      "started_utc": "2026-12-23T15:43:59Z",
+      "finished_utc": "2026-12-23T15:44:14Z"
+    },
+    {
+      "id": "diagnose:E_SYSU:epoch_010",
+      "kind": "diagnose",
+      "arm_id": "E_SYSU",
+      "arm": "E",
+      "label": "SYSU",
+      "dataset": "SYSU-CD-256",
+      "seed": 42,
+      "run": "Run6_E_SYSU_seed42_strict",
+      "diag_kind": "epoch_010",
+      "cmd": [
+        "bash",
+        "/home/yqwang/projects/TIER-CD/train_scripts/v1_tier/Run6/diagnose_one.sh",
+        "E_SYSU",
+        "epoch_010",
+        "42"
+      ],
+      "log": "/home/yqwang/outputs/TIER-CD/v1_tier/Run6_logs/Run6_E_SYSU_seed42_strict_diagnose_epoch_010.log",
+      "status": "completed",
+      "depends_on": [
+        "train:E_SYSU",
+        "train:B_SYSU"
+      ],
+      "returncode": 0,
+      "started_utc": "2026-12-23T15:44:14Z",
+      "finished_utc": "2026-12-23T15:44:29Z"
+    },
+    {
+      "id": "diagnose:E_SYSU:epoch_030",
+      "kind": "diagnose",
+      "arm_id": "E_SYSU",
+      "arm": "E",
+      "label": "SYSU",
+      "dataset": "SYSU-CD-256",
+      "seed": 42,
+      "run": "Run6_E_SYSU_seed42_strict",
+      "diag_kind": "epoch_030",
+      "cmd": [
+        "bash",
+        "/home/yqwang/projects/TIER-CD/train_scripts/v1_tier/Run6/diagnose_one.sh",
+        "E_SYSU",
+        "epoch_030",
+        "42"
+      ],
+      "log": "/home/yqwang/outputs/TIER-CD/v1_tier/Run6_logs/Run6_E_SYSU_seed42_strict_diagnose_epoch_030.log",
+      "status": "completed",
+      "depends_on": [
+        "train:E_SYSU",
+        "train:B_SYSU"
+      ],
+      "returncode": 0,
+      "started_utc": "2026-12-23T15:44:29Z",
+      "finished_utc": "2026-12-23T15:44:44Z"
+    },
+    {
+      "id": "diagnose:E_SYSU:epoch_059",
+      "kind": "diagnose",
+      "arm_id": "E_SYSU",
+      "arm": "E",
+      "label": "SYSU",
+      "dataset": "SYSU-CD-256",
+      "seed": 42,
+      "run": "Run6_E_SYSU_seed42_strict",
+      "diag_kind": "epoch_059",
+      "cmd": [
+        "bash",
+        "/home/yqwang/projects/TIER-CD/train_scripts/v1_tier/Run6/diagnose_one.sh",
+        "E_SYSU",
+        "epoch_059",
+        "42"
+      ],
+      "log": "/home/yqwang/outputs/TIER-CD/v1_tier/Run6_logs/Run6_E_SYSU_seed42_strict_diagnose_epoch_059.log",
+      "status": "completed",
+      "depends_on": [
+        "train:E_SYSU",
+        "train:B_SYSU"
+      ],
+      "returncode": 0,
+      "started_utc": "2026-12-23T15:44:44Z",
+      "finished_utc": "2026-12-23T15:45:00Z"
+    },
+    {
+      "id": "train:ALL_SYSU",
+      "kind": "train",
+      "arm_id": "ALL_SYSU",
+      "arm": "ALL",
+      "label": "SYSU",
+      "dataset": "SYSU-CD-256",
+      "seed": 42,
+      "run": "Run6_ALL_SYSU_seed42_strict",
+      "cmd": [
+        "bash",
+        "/home/yqwang/projects/TIER-CD/train_scripts/v1_tier/Run6/train_one.sh",
+        "ALL_SYSU",
+        "42"
+      ],
+      "log": "/home/yqwang/outputs/TIER-CD/v1_tier/Run6_logs/Run6_ALL_SYSU_seed42_strict_train.log",
+      "status": "completed",
+      "depends_on": [],
+      "returncode": 0,
+      "started_utc": "2026-12-23T13:10:05Z",
+      "finished_utc": "2026-12-23T15:37:28Z"
+    },
+    {
+      "id": "diagnose:ALL_SYSU:best",
+      "kind": "diagnose",
+      "arm_id": "ALL_SYSU",
+      "arm": "ALL",
+      "label": "SYSU",
+      "dataset": "SYSU-CD-256",
+      "seed": 42,
+      "run": "Run6_ALL_SYSU_seed42_strict",
+      "diag_kind": "best",
+      "cmd": [
+        "bash",
+        "/home/yqwang/projects/TIER-CD/train_scripts/v1_tier/Run6/diagnose_one.sh",
+        "ALL_SYSU",
+        "best",
+        "42"
+      ],
+      "log": "/home/yqwang/outputs/TIER-CD/v1_tier/Run6_logs/Run6_ALL_SYSU_seed42_strict_diagnose_best.log",
+      "status": "completed",
+      "depends_on": [
+        "train:ALL_SYSU",
+        "train:B_SYSU"
+      ],
+      "returncode": 0,
+      "started_utc": "2026-12-23T15:45:00Z",
+      "finished_utc": "2026-12-23T15:45:15Z"
+    },
+    {
+      "id": "diagnose:ALL_SYSU:last",
+      "kind": "diagnose",
+      "arm_id": "ALL_SYSU",
+      "arm": "ALL",
+      "label": "SYSU",
+      "dataset": "SYSU-CD-256",
+      "seed": 42,
+      "run": "Run6_ALL_SYSU_seed42_strict",
+      "diag_kind": "last",
+      "cmd": [
+        "bash",
+        "/home/yqwang/projects/TIER-CD/train_scripts/v1_tier/Run6/diagnose_one.sh",
+        "ALL_SYSU",
+        "last",
+        "42"
+      ],
+      "log": "/home/yqwang/outputs/TIER-CD/v1_tier/Run6_logs/Run6_ALL_SYSU_seed42_strict_diagnose_last.log",
+      "status": "completed",
+      "depends_on": [
+        "train:ALL_SYSU",
+        "train:B_SYSU"
+      ],
+      "returncode": 0,
+      "started_utc": "2026-12-23T15:45:15Z",
+      "finished_utc": "2026-12-23T15:45:30Z"
+    },
+    {
+      "id": "diagnose:ALL_SYSU:epoch_010",
+      "kind": "diagnose",
+      "arm_id": "ALL_SYSU",
+      "arm": "ALL",
+      "label": "SYSU",
+      "dataset": "SYSU-CD-256",
+      "seed": 42,
+      "run": "Run6_ALL_SYSU_seed42_strict",
+      "diag_kind": "epoch_010",
+      "cmd": [
+        "bash",
+        "/home/yqwang/projects/TIER-CD/train_scripts/v1_tier/Run6/diagnose_one.sh",
+        "ALL_SYSU",
+        "epoch_010",
+        "42"
+      ],
+      "log": "/home/yqwang/outputs/TIER-CD/v1_tier/Run6_logs/Run6_ALL_SYSU_seed42_strict_diagnose_epoch_010.log",
+      "status": "completed",
+      "depends_on": [
+        "train:ALL_SYSU",
+        "train:B_SYSU"
+      ],
+      "returncode": 0,
+      "started_utc": "2026-12-23T15:45:30Z",
+      "finished_utc": "2026-12-23T15:45:45Z"
+    },
+    {
+      "id": "diagnose:ALL_SYSU:epoch_030",
+      "kind": "diagnose",
+      "arm_id": "ALL_SYSU",
+      "arm": "ALL",
+      "label": "SYSU",
+      "dataset": "SYSU-CD-256",
+      "seed": 42,
+      "run": "Run6_ALL_SYSU_seed42_strict",
+      "diag_kind": "epoch_030",
+      "cmd": [
+        "bash",
+        "/home/yqwang/projects/TIER-CD/train_scripts/v1_tier/Run6/diagnose_one.sh",
+        "ALL_SYSU",
+        "epoch_030",
+        "42"
+      ],
+      "log": "/home/yqwang/outputs/TIER-CD/v1_tier/Run6_logs/Run6_ALL_SYSU_seed42_strict_diagnose_epoch_030.log",
+      "status": "completed",
+      "depends_on": [
+        "train:ALL_SYSU",
+        "train:B_SYSU"
+      ],
+      "returncode": 0,
+      "started_utc": "2026-12-23T15:45:45Z",
+      "finished_utc": "2026-12-23T15:46:00Z"
+    },
+    {
+      "id": "diagnose:ALL_SYSU:epoch_059",
+      "kind": "diagnose",
+      "arm_id": "ALL_SYSU",
+      "arm": "ALL",
+      "label": "SYSU",
+      "dataset": "SYSU-CD-256",
+      "seed": 42,
+      "run": "Run6_ALL_SYSU_seed42_strict",
+      "diag_kind": "epoch_059",
+      "cmd": [
+        "bash",
+        "/home/yqwang/projects/TIER-CD/train_scripts/v1_tier/Run6/diagnose_one.sh",
+        "ALL_SYSU",
+        "epoch_059",
+        "42"
+      ],
+      "log": "/home/yqwang/outputs/TIER-CD/v1_tier/Run6_logs/Run6_ALL_SYSU_seed42_strict_diagnose_epoch_059.log",
+      "status": "completed",
+      "depends_on": [
+        "train:ALL_SYSU",
+        "train:B_SYSU"
+      ],
+      "returncode": 0,
+      "started_utc": "2026-12-23T15:46:00Z",
+      "finished_utc": "2026-12-23T15:46:15Z"
+    },
+    {
+      "id": "summarize:main",
+      "kind": "summarize",
+      "arm_id": null,
+      "arm": null,
+      "label": null,
+      "dataset": null,
+      "seed": 42,
+      "run": null,
+      "cmd": [
+        "/home/yqwang/miniforge3/envs/tiercd/bin/python",
+        "/home/yqwang/projects/TIER-CD/tools/summarize_v6_val.py",
+        "--plan",
+        "/home/yqwang/projects/TIER-CD/docs/experiments/v1_tier/Run6_plan.json",
+        "--output-root",
+        "/home/yqwang/outputs/TIER-CD",
+        "--stage",
+        "main",
+        "--report",
+        "/home/yqwang/outputs/TIER-CD/v1_tier/Run6_main_report.json",
+        "--emit-stage"
+      ],
+      "log": "/home/yqwang/outputs/TIER-CD/v1_tier/Run6_logs/main_summarize.log",
+      "status": "completed",
+      "report": "/home/yqwang/outputs/TIER-CD/v1_tier/Run6_main_report.json",
+      "depends_on": [
+        "train:B_LEVIR",
+        "diagnose:B_LEVIR:best",
+        "diagnose:B_LEVIR:last",
+        "diagnose:B_LEVIR:epoch_010",
+        "diagnose:B_LEVIR:epoch_030",
+        "diagnose:B_LEVIR:epoch_059",
+        "train:I_LEVIR",
+        "diagnose:I_LEVIR:best",
+        "diagnose:I_LEVIR:last",
+        "diagnose:I_LEVIR:epoch_010",
+        "diagnose:I_LEVIR:epoch_030",
+        "diagnose:I_LEVIR:epoch_059",
+        "train:E_LEVIR",
+        "diagnose:E_LEVIR:best",
+        "diagnose:E_LEVIR:last",
+        "diagnose:E_LEVIR:epoch_010",
+        "diagnose:E_LEVIR:epoch_030",
+        "diagnose:E_LEVIR:epoch_059",
+        "train:ALL_LEVIR",
+        "diagnose:ALL_LEVIR:best",
+        "diagnose:ALL_LEVIR:last",
+        "diagnose:ALL_LEVIR:epoch_010",
+        "diagnose:ALL_LEVIR:epoch_030",
+        "diagnose:ALL_LEVIR:epoch_059",
+        "train:B_SYSU",
+        "diagnose:B_SYSU:best",
+        "diagnose:B_SYSU:last",
+        "diagnose:B_SYSU:epoch_010",
+        "diagnose:B_SYSU:epoch_030",
+        "diagnose:B_SYSU:epoch_059",
+        "train:I_SYSU",
+        "diagnose:I_SYSU:best",
+        "diagnose:I_SYSU:last",
+        "diagnose:I_SYSU:epoch_010",
+        "diagnose:I_SYSU:epoch_030",
+        "diagnose:I_SYSU:epoch_059",
+        "train:E_SYSU",
+        "diagnose:E_SYSU:best",
+        "diagnose:E_SYSU:last",
+        "diagnose:E_SYSU:epoch_010",
+        "diagnose:E_SYSU:epoch_030",
+        "diagnose:E_SYSU:epoch_059",
+        "train:ALL_SYSU",
+        "diagnose:ALL_SYSU:best",
+        "diagnose:ALL_SYSU:last",
+        "diagnose:ALL_SYSU:epoch_010",
+        "diagnose:ALL_SYSU:epoch_030",
+        "diagnose:ALL_SYSU:epoch_059"
+      ],
+      "started_utc": "2026-12-23T18:11:06Z",
+      "returncode": 0,
+      "finished_utc": "2026-12-23T18:11:06Z"
+    }
+  ]
+}

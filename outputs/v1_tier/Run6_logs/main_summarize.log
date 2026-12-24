@@ -1,0 +1,97 @@
+
+===== 2026-12-23T18:11:06Z /home/yqwang/miniforge3/envs/tiercd/bin/python /home/yqwang/projects/TIER-CD/tools/summarize_v6_val.py --plan /home/yqwang/projects/TIER-CD/docs/experiments/v1_tier/Run6_plan.json --output-root /home/yqwang/outputs/TIER-CD --stage main --report /home/yqwang/outputs/TIER-CD/v1_tier/Run6_main_report.json --emit-stage =====
+{
+  "schema": "run6-report-1",
+  "stage": "main",
+  "stage_approved": true,
+  "complete": true,
+  "datasets": {
+    "LEVIR-CD-256": {
+      "complete": true,
+      "arms": {
+        "B": {
+          "status": "complete",
+          "errors": []
+        },
+        "I": {
+          "status": "complete",
+          "errors": []
+        },
+        "E": {
+          "status": "complete",
+          "errors": []
+        },
+        "ALL": {
+          "status": "complete",
+          "errors": []
+        }
+      },
+      "verdicts": {
+        "B": {
+          "performance_pass": true,
+          "six_metrics_all_positive": false
+        },
+        "I": {
+          "performance_pass": false,
+          "six_metrics_all_positive": false
+        },
+        "E": {
+          "performance_pass": false,
+          "six_metrics_all_positive": false
+        },
+        "ALL": {
+          "performance_pass": false,
+          "six_metrics_all_positive": false
+        },
+        "module_contribution": {
+          "ictpd_pass": true,
+          "ecsr_pass": true
+        }
+      }
+    },
+    "SYSU-CD-256": {
+      "complete": true,
+      "arms": {
+        "B": {
+          "status": "complete",
+          "errors": []
+        },
+        "I": {
+          "status": "complete",
+          "errors": []
+        },
+        "E": {
+          "status": "complete",
+          "errors": []
+        },
+        "ALL": {
+          "status": "complete",
+          "errors": []
+        }
+      },
+      "verdicts": {
+        "B": {
+          "performance_pass": true,
+          "six_metrics_all_positive": false
+        },
+        "I": {
+          "performance_pass": false,
+          "six_metrics_all_positive": false
+        },
+        "E": {
+          "performance_pass": false,
+          "six_metrics_all_positive": false
+        },
+        "ALL": {
+          "performance_pass": false,
+          "six_metrics_all_positive": false
+        },
+        "module_contribution": {
+          "ictpd_pass": true,
+          "ecsr_pass": true
+        }
+      }
+    }
+  }
+}
+[summarize_v6_val] wrote /home/yqwang/outputs/TIER-CD/v1_tier/Run6_main_report.json
