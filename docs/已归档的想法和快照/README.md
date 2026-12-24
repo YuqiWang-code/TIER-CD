@@ -13,6 +13,7 @@
 | `v1.0_models_metrics_snapshot_20261215.txt` | v1.0（v1_tier / Run1）代码 + 指标快照：3 行 strict-val 指标（B/I/E，SYSU seed42，阶段 A 未过门、未跑 test）、`models/` 全部源码（含 innovations）、Run1 配方与 bank 信息 |
 | `v1.1_models_metrics_snapshot_20261216.txt` | v1.1（v1_tier / Run2+Run3）代码 + 指标快照：11 行 strict-val 指标（Run1 3 + Run2 3 + Run3 5，SYSU seed42，Run2/Run3 screen 门均 fail、未冻结、未跑 test）、`models/` 全部源码（含 innovations v2/v3 与 EvidenceRouter）、Run3 pulse 配方/各臂结果/bank/复杂度与队列入口 |
 | `v1.2_models_metrics_snapshot_20261222.txt` | v1.2（v1_tier / Run4+Run5）代码 + 指标快照：19 行 v1_tier strict-val 指标（Run1 3 + Run2 3 + Run3 5 + Run4 5 + Run5 screen 3：B/P/R，Run5 门未过、未冻结、未访问 test）、`models/` 全部源码（含 innovations v4/v5、v5 训练/诊断接入）、Run4/Run5 配方、门判定与产物说明 |
+| `v1.3_models_metrics_snapshot_20261224.txt` | v1.3（v1_tier / Run6）代码 + 指标快照：27 行 v1_tier strict-val 指标（Run6 新增 8 臂：LEVIR/SYSU × ALL/E/I/B，所有非 B 臂 performance 门 fail、未冻结、未访问 test）、`models/` 全部源码（含 innovations v6、v6 训练/诊断接入）、Run6 固定协议/审核修复/最终结果/门控/产物说明 |
 | `项目初始化记录.md` | 项目建立时的目录、环境与数据核验记录 |
 | `TIER-CD_Project_Instructions.md` | 研究约束原件（2026-12-21 自 `docs/temporary/` 归档；长期约束见根目录 README §1） |
 | `TIER-CD_Run3_训练复盘与轻量化六指标改进方案.md` | Run3 后的六指标复盘与改进思路（已归档，当前任务书为 Run5 方案） |
@@ -32,6 +33,7 @@
 | v1 Run3 | [Run3 任务书](v1_tier/TIER-CD_Run3_DSH.txt) | [Run3 设计与执行记录](../experiments/v1_tier/Run3_设计与执行记录.md) |
 | v1 Run4 | （方案以 `Run4_plan.json` 与正式记录留档） | [Run4 设计与执行记录](../experiments/v1_tier/Run4_设计与执行记录.md) |
 | v1 Run5 | 方案在 [临时文档](../temporary/TIER-CD_Run5_轻量化变化检测改进方案.md) | [Run5 设计与执行记录](../experiments/v1_tier/Run5_设计与执行记录.md) |
+| v1 Run6 | 方案在 [临时文档](../temporary/TIER-CD_Run6_双时相证据解耦与结构修复改进方案.md) | [Run6 设计与执行记录](../experiments/v1_tier/Run6_设计与执行记录.md) · [Run6_main_report](../experiments/v1_tier/Run6_main_report.json) |
 
 ## 快照格式
 

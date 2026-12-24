@@ -19,7 +19,7 @@
   - **Run5 当前结果（2026-12-22，screen B/P/R，strict-val，seed42，200 轮）**：B F1 81.5917、P 81.2946、R 81.6662；相对 B：P −0.2971pp（performance fail）、R +0.0744pp（performance fail；IoU+0.1063pp、Tail20 通过；六项齐升失败：precision −1.7223/OA −0.1310/Kappa −0.0408）；R 相对 P +0.3716pp（vs_control 通过）。`candidate_next_stage_allowed=false`；停止规则 `action=continue`,`pause_module=false`。**module（E5/I5）未批准、未训练；test 未访问、未冻结。** 完整表见 `docs/experiments/v1_tier/Run5_设计与执行记录.md` §7 与 `outputs/v1_tier/Run5_screen_report.json`。
   - **Run6（2026-12-22 已准备；12-23 审核修复并在 GPU0→GPU1 运行；2026-12-24 08:52 CST 确认全部完成；方案 `docs/temporary/TIER-CD_Run6_双时相证据解耦与结构修复改进方案.md`）**：LEVIR-CD-256 / SYSU-CD-256 × `ALL/E/I/B` 2×2 消融共 8 臂；`ICTPD-v6`（`v6_full`：批次背景 Q50/Q90 证据 + I6 学生最差视图损失；无路由器/无验证中心统计）与 `ECSR-v6`（`v6_full`：四组错误 16×16 选窗，FN 配额 4+4、FP 配额 8 按远背景占比分配 2–6，像素级 normal/±20% worst-view 重放 + 半径 4 保护项；`--ecsr-student-start 5`）。固定协议：impl-version 6（`run6-evidence-1`）、strict、seed 42、batch 16、200 轮、pulse 0.05（start5/ramp5/decay30/end60）、`ictpd_weight`/`ecsr_weight` 有效值均 0.025、router off、部署 C1 2,894,018 参数；`Run6_plan.json` 最终 `gpu=1`、`stages.main.approved=true`。执行：8 臂全部 200/200 轮，队列 completed 49/49（failed 0），40 份诊断齐全；LEVIR K=16 原型库 sha256 `528fb720446bb9228643f681f8643535803c4a97a899820191081656408858ed`。**最终 strict-val 最佳 F1（×100）**：LEVIR B 90.9615@131 / I 90.8904@162 / E 90.8810@127 / ALL 90.8952@143；SYSU B 80.9946@8 / I 81.0945@24 / E 81.1828@23 / ALL 81.3536@27。**预注册门控**：所有非 B 臂 `performance` fail（LEVIR F1 Δ −0.0711/−0.0805/−0.0663pp 且 IoU 下降；SYSU I Δ +0.0998pp、Tail20 −0.4471pp，E Δ +0.1881pp，ALL Δ +0.3589pp）；`six_metrics_all_positive` 全部 false（SYSU I/E/ALL 仅 Recall 为负）；`module_contribution` 按 combined increment 规则两数据集均 pass，但 LEVIR `single_positive=false`、SYSU true（不能单独作为继续依据）；report 无 stop_rule，**无候选冻结、test 未访问**。产物已同步（138/138）；`docs/experiments/v1_tier/Run6_main_report.json` 已归档；记录见 `docs/experiments/v1_tier/Run6_设计与执行记录.md` §5.4。审核修复、427 passed、smoke_run6 8 臂 CPU 通过、queue/summarize/collect_metrics dry-run 均已在 12-23 完成。
   - 指标总表：`docs/experiment_metrics.xlsx`（2026-12-24 共 48 条记录：v0_baseline 21 + v1_tier 27；含 Run5 B/P/R 3 行与 Run6 8 臂 strict-val，备注 `epochs=200/200; final test pending; Run6 arm=...`）。由 `python tools/collect_metrics.py --version v1_tier` 写入（先 `--dry-run` 预览）。
-  - 代码/指标快照：`docs/已归档的想法和快照/v1.2_models_metrics_snapshot_20261222.txt`（Run5 后 `models/` 全部源码 + v1_tier 19 行指标 + 配方）；更早为 v0.1/v1.0/v1.1。生成器：`python tools/build_snapshot.py --version 1.2 --metrics-version v1_tier --summary ... --section-file ...`。
+  - 代码/指标快照：`docs/已归档的想法和快照/v1.3_models_metrics_snapshot_20261224.txt`（Run6 后 `models/` 全部源码 + v1_tier 27 行指标 + Run6 协议/结果/门控；Git commit 0d29ebe）；更早为 v0.1/v1.0/v1.1/v1.2。生成器：`python tools/build_snapshot.py --version 1.3 --metrics-version v1_tier --summary ... --section-file ...`。
 
 ## 2. 目录与文件用途
 
@@ -55,7 +55,7 @@
 | `docs/experiments/Run0_baseline.md` | Run0 基线记录。 |
 | `docs/experiments/v1_tier/` | Run1–Run6 正式记录 `RunN_设计与执行记录.md`、`RunN_plan.json`（预注册阶段/arm/gates）、`RunN_screen_report.json` / `Run6_main_report.json`（机器可读汇总判定）、`Run4/5` 冻结资产/中心统计等。**最新已完成结果为 Run6 8 臂 strict-val（`Run6_设计与执行记录.md` §5.4、`Run6_main_report.json`）；无候选通过预注册 performance 门，test 未访问。** |
 | `docs/temporary/TIER-CD_Run6_双时相证据解耦与结构修复改进方案.md` | 当前 Run6 研究方案原文（用户维护）；`docs/temporary/README.md` 说明临时区规则。 |
-| `docs/已归档的想法和快照/` | 归档区：`README.md`（索引与规则）、`v0_baseline/`、`v1_tier/`（Run1–Run3 历史任务书）、`项目初始化记录.md`、`TIER-CD_Project_Instructions.md`（研究约束原件，已由临时区移入）、`TIER-CD_Run3_训练复盘与轻量化六指标改进方案.md`、以及 `v0.1/v1.0/v1.1/v1.2_models_metrics_snapshot_*.txt`。旧任务书不可随意删除/回滚。 |
+| `docs/已归档的想法和快照/` | 归档区：`README.md`（索引与规则）、`v0_baseline/`、`v1_tier/`（Run1–Run3 历史任务书）、`项目初始化记录.md`、`TIER-CD_Project_Instructions.md`（研究约束原件，已由临时区移入）、`TIER-CD_Run3_训练复盘与轻量化六指标改进方案.md`、以及 `v0.1/v1.0/v1.1/v1.2/v1.3_models_metrics_snapshot_*.txt`。旧任务书不可随意删除/回滚。 |
 | `docs/参考文献/` | 分类 PDF + `文献索引.md`（所有引用统一登记；未核验条目标待核验）。 |
 | `docs/网页版需求/` | 网页版 ChatGPT 项目设置文本。 |
 
@@ -107,7 +107,7 @@
 1. **Run6 结果审阅（刚完成）**：8 臂全部 200/200 轮、40 份诊断与 `Run6_main_report.json` 完整；所有非 B 臂 `performance` fail，`six_metrics_all_positive` 全 false；`module_contribution` 仅按 combined increment 规则 pass 且 LEVIR `single_positive=false`；**test 未访问**。是否停止本轮、调整后用新 plan/新轮次或访问 test 由用户决定；不要自动启动训练。
 2. **Run5 module/controls/seeds**：状态不变，B/P/R 已记录，P/R 未过全部门槛，`Run5_plan.json` 中 `module` 仍未批准；不要自动启动。
 3. 若获批准开展下一轮：先写清方案与预注册 plan，按需新建 `Run7` 记录/脚本；改代码后本地跑 `python -m pytest tests -q` 与 `tools/smoke_run6.py --device cpu`；运行前检查 GPU 状态和 plan `gpu` 审批；训练后同步 outputs、`collect_metrics.py --version v1_tier`、更新 README/AGENTS/Run 记录并提交推送/上传。
-4. 文档/快照：README、AGENTS、Run6 记录、`Run6_main_report.json` 与 `docs/experiment_metrics.xlsx` 已随 2026-12-24 改动更新；v1.2 快照不含 Run6 代码，后续新迭代再生成新版本快照。
+4. 文档/快照：README、AGENTS、Run6 记录、`Run6_main_report.json`、`docs/experiment_metrics.xlsx` 与 `v1.3_models_metrics_snapshot_20261224.txt` 已随 2026-12-24 改动更新；后续新迭代再生成新版本快照。
 
 ## 7. 易踩坑与约定
 
