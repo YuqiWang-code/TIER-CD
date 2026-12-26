@@ -97,7 +97,7 @@ ECSR：真实误差引导的结构选择 / 反事实修复 / 区域与邻域保�
 | Run4（路由 v4/配对 v4） | ✅ screen 五臂完成，未过门（[记录](docs/experiments/v1_tier/Run4_设计与执行记录.md)） |
 | **Run5（E5_REGION/E5/I5）** | 🟡 代码、工具、脚本、plan 与文档就绪（404 tests，本地/服务器 smoke 通过）；**screen（B/P/R）已完成，P/R 未过全部门槛**；module（E5/I5）待审阅批准（[记录](docs/experiments/v1_tier/Run5_设计与执行记录.md)、[plan](docs/experiments/v1_tier/Run5_plan.json)） |
 | **Run6（ICTPD-v6 / ECSR-v6 2×2 消融）** | ✅ 8 臂训练、40 份诊断与汇总全部完成（2026-12-24 08:52 CST）；所有非 B 臂 `performance` 门 fail，`six_metrics_all_positive` 全 false；`module_contribution` 仅按 combined increment 规则 pass（LEVIR single_positive=false），test 未访问（[记录](docs/experiments/v1_tier/Run6_设计与执行记录.md)、[report](docs/experiments/v1_tier/Run6_main_report.json)、[plan](docs/experiments/v1_tier/Run6_plan.json)） |
-| **Run7（配对消融）** | 已准备。2 个公共前缀、8 组训练、40 份同类检查点诊断和 1 份汇总。等待批准。 |
+| **Run7（配对消融）** | 468 项本地测试通过。两库真实训练首批对齐，GPU1 合成输入分叉、续训与诊断验证通过。2 个公共前缀、8 组训练、40 份同类检查点诊断和 1 份汇总，等待批准。 |
 | 最终 test（Run2–Run7） | ⏳ 未运行（未产生通过预注册门槛并冻结的候选）；Run1 test 已定稿 |
 
 ### 3.1 Run5 screen 指标（SYSU-CD-256 strict-val，seed 42，200 轮，GPU1）
