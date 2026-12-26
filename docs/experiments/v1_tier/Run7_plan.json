@@ -286,7 +286,7 @@
   },
   "stages": {
     "main": {
-      "approved": false,
+      "approved": true,
       "prefixes": [
         "PREFIX_LEVIR",
         "PREFIX_SYSU"

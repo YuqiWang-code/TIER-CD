@@ -6,7 +6,7 @@ Triadic Intervention-based Evidence Disentanglement and Repair for Lightweight R
 
 > 本仓库是 TIER-CD 的科研工程仓库。文中所有指标均为**实际实验记录**或明确标注的**研究目标**；未实际运行的结论一律标注为“待验证”。
 >
-> **当前状态（2026-12-26）**　Run7 已完成代码和配套准备，`main.approved=false`，尚未训练。LEVIR-CD-256、SYSU-CD-256 各用一个公共 C1 前缀，四组从相同 epoch 4 末状态分叉。I7 对稳定的双视图冲突增权，E7 用无梯度重放定位可修复错误和脆弱邻域。部署结构保持 C1。参见 [Run7 方案](docs/temporary/TIER-CD_Run7_基线稳定性与双模块改进方案.md)、[正式记录](docs/experiments/v1_tier/Run7_设计与执行记录.md)、[计划](docs/experiments/v1_tier/Run7_plan.json) 与 [启动说明](train_scripts/v1_tier/Run7/README.md)。
+> **当前状态（2026-12-26）**　Run7 主阶段已批准，GPU1 按默认 20,000 MiB 空闲显存门槛后台串行执行。LEVIR-CD-256、SYSU-CD-256 各用一个公共 C1 前缀，四组从相同 epoch 4 末状态分叉。I7 对稳定的双视图冲突增权，E7 用无梯度重放定位可修复错误和脆弱邻域。部署结构保持 C1。参见 [Run7 方案](docs/temporary/TIER-CD_Run7_基线稳定性与双模块改进方案.md)、[正式记录](docs/experiments/v1_tier/Run7_设计与执行记录.md)、[计划](docs/experiments/v1_tier/Run7_plan.json) 与 [启动说明](train_scripts/v1_tier/Run7/README.md)。
 >
 > **最近完成的实验（2026-12-24）**：`v1_tier` **Run6（LEVIR-CD-256 / SYSU-CD-256 × ALL/E/I/B 2×2 消融）8 臂已完成 200 轮训练、40 份诊断与汇总**（strict-val，seed 42；队列 completed 49/49，failed 0）。最佳 F1（×100）：LEVIR B 90.962 / I 90.890 / E 90.881 / ALL 90.895；SYSU B 80.995 / I 81.094 / E 81.183 / ALL 81.354。预注册门控：**所有非 B 臂均未通过 `performance` 门**（LEVIR I/E/ALL F1 Δ −0.0711/−0.0805/−0.0663 pp 且 IoU 下降；SYSU I/E/ALL F1 Δ +0.0998/+0.1881/+0.3589 pp，但均 Recall 下降、`six_metrics_all_positive` 失败，I 的 Tail20 −0.4471 pp 亦跌破 −0.30 pp）；`module_contribution` 规则要求 combined increment>0，两数据集均为 pass，但 LEVIR `single_positive=false`（不能单独支持模块正向）；**test 未访问、未冻结**。详见 [Run6 设计与执行记录](docs/experiments/v1_tier/Run6_设计与执行记录.md)、[Run6_main_report.json](docs/experiments/v1_tier/Run6_main_report.json) 与 [Run6_plan.json](docs/experiments/v1_tier/Run6_plan.json)；8 行 strict-val 已写入 [指标表](docs/experiment_metrics.xlsx)（`v1_tier` 共 27 行）。
 >
@@ -97,7 +97,7 @@ ECSR：真实误差引导的结构选择 / 反事实修复 / 区域与邻域保�
 | Run4（路由 v4/配对 v4） | ✅ screen 五臂完成，未过门（[记录](docs/experiments/v1_tier/Run4_设计与执行记录.md)） |
 | **Run5（E5_REGION/E5/I5）** | 🟡 代码、工具、脚本、plan 与文档就绪（404 tests，本地/服务器 smoke 通过）；**screen（B/P/R）已完成，P/R 未过全部门槛**；module（E5/I5）待审阅批准（[记录](docs/experiments/v1_tier/Run5_设计与执行记录.md)、[plan](docs/experiments/v1_tier/Run5_plan.json)） |
 | **Run6（ICTPD-v6 / ECSR-v6 2×2 消融）** | ✅ 8 臂训练、40 份诊断与汇总全部完成（2026-12-24 08:52 CST）；所有非 B 臂 `performance` 门 fail，`six_metrics_all_positive` 全 false；`module_contribution` 仅按 combined increment 规则 pass（LEVIR single_positive=false），test 未访问（[记录](docs/experiments/v1_tier/Run6_设计与执行记录.md)、[report](docs/experiments/v1_tier/Run6_main_report.json)、[plan](docs/experiments/v1_tier/Run6_plan.json)） |
-| **Run7（配对消融）** | 468 项本地测试通过。两库真实训练首批对齐，GPU1 合成输入分叉、续训与诊断验证通过。2 个公共前缀、8 组训练、40 份同类检查点诊断和 1 份汇总，等待批准。 |
+| **Run7（配对消融）** | 468 项本地测试通过。两库真实训练首批对齐，GPU1 合成输入分叉、续训与诊断验证通过。主队列包括 2 个公共前缀、8 组训练、40 份同类检查点诊断和 1 份汇总。 |
 | 最终 test（Run2–Run7） | ⏳ 未运行（未产生通过预注册门槛并冻结的候选）；Run1 test 已定稿 |
 
 ### 3.1 Run5 screen 指标（SYSU-CD-256 strict-val，seed 42，200 轮，GPU1）

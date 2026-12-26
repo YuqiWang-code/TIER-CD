@@ -1,6 +1,6 @@
 # TIER-CD Run7 设计与执行记录
 
-2026-12-26 · v1_tier · `run7-evidence-1` · **已准备，main 待批准，尚未训练**
+2026-12-26 · v1_tier · `run7-evidence-1` · **main 已批准，GPU1 串行执行**
 
 [研究方案](../../temporary/TIER-CD_Run7_基线稳定性与双模块改进方案.md) · [预注册计划](Run7_plan.json) · [运行入口](../../../train_scripts/v1_tier/Run7/README.md) · [Run6 结果](Run6_main_report.json)
 
@@ -68,4 +68,10 @@ GPU1 的隔离验证使用两库对应的原型和预训练模型，训练与验
 
 ## 7. 执行状态
 
-主队列预演为 51 个任务，包括 2 个公共前缀、8 组分叉训练、40 份验证诊断与 1 次汇总。运行入口同时要求计划批准与 `APPROVED=1`。首轮没有已训练候选，test 未访问，指标表不写入占位结果。训练结果以 `outputs/v1_tier/Run7_main_report.json` 和各臂原始日志为准。
+2026-12-26 主阶段获批。GPU1 串行队列共 51 个任务，包括 2 个公共前缀、8 组分叉训练、40 份验证诊断与 1 次汇总。每次启动训练或诊断前等待该卡空闲显存达到 20,000 MiB，每 60 秒检查一次，无等待时限。
+
+```bash
+GPU=1 APPROVED=1 STAGE=main BACKGROUND=1 bash train_scripts/v1_tier/Run7/queue_gpu1.sh
+```
+
+执行进度以服务器 `outputs/v1_tier/Run7_queue_state.json` 为准，总日志位于 `/tmp/v1_run7_main_queue_gpu1.log`，各任务日志位于 `outputs/v1_tier/Run7_logs/`。主阶段只评 val，结论依据 `outputs/v1_tier/Run7_main_report.json` 和各臂原始日志。

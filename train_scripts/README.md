@@ -4,7 +4,7 @@
 
 ## Run7 配对消融
 
-[Run7 启动说明](v1_tier/Run7/README.md) 对应 [Run7 预注册计划](../docs/experiments/v1_tier/Run7_plan.json)。默认物理 GPU1，串行，阶段 main 待批准。每库先做一次公共前缀，再做 B、I、E、ALL。诊断按相同检查点类型取 B 参考。仅预演用 `GPU=1 bash train_scripts/v1_tier/Run7/queue_gpu1.sh --dry-run`。
+[Run7 启动说明](v1_tier/Run7/README.md) 对应 [Run7 预注册计划](../docs/experiments/v1_tier/Run7_plan.json)。主阶段已批准，物理 GPU1 串行。每库先做一次公共前缀，再做 B、I、E、ALL。诊断按相同检查点类型取 B 参考。查看进度用 `GPU=1 bash train_scripts/v1_tier/Run7/queue_gpu1.sh --status`。
 
 ## 目录
 

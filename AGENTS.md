@@ -1,7 +1,7 @@
 # AGENTS.md — TIER-CD 新对话交接文档
 
 > 适用于任何接手本仓库的 AI 代理或新对话。**先读本文件 → [README.md](README.md) → [服务器环境与数据说明](docs/TIER-CD_服务器环境与数据说明.md) → 最新 Run 记录/plan/report**，再开始改动。
-> 最后更新：2026-12-26。Run7 已准备，未批准、未训练。最近完成的实验为 Run6。
+> 最后更新：2026-12-26。Run7 主阶段已批准，GPU1 后台串行队列。最近完成的实验为 Run6。
 >
 > Run7 入口为 [正式记录](docs/experiments/v1_tier/Run7_设计与执行记录.md)、[计划](docs/experiments/v1_tier/Run7_plan.json)、[启动说明](train_scripts/v1_tier/Run7/README.md) 和 [研究方案](docs/temporary/TIER-CD_Run7_基线稳定性与双模块改进方案.md)。`models/run7.py` 负责公共前缀、配对和分项梯度。`models/innovations/ictpd_v7.py` 实现双视图证据冲突加权，`ecsr_v7.py` 实现自适应选窗与正常输出修复。主图和历史 v6 保留。
 
@@ -106,7 +106,7 @@
 
 ## 6. 当前待办与下一步（2026-12-26 更新）
 
-**Run7 待批准**。单卡串行，计划 GPU1。仅做预演可用 `python tools/queue_run7.py --dry-run`、`python tools/summarize_v7_val.py --dry-run`、`python tools/smoke_run7.py --device cpu`。正式入口需用户批准后同步 plan 的 `main.approved=true` 和 `APPROVED=1`。每库用相同的 200 轮调度训练一次 PREFIX（0–4），再按 B/I/E/ALL 分叉（5–199），共 51 个任务。I7/E7 峰值 0.008/0.025。分叉前先从原始预训练权重初始化冻结参考，保留前五轮 best。验证诊断使用同数据集同 kind 的 B。每个模块要求单独和叠加的 F1 增量同时为正。禁止自动启动训练或访问 test。
+**Run7 主阶段已批准**。物理 GPU1 串行队列采用默认 20,000 MiB 空闲显存门槛，每 60 秒轮询，等待不限时。先用 `bash train_scripts/v1_tier/Run7/queue_gpu1.sh --status` 查看进度，避免重复启动。每库用相同的 200 轮调度训练一次 PREFIX（0–4），再按 B/I/E/ALL 分叉（5–199），共 51 个任务。I7/E7 峰值 0.008/0.025。分叉前先从原始预训练权重初始化冻结参考，保留前五轮 best。验证诊断使用同数据集同 kind 的 B。每个模块要求单独和叠加的 F1 增量同时为正。批准范围仅限本轮 main，test 仍须等待冻结。
 
 1. **Run6 结果审阅（刚完成）**：8 臂全部 200/200 轮、40 份诊断与 `Run6_main_report.json` 完整；所有非 B 臂 `performance` fail，`six_metrics_all_positive` 全 false；`module_contribution` 仅按 combined increment 规则 pass 且 LEVIR `single_positive=false`；**test 未访问**。是否停止本轮、调整后用新 plan/新轮次或访问 test 由用户决定；不要自动启动训练。
 2. **Run5 module/controls/seeds**：状态不变，B/P/R 已记录，P/R 未过全部门槛，`Run5_plan.json` 中 `module` 仍未批准；不要自动启动。
