@@ -78,6 +78,8 @@ def load_plan(path: Path) -> dict:
     if (diag["split"], diag["reference_arm"], diag["reference_kind"], diag["subset_images"],
         diag["subset_seed"], tuple(diag["kinds"])) != ("val", "B", "same_as_candidate", 256, 42, DIAG_KINDS):
         raise QueueError("Run7 requires five val diagnostics with matching B checkpoints")
+    if diag["grad_epochs"] != protocol["diagnostic_epochs"] or diag["grad_steps"] != ["first", "middle", "last"]:
+        raise QueueError("Run7 requires first/middle/last gradient probes at epochs 10, 30 and 59")
     return plan
 
 
@@ -93,9 +95,12 @@ def train_cmd(plan, arm, root, output, ckpt, data, torchrun, resume):
     port = os.environ.get("MASTER_PORT", "29907")
     if resume == "auto":
         relative = Path("v1_tier") / arm["run"] / arm["dataset"]
-        previous = (output / relative / "config.json", output / relative / "train_log.csv",
-                    ckpt / relative / "last.pth")
-        if not all(p.is_file() for p in previous):
+        previous = (output / relative / "config.json", output / relative / "train_log.csv")
+        # A prefix can fail before epoch 0 has written a checkpoint. The
+        # trainer decides whether this is a matching, header-only restart.
+        if not all(p.is_file() for p in previous) or (
+            arm["arm"] != "PREFIX" and not (ckpt / relative / "last.pth").is_file()
+        ):
             resume = "none"
     args = [torchrun, "--nproc_per_node=1", "--master_port", port, "--", str(root / "models/train.py"),
             "--dataset", arm["label"], "--version", "v1_tier", "--run", arm["run"],

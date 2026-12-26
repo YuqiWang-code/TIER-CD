@@ -14,6 +14,7 @@ from torch.utils.data import DataLoader, DistributedSampler, Subset
 from . import run7
 from .data import ChangeDetectionDataset
 from .innovations.common import InnovationStats, make_generator, pulse_schedule, stream_generator
+from .innovations.ictpd_v7 import summarize_i7_stats
 from .losses import binary_lovasz_loss, binary_lovasz_softmax_loss, native_aux_ce
 from .metrics import ConfusionMatrix
 from .model import unwrap_inference
@@ -271,6 +272,8 @@ def _innovation_grad_diag(model, main_loss, innovation_losses, i_weight_eff, e_w
 def train_one_epoch(model, loader, optimizer, device, epoch, steps_per_epoch, total_steps, args, print_fn=None):
     model.train()
     paired = getattr(args, "impl_version_num", None) == 7
+    if paired and torch.device(device).type == "cuda":
+        torch.cuda.reset_peak_memory_stats(device)
     base_model = model.module if hasattr(model, "module") else model
     if (not paired or epoch < 60) and hasattr(base_model, "ictpd") and hasattr(base_model.ictpd, "begin_epoch"):
         # Snapshot the reference actually used by this epoch before any training
@@ -506,11 +509,14 @@ def train_one_epoch(model, loader, optimizer, device, epoch, steps_per_epoch, to
                                                    "i7_student", "e7_loss")
                     if k in cur
                 )
+            schedule = f"ramp={ramp:.2f} " if innovation_on else ""
+            if paired and innovation_on:
+                schedule = f"i_weight_eff={i_weight_eff:.6f} e_weight_eff={e_weight_eff:.6f} "
             print_fn(
                 f"[epoch {epoch}][step {step + 1}/{steps_per_epoch}] "
                 f"loss={loss.item():.4f} ce={ce.item():.4f} lovasz={lov.item():.4f} "
                 + (f"aux2={float(aux2):.4f} aux3={float(aux3):.4f} " if aux is not None and not isinstance(aux, dict) else "")
-                + (f"ramp={ramp:.2f} " if innovation_on else "")
+                + schedule
                 + (f"{extra} " if extra else "")
                 + f"lr_bb={lrs.get('backbone', 0):.2e} lr_head={lrs.get('head', 0):.2e}",
                 flush=True,
@@ -520,13 +526,12 @@ def train_one_epoch(model, loader, optimizer, device, epoch, steps_per_epoch, to
         base_model.ictpd.commit_epoch(epoch)
     out = {k: v / max(n, 1) for k, v in sums.items()}
     if stats is not None:
-        out.update(stats.as_dict())
+        out.update(summarize_i7_stats(stats) if ictpd_mode == "v7_full" else stats.as_dict())
         out["innovation_ramp"] = ramp
     if innovation_on:
         out["i_weight_eff"] = i_weight_eff
         out["e_weight_eff"] = e_weight_eff
-    if innovation_on:
-        out["evidence_active"] = 1.0 if bool(epoch >= evidence_start) else 0.0
+        out["evidence_active"] = float(i_weight_eff > 0 if paired else epoch >= evidence_start)
     if torch.cuda.is_available() and torch.device(device).type == "cuda":
         out["peak_alloc_mb"] = float(torch.cuda.max_memory_allocated(device) / (1024 ** 2))
         out["peak_reserved_mb"] = float(torch.cuda.max_memory_reserved(device) / (1024 ** 2))

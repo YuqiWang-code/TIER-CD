@@ -6,8 +6,9 @@ import pytest
 import torch
 from torch.nn import functional as F
 
+from models.innovations.common import InnovationStats
 from models.innovations.ecsr_v7 import ECSRV7, E7_FIELDS
-from models.innovations.ictpd_v7 import ICTPDV7, I7_FIELDS
+from models.innovations.ictpd_v7 import ICTPDV7, I7_FIELDS, summarize_i7_stats
 from models.model import TIERBaseline, deploy_state_dict
 
 
@@ -86,6 +87,26 @@ def test_i7_no_reference_equal_loss_and_empty_direction():
     assert loss.item() == pytest.approx(0.5 * math.log(2))
     loss.backward()
     assert torch.all(m.grad > 0)
+
+
+def test_i7_pixel_rates_pool_across_uneven_batches():
+    model = ICTPDV7()
+    stats = InnovationStats()
+    assert summarize_i7_stats(stats) == {}
+    mask = torch.zeros(1, 10, 10, dtype=torch.long)
+    for n, active in ((1, True), (99, False)):
+        margin = torch.full_like(mask, -2, dtype=torch.float)
+        margin.view(-1)[:n] = 1
+        a = torch.ones(1, 1, 1, 1)
+        evidence = {"scales": [_scale(a, a, c=0.5, active=active)]}
+        _, batch = model.student_loss(_main(margin), mask, evidence)
+        stats.update(batch)
+    result = summarize_i7_stats(stats)
+    assert result["i7_fp_far_n"] == 100
+    assert result["i7_fp_far_boost_fraction"] == pytest.approx(0.01)
+    assert result["i7_fp_far_boost_mean"] == pytest.approx(0.005)
+    assert result["i7_fn_interior_boost_fraction"] is None
+    assert result["i7_fn_interior_boost_mean"] is None
 
 
 def test_e7_reserves_isolated_fn_merges_and_refills_windows():

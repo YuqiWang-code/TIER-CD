@@ -5,7 +5,7 @@
 - [queue_run7.py](queue_run7.py) 读取 [预注册计划](../docs/experiments/v1_tier/Run7_plan.json)。同卡串行处理 2 个公共前缀、8 组训练、40 份 val 诊断和 1 次汇总。未审批时可以预演。
 - [smoke_run7.py](smoke_run7.py) 解析 10 条训练命令，用合成数据验证 8 组前后向、梯度和部署一致性，并复测 C1。服务器增加 `--strict-assets` 校验两库原型文件。
 - [diagnose_v7.py](diagnose_v7.py) 按检查点类型匹配 B，分析冲突权重、光度翻转、窗口覆盖与同图修复。前缀最佳权重标明证据尚未启用。
-- [summarize_v7_val.py](summarize_v7_val.py) 检查前缀和教师预热期的可比性，按全量计数汇总分段轨迹、连续五轮均值、Tail20、六项指标和独立模块贡献。指标表只收正式分支，排除 PREFIX。
+- [summarize_v7_val.py](summarize_v7_val.py) 核对公共前缀、教师预热期配对、五类验证诊断和启用模块分支的九条梯度记录。六项指标与训练共用全量混淆矩阵公式，另报分段轨迹、连续五轮均值、Tail20 和独立模块贡献。指标表只收配对通过、完整记录 200 轮的正式分支。
 
 ```bash
 python tools/smoke_run7.py --device cpu

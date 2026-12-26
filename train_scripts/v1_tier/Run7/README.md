@@ -46,7 +46,9 @@ B 在首次更新前保存配对批次，I 对照 B、ALL 对照 E 的 epoch 5�
 GPU=1 APPROVED=1 RESUME=auto BACKGROUND=1 bash train_scripts/v1_tier/Run7/queue_gpu1.sh --reset-failed
 ```
 
-队列保留已完成项，重试失败项及其受阻依赖。只有本臂已有 `config.json`、`train_log.csv` 和 `last.pth` 三件时才传 `--resume auto`，其余臂走首次分叉。若需先重置失败状态而不执行，使用 `APPROVED=1 bash train_scripts/v1_tier/Run7/queue_gpu1.sh --reset-failed-only`。如前缀或配对检查失败，先核对输入、代码版本和训练设置，再续训。
+队列保留已完成项，重试失败项及其受阻依赖。已有 `config.json`、`train_log.csv` 和 `last.pth` 的任务从同臂断点继续，未开始的分支从公共前缀启动。如果 PREFIX 在首轮中断，原配置一致、CSV 仅有表头、没有任何权重或已产生成绩时，`RESUME=auto` 从 epoch 0 重新开始。已有成绩但缺少匹配断点时停止，保留原文件。
+
+若需只重置失败状态，使用 `APPROVED=1 bash train_scripts/v1_tier/Run7/queue_gpu1.sh --reset-failed-only`。如前缀或配对检查失败，先核对输入、代码版本和训练设置，再续训。
 
 单项入口只用于手动运行已批准的任务，不更新整队状态。训练前应已有该任务所需的前序权重。下列为单项命令示例。
 
@@ -63,4 +65,4 @@ bash train_scripts/v1_tier/Run7/summarize.sh main
 
 汇总按每轮全量混淆矩阵重算未舍入 F1，同分取早。报告分别给出两库各组的六项指标、分段同轮差、最佳连续五轮、Tail20、实际额外耗时和吞吐。每库要求相对 B 的 F1 提升至少 0.50 pp、IoU 严格提高、Tail20 降幅不超过 0.30 pp。交付同时要求六项均严格提高。I 与 E 贡献各自都要求单项增益与叠加增益为正。
 
-队列成功表示产物完整，性能结论以报告为准。汇总在缺记录、配对不符或诊断不完整时返回非零，dry-run 允许尚未产生结果。阶段只访问验证集，候选冻结后再按协议独立评估 test。
+队列成功表示产物完整，性能结论以报告为准。每个启用模块的分支应有 9 条梯度记录。汇总在缺记录、配对不符或诊断不完整时返回非零，dry-run 允许尚未产生结果。指标表只收录配对通过、已完成 200 轮连续 strict-val 的分支。阶段只访问验证集，候选冻结后再按协议独立评估 test。

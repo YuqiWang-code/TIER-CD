@@ -8,8 +8,9 @@ from tools import collect_metrics as metrics
 def test_prefix_is_not_an_arm(tmp_path):
     dry = tmp_path / "v1_tier" / "Run7_PREFIX_SYSU_seed42_strict" / "SYSU-CD-256"
     dry.mkdir(parents=True)
-    csv = "epoch,protocol,eval_split,tp,fp,fn,tn\n0,strict,val,12,2,1,23\n1,strict,val,12,1,1,24\n"
-    (dry / "train_log.csv").write_text(csv)
+    header = "epoch,protocol,eval_split,tp,fp,fn,tn\n"
+    rows = [f"{i},strict,val,12,{2 if i == 0 else 1},1,24\n" for i in range(200)]
+    (dry / "train_log.csv").write_text(header + "".join(rows[:5]))
     run = "Run7_ALL_SYSU_seed42_strict"
     cfg = dict(dataset=dry.name, run=run, version="v1_tier", impl_version="run7-evidence-1",
                protocol="strict", seed=42, ictpd_mode="v7_full", ecsr_mode="v7_full",
@@ -20,8 +21,17 @@ def test_prefix_is_not_an_arm(tmp_path):
     ds = tmp_path / "v1_tier" / run / dry.name
     ds.mkdir(parents=True)
     log = ds / "train_log.csv"
-    log.write_text(csv)
     (ds / "config.json").write_text(json.dumps(cfg))
+    log.write_text(header + "".join(rows[:5]))
+    assert metrics.collect(tmp_path, "v1_tier") == []
+    log.write_text(header + "".join(rows))
+    assert metrics.collect(tmp_path, "v1_tier") == []
+    summary = dict(run=run, protocol="strict", finished="done", epochs=200, pairing_ok=True,
+                   prefix_run=dry.parent.name, best_epoch=1, best_f1=metrics.metrics_from_counts(12, 1, 1, 24)["f1"])
+    (ds / "summary.json").write_text(json.dumps(summary))
+    log.write_text(header + "".join(rows[:90] + rows[91:]))
+    assert metrics.collect(tmp_path, "v1_tier") == []
+    log.write_text(header + "".join(rows))
     rows = metrics.collect(tmp_path, "v1_tier")
     assert len(rows) == 1 and rows[0]["Run"] == run and rows[0]["Protocol"] == "strict-val"
     assert "Run7 arm=ALL" in rows[0]["备注"] and rows[0]["Best Epoch"] == 1

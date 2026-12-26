@@ -31,7 +31,7 @@ from diagnose_v5 import (
 )
 from models.innovations.common import InnovationStats
 from models.innovations.ecsr_v7 import ECSRV7, GROUP_NAMES, interior_mask
-from models.innovations.ictpd_v7 import REGIONS
+from models.innovations.ictpd_v7 import REGIONS, summarize_i7_stats
 from models import run7
 
 SCHEMA = "run7-diagnostics-1"
@@ -153,14 +153,14 @@ class Evidence:
     def report(self, info, teacher):
         available = bool(self.strata)
         weights = {}
-        stats = self.stats.as_dict()
+        stats = summarize_i7_stats(self.stats)
         for key in (REGIONS if available else ()):
             prefix = "i7_" + key + "_"
             count = int(stats[prefix + "n"])
             weights[key] = {
                 "pixels": count,
-                "mean_increment": stats[prefix + "boost_sum"] / count if count else None,
-                "nonzero_fraction": stats[prefix + "boost_n"] / count if count else None,
+                "mean_increment": stats[prefix + "boost_mean"],
+                "nonzero_fraction": stats[prefix + "boost_fraction"],
                 "normalized_weight_share": stats[prefix + "weight_share"],
                 "abs_margin_gradient_sum": stats[prefix + "abs_margin_grad_sum"],
             }

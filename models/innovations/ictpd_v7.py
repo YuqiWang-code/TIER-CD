@@ -27,6 +27,19 @@ I7_FIELDS = (
 )
 
 
+def summarize_i7_stats(stats):
+    """Pool boost statistics by pixel across batches. Empty regions have no rate."""
+    out = stats.as_dict()
+    for name in REGIONS:
+        prefix = f"i7_{name}_"
+        count = out.get(prefix + "n")
+        if count is None:
+            continue
+        out[prefix + "boost_mean"] = out[prefix + "boost_sum"] / count if count else None
+        out[prefix + "boost_fraction"] = out[prefix + "boost_n"] / count if count else None
+    return out
+
+
 class ICTPDV7(ICTPDV6):
     """Keep the v6 predictor and train-only quantiles. Reweight the normal margin."""
 

@@ -6,6 +6,7 @@ from types import SimpleNamespace
 
 import pytest
 
+from models.metrics import metrics_from_counts
 from tools import queue_run7 as queue
 from tools import summarize_v7_val as summary
 
@@ -38,7 +39,7 @@ def test_plan_and_queue_preflight(tmp_path, monkeypatch, capsys):
     assert "train:B_LEVIR" in by_id["train:I_LEVIR"]["depends_on"]
 
 
-@pytest.mark.parametrize("failure", ["gate", "mode", "protocol", "kind"])
+@pytest.mark.parametrize("failure", ["gate", "mode", "protocol", "kind", "gradient"])
 def test_plan_drift_rejected(tmp_path, failure):
     plan = queue.load_plan(queue.PLAN)
     if failure == "gate":
@@ -47,6 +48,8 @@ def test_plan_drift_rejected(tmp_path, failure):
         plan["arms"][0]["ictpd_mode"] = "v7_full"
     elif failure == "kind":
         plan["diagnostics"]["reference_kind"] = "best"
+    elif failure == "gradient":
+        plan["diagnostics"]["grad_epochs"] = [10, 59]
     else:
         plan["protocol"]["epochs"] = 5
     path = tmp_path / "plan.json"
@@ -111,7 +114,7 @@ def write_run(root, arm):
             tp = dict(B=800, I=780, E=820, ALL=840)[arm["arm"]]
         fp = 900 - tp
         rows.append(f"{epoch},{tp},{fp},{1000-tp},{2000-fp},strict,val,0.0000,0.9")
-        metrics.append(summary.metrics_from_counts(tp, fp, 1000-tp, 2000-fp))
+        metrics.append(metrics_from_counts(tp, fp, 1000-tp, 2000-fp))
     (folder / "train_log.csv").write_text("\n".join(rows))
     best = max(range(epoch_count), key=lambda x: metrics[x]["f1"])
     innovation = {k: arm[k] for k in ("ictpd_mode", "ecsr_mode", "ictpd_weight", "ecsr_weight",
@@ -127,13 +130,27 @@ def write_run(root, arm):
     (folder / "summary.json").write_text(json.dumps(obj))
     if arm["arm"] == "PREFIX":
         return
+    if arm["arm"] != "B":
+        probe = dict(ictpd_ratio=0.1, ictpd_cos=0.5, ecsr_ratio=0.2, ecsr_cos=0.4,
+                     ictpd_ecsr_cos=0.3, joint_fn_n=10, joint_fp_n=7)
+        (folder / "grad_diag.jsonl").write_text("\n".join(
+            json.dumps(dict(probe, epoch=e, step=s)) for e in (10, 30, 59) for s in (0, 50, 99)))
     for k in queue.DIAG_KINDS:
         epoch = best if k == "best" else 199 if k == "last" else int(k[6:])
         ref = dict(run=f"Run7_B_{arm['label']}_seed42_strict", kind=k, epoch=10 if k == "best" else epoch)
         trans = dict(fn_to_tp=0, tp_to_fn=0, fp_to_tn=0, tn_to_fp=0)
+        normal = {"global": trans}
+        local = dict(plus=normal, minus=normal)
+        evidence = epoch >= 10 and arm["ictpd_mode"] != "off"
         diag = dict(schema="run7-diagnostics-1", run=arm["run"], dataset=arm["dataset"], split="val",
                     subset=dict(size=256, seed=42, fingerprint=arm["dataset"]), checkpoint=dict(epoch=epoch, kind=k),
-                    reference_comparison=dict(reference=ref, normal_transitions={"global": trans}))
+                    error_subtypes={"whole_miss_px": 0},
+                    photometric_perturbation=dict(available=True, candidate=normal, reference=normal),
+                    ictpd_v7=dict(evidence_strata=dict(available=evidence, student_weighting={"fn_edge": {}},
+                                                      n_background_flip={"available": False})),
+                    ecsr_v7=dict(available=epoch >= 5 and arm["ecsr_mode"] != "off", scalars={"e7_fix": 0},
+                                 own_selection_coverage={"small_objects": {}}, local_perturbation=local),
+                    reference_comparison=dict(reference=ref, normal_transitions=normal, local_perturbation=local))
         (folder / f"diagnostics_val_{k}.json").write_text(json.dumps(diag))
 
 
@@ -147,6 +164,7 @@ def test_summary_preserves_prefix_best_and_requires_both_increments(tmp_path):
         assert info["actual_training_seconds"] == 785
         assert info["arms"]["I"]["best"]["epoch"] == 2
         assert info["arms"]["B"]["best"]["epoch"] == 10
+        assert info["arms"]["B"]["best"]["f1"] == metrics_from_counts(800, 100, 200, 1900)["f1"]
         assert info["arms"]["E"]["best5"]["start_epoch"] == 10
         assert info["arms"]["ALL"]["intervals"]["180-199"]["wins_f1_vs_B"] == 20
         c = info["gates"]["module_contribution"]
@@ -163,6 +181,22 @@ def test_summary_preserves_prefix_best_and_requires_both_increments(tmp_path):
     diag.write_text(json.dumps(bad))
     invalid = summary.build_report(plan, queue.PLAN, tmp_path)
     assert set(invalid["incomplete_arms"]) == {"B_LEVIR", "I_SYSU"} and not invalid["all_pass_both_datasets"]
+
+
+def test_missing_mechanism_diagnostics_prevent_delivery(tmp_path):
+    plan = queue.load_plan(queue.PLAN)
+    for arm in plan["prefixes"] + plan["arms"]:
+        write_run(tmp_path, arm)
+    for arm, key in (("I_LEVIR", "ictpd_v7"), ("E_LEVIR", "ecsr_v7"), ("ALL_SYSU", "photometric_perturbation")):
+        path = next(tmp_path.glob(f"v1_tier/Run7_{arm}*/*/diagnostics_val_epoch_010.json"))
+        data = json.loads(path.read_text())
+        del data[key]
+        path.write_text(json.dumps(data))
+    path = next(tmp_path.glob("v1_tier/Run7_ALL_LEVIR*/*/grad_diag.jsonl"))
+    path.write_text("\n".join(path.read_text().splitlines()[1:]))
+    report = summary.build_report(plan, queue.PLAN, tmp_path)
+    assert set(report["incomplete_arms"]) == {"I_LEVIR", "E_LEVIR", "ALL_LEVIR", "ALL_SYSU"}
+    assert not report["complete"] and not report["all_pass_both_datasets"]
 
 
 def test_resume_auto_only_for_complete_checkpoint_set(tmp_path):

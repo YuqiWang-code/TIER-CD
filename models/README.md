@@ -44,6 +44,8 @@ models/
 
 I7 的 `v7_full` 从两视图一致的原型冲突中给内部 FN 和远 FP 增权。E7 的 `v7_full` 用自适应选窗和两次无梯度重放找可修复错误及易受伤的 TP/TN。二者在正常 margin 上回传，峰值分别为 0.008、0.025。详见 [Run7 正式记录](../docs/experiments/v1_tier/Run7_设计与执行记录.md)。
 
+Run7 的 `i_weight_eff` 与 `e_weight_eff` 分别记录该轮学生损失系数。I7 增权均值和非零比例按各区域累计像素数计算，空区域留空。显存峰值在每个训练 epoch 开始时重置，分支峰值取该分支训练区间的最大值。
+
 ```bash
 # 单次 strict 训练（示例：Run5 screen 的 B 臂；完整参数由 train_one.sh 组装）
 torchrun --nproc_per_node=1 --master_port=29651 -- models/train.py \

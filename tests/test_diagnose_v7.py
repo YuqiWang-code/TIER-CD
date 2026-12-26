@@ -131,6 +131,10 @@ def test_diagnose_epoch_real_models_cpu(tmp_path, small_val):
     weights = i7["student_weighting"]
     assert weights["fn_interior"]["abs_margin_gradient_sum"] > 0
     assert weights["fn_edge"]["mean_increment"] == 0
+    scalars = report["ictpd_v7"]["scalars"]
+    assert scalars["i7_fp_far_boost_fraction"] is weights["fp_far"]["nonzero_fraction"] is None
+    assert scalars["i7_fp_far_boost_mean"] is weights["fp_far"]["mean_increment"] is None
+    assert scalars["i7_fn_interior_boost_mean"] == weights["fn_interior"]["mean_increment"]
     assert sum(v["normalized_weight_share"] for v in weights.values()) == pytest.approx(1)
     e7 = report["ecsr_v7"]
     assert e7["own_selection_coverage"]["small_objects"]["coverage"] == 1

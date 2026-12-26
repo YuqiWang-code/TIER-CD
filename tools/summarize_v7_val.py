@@ -13,13 +13,13 @@ from pathlib import Path
 if not __package__:
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+from models.metrics import metrics_from_counts
 from tools import summarize_v6_val as v6
 from tools.queue_run7 import DIAG_KINDS, LABELS, PLAN, QueueError, load_plan, stage_arms
 
 SCHEMA = "run7-report-1"
 SummaryError = v6.SummaryError
 SIX_METRICS = v6.SIX_METRICS
-metrics_from_counts = v6.metrics_from_counts
 FIELDS = ("epoch", "tp", "fp", "fn", "tn", *SIX_METRICS)
 INTERVALS = ((5, 10), (10, 30), (30, 60), (60, 100), (100, 180), (180, 200))
 
@@ -67,7 +67,7 @@ def read_summary(plan, arm, path):
     rows = read_rows(path / "train_log.csv", epochs)
     best = max(rows, key=lambda r: r["f1"])  # first maximum wins
     if (s["best_epoch"] != best["epoch"] or s["prefix_best"] != (best["epoch"] < 5)
-            or not math.isclose(s["best_f1"], best["f1"], abs_tol=1e-9)):
+            or s["best_f1"] != best["f1"]):
         raise SummaryError("best epoch, prefix provenance or F1 differs from unrounded validation counts")
     return s, rows, best
 
@@ -89,11 +89,43 @@ def read_diagnostic(path, arm, kind, epoch, ref_epoch):
     counts = {k: trans[k] for k in ("fn_to_tp", "tp_to_fn", "fp_to_tn", "tn_to_fp")}
     if arm["arm"] == "B" and any(counts.values()):
         raise SummaryError(f"B self-transitions must be zero for {kind}")
+    photo = d["photometric_perturbation"]
+    repair = d["ecsr_v7"]
+    for role, section in (("candidate", repair), ("reference", d["reference_comparison"])):
+        if not photo["available"] or not photo[role]["global"]:
+            raise SummaryError(f"{kind} missing {role} photometric transitions")
+        if not all(section["local_perturbation"][sign]["global"] for sign in ("plus", "minus")):
+            raise SummaryError(f"{kind} missing {role} local transitions")
+    if not d["error_subtypes"] or not repair["own_selection_coverage"]:
+        raise SummaryError(f"{kind} missing error breakdown or coverage")
+    if arm["ecsr_mode"] != "off" and epoch >= 5 and not (repair["available"] and repair["scalars"]):
+        raise SummaryError(f"{kind} missing E7 repair statistics")
+    if arm["ictpd_mode"] != "off" and epoch >= 10:
+        strata = d["ictpd_v7"]["evidence_strata"]
+        if not (strata["available"] and strata["student_weighting"] and strata["n_background_flip"]):
+            raise SummaryError(f"{kind} missing I7 evidence diagnostics")
     return dict(epoch=epoch, reference_epoch=ref_epoch, transitions=counts,
                 subset_fingerprint=d["subset"]["fingerprint"],
                 net_fn_repaired=counts["fn_to_tp"] - counts["tp_to_fn"],
                 net_fp_removed=counts["fp_to_tn"] - counts["tn_to_fp"],
-                error_subtypes=d.get("error_subtypes", {}))
+                error_subtypes=d["error_subtypes"])
+
+
+def read_gradients(folder, arm, epochs, steps):
+    modules = [m for m in ("ictpd", "ecsr") if arm[m + "_mode"] != "off"]
+    if not modules:
+        return []
+    with (folder / "grad_diag.jsonl").open(encoding="utf-8") as fh:
+        probes = [json.loads(line) for line in fh]
+    expected = [(e, s) for e in epochs for s in (0, steps // 2, steps - 1)]
+    if [(p["epoch"], p["step"]) for p in probes] != expected:
+        raise SummaryError("incomplete gradient probe schedule")
+    keys = [m + suffix for m in modules for suffix in ("_ratio", "_cos")]
+    if len(modules) == 2:
+        keys.extend(("ictpd_ecsr_cos", "joint_fn_n", "joint_fp_n"))
+    if not all(math.isfinite(p[k]) for p in probes for k in keys):
+        raise SummaryError("non-finite gradient probe")
+    return probes
 
 
 def _paired_trajectory(rows, base):
@@ -139,6 +171,8 @@ def analyze_run(plan, arm, output_root, histories):
                 if rows[5:10] != histories[f"{paired}_{label}"][5:10]:
                     raise SummaryError(f"epoch 5–9 diverged from {paired} in teacher warmup")
             base = histories[f"B_{label}"]
+            result["gradients"] = read_gradients(
+                folder, arm, plan["diagnostics"]["grad_epochs"], summary["steps_per_epoch"])
             result["intervals"] = _paired_trajectory(rows, base)
             result["tail20"] = dict(epochs=list(range(180, 200)), mean_f1=result["intervals"]["180-199"]["f1"])
             fives = [statistics.mean(r["f1"] for r in rows[i:i+5]) for i in range(len(rows) - 4)]

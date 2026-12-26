@@ -10,8 +10,8 @@ import torch
 from models import run7
 from models.build import build_model, load_model
 from models.engine import build_optimizer, save_checkpoint, train_one_epoch
-from models.train import validate_v1
-from tools.queue_run7 import PLAN, load_plan
+from models.train import core_config, resolve_resume, validate_v1
+from tools.queue_run7 import PLAN, load_plan, train_cmd
 from tools.smoke_run7 import _synthetic_bank, training_args
 
 
@@ -111,6 +111,32 @@ def test_early_pairing_and_batch_divergence(tmp_path):
     run7.compare_early_epoch(other, row)
     with pytest.raises(RuntimeError, match="diverged"):
         run7.compare_early_epoch(other, {**row, "tp": 2})
+
+
+def test_prefix_retry_before_first_checkpoint(tmp_path, monkeypatch):
+    monkeypatch.setenv("TIERCD_GIT_COMMIT", "prefix-retry")
+    args = _args(tmp_path, "PREFIX")
+    args.no_amp = False
+    run, weights = _dirs(args)
+    (run / "config.json").write_text(json.dumps(core_config(args)))
+    (run / "complexity.json").write_text("{}")
+    log = run / "train_log.csv"
+    log.write_text("epoch,main_loss\n")
+    plan = load_plan(PLAN)
+    cmd = train_cmd(plan, plan["prefixes"][0], tmp_path, tmp_path / "outputs",
+                    tmp_path / "weights", tmp_path, "torchrun", "auto")
+    args.resume = cmd[cmd.index("--resume") + 1]
+    assert args.resume == "auto"
+    assert resolve_resume(args, run, weights) == ""
+    args.physical_gpu = "0"
+    with pytest.raises(SystemExit, match="requires existing"):
+        resolve_resume(args, run, weights)
+    args.physical_gpu = "1"
+    log.write_text("epoch,main_loss\n0,0.9\n")
+    with pytest.raises(SystemExit, match="requires existing"):
+        resolve_resume(args, run, weights)
+    (weights / "last.pth").touch()
+    assert resolve_resume(args, run, weights) == str(weights / "last.pth")
 
 
 @pytest.mark.parametrize("key,value", [

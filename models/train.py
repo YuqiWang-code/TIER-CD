@@ -776,6 +776,17 @@ def resolve_resume(args, run_dir, ckpt_dir):
         last = os.path.join(ckpt_dir, "last.pth")
         required = (last, os.path.join(run_dir, "config.json"), os.path.join(run_dir, "train_log.csv"))
         missing = [path for path in required if not os.path.isfile(path)]
+        if (getattr(args, "run7_prefix", False) and missing == [last] and not _nonempty(ckpt_dir)
+                and set(os.listdir(run_dir)) <= {"config.json", "complexity.json", "train_log.csv"}):
+            # A first-batch OOM leaves only metadata and the CSV header.
+            with open(required[2], newline="") as fh:
+                rows = csv.DictReader(fh)
+                empty = "epoch" in (rows.fieldnames or ()) and next(rows, None) is None
+            with open(required[1], encoding="utf-8") as fh:
+                previous = json.load(fh)
+            current = core_config(args)
+            if empty and not diff_config(previous, current, strict_keys=tuple(current)):
+                return ""
         if missing:
             raise SystemExit(
                 "resume=auto requires existing " + ", ".join(missing)
@@ -1096,7 +1107,7 @@ def main():
     if paired:
         from models.innovations.ictpd_v7 import I7_FIELDS
         from models.innovations.ecsr_v7 import E7_FIELDS
-        active_innov_fields = ["ictpd_loss", "ecsr_loss", "innovation_ramp", *I7_FIELDS, *E7_FIELDS]
+        active_innov_fields = ["ictpd_loss", "ecsr_loss", "evidence_active", *I7_FIELDS, *E7_FIELDS]
     if args.version == "v1_tier" or innovation_on:
         csv_fields = csv_fields + active_innov_fields
     if args.innovation_policy == "pulse":
@@ -1226,7 +1237,6 @@ def main():
                 entry = {
                     "epoch": epoch,
                     "innovation_policy": args.innovation_policy,
-                    "innovation_ramp": float(losses.get("innovation_ramp", 0.0)),
                     "i_weight_eff": float(losses.get("i_weight_eff", 0.0)),
                     "e_weight_eff": float(losses.get("e_weight_eff", 0.0)),
                     "i_teacher_loss": losses.get("i_teacher_loss"),
@@ -1235,9 +1245,11 @@ def main():
                     "peak_reserved_mb": losses.get("peak_reserved_mb"),
                     "main_loss": float(losses.get("main", 0.0)),
                     "total_loss": float(losses.get("loss", 0.0)),
-                    "i2_active": bool(losses.get("i_weight_eff", 0.0) > 0),
-                    "e2_student_active": bool(losses.get("e_weight_eff", 0.0) > 0),
                 }
+                if not paired:
+                    entry["innovation_ramp"] = float(losses.get("innovation_ramp", 0.0))
+                    entry["i2_active"] = entry["i_weight_eff"] > 0
+                    entry["e2_student_active"] = entry["e_weight_eff"] > 0
                 for key in active_innov_fields:
                     value = losses.get(key)
                     if value is None:
@@ -1256,6 +1268,8 @@ def main():
                     for item in grad_diag:
                         f.write(json.dumps({"epoch": epoch, **item}) + "\n")
             if metrics:
+                log_terms = (("ictpd_loss", "ecsr_loss", "i_weight_eff", "e_weight_eff") if paired
+                             else ("ictpd_loss", "ecsr_loss", "innovation_ramp"))
                 print(
                     f"[epoch {epoch}] loss={losses['loss']:.4f} F1={metrics['f1']:.4f} "
                     f"Rec={metrics['recall']:.4f} Pre={metrics['precision']:.4f} OA={metrics['oa']:.4f} "
@@ -1264,7 +1278,7 @@ def main():
                     f"time={elapsed:.0f}s best={best_f1:.4f}"
                     + (
                         " " + " ".join(
-                            f"{k}={losses[k]:.4f}" for k in ("ictpd_loss", "ecsr_loss", "innovation_ramp")
+                            f"{k}={losses[k]:.{6 if paired else 4}f}" for k in log_terms
                             if k in losses
                         )
                         if innovation_on else ""

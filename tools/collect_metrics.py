@@ -13,6 +13,7 @@
   备注 "final test pending"，不与正式 test 表混淆；
 - v1_tier Run3/Run4/Run5/Run6/Run7 的行额外校验运行名、impl_version、协议、种子与模式组合，
   防止把别的 Run 或错误 impl 的输出混进指标表；
+- Run7 只收录有完整 200 轮 strict-val 记录且配对通过的实验分支；
 - 同一 (Version, Run, Dataset) 重复执行会更新原行；
 - 默认只读本地 outputs/，先执行
   `python tools/server_sync.py download outputs --source-abs //home/yqwang/outputs/TIER-CD`。
@@ -253,11 +254,12 @@ def _check_run6_identity(version: str, run: str, dataset: str, parsed: dict, cfg
         if not match or cfg.get("run7_prefix") or parsed.get("eval_split") != "val":
             raise RuntimeError(f"{run}: expected a Run7 strict-val branch")
         meta = match.groupdict()
-        if summary and summary.get("finished"):
-            prefix = f"Run7_PREFIX_{meta['label']}_seed42_strict"
-            if (summary.get("prefix_run") != prefix or not summary.get("pairing_ok")
-                    or summary.get("best_epoch") != parsed["best_epoch"]):
-                raise RuntimeError(f"{run}: inconsistent Run7 pairing or best epoch")
+        if not summary.get("finished") or summary.get("epochs") != 200 or parsed.get("strict_val_epochs") != 200:
+            raise RuntimeError(f"{run}: incomplete Run7 strict-val history")
+        prefix = f"Run7_PREFIX_{meta['label']}_seed42_strict"
+        if (summary.get("prefix_run") != prefix or not summary.get("pairing_ok")
+                or summary.get("best_epoch") != parsed["best_epoch"] or summary.get("best_f1") != parsed["f1"]):
+            raise RuntimeError(f"{run}: inconsistent Run7 pairing or best result")
     if not meta:
         return
     expected_dataset = RUN6_LABEL_DATASET.get(meta["label"])
@@ -358,6 +360,10 @@ def parse_log(csv_path: Path) -> dict | None:
         }
     return {
         "best_epoch": int(best["epoch"]),
+        "strict_val_epochs": len(rows) if all(
+            row.get("epoch") == str(i) and row.get("protocol") == "strict" and row.get("eval_split") == "val"
+            and all(row.get(k) for k in ("tp", "fp", "fn", "tn")) for i, row in enumerate(rows)
+        ) else None,
         "recall": metrics["recall"],
         "precision": metrics["precision"],
         "oa": metrics["oa"],
