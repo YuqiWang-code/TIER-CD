@@ -26,7 +26,7 @@ import torch.nn as nn
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from models import TIERBaseline  # noqa: E402
+from models import TIERBaseline, run7  # noqa: E402
 from models.build import build_deploy_model, build_model  # noqa: E402
 from models.complexity import model_complexity  # noqa: E402
 from models.data import canonical_dataset  # noqa: E402
@@ -48,7 +48,7 @@ DEFAULT_WEIGHTS = "/share_datasets/yqwang/pretrained_weight/torchvision/mobilene
 IMPL_VERSION = "run2-pulse-1"
 IMPL_VERSIONS = {
     2: "run2-pulse-1", 3: "run3-router-1", 4: "run4-router-1",
-    5: "run5-evidence-1", 6: "run6-evidence-1",
+    5: "run5-evidence-1", 6: "run6-evidence-1", 7: "run7-evidence-1",
 }
 
 
@@ -250,7 +250,7 @@ def needs_ictpd_v4_stats(mode):
     return mode in ("v4_full", "v4_no_interv")
 
 
-def parse_args():
+def parse_args(argv=None):
     p = argparse.ArgumentParser("TIER-CD training")
     p.add_argument("--dataset", required=True, help="LEVIR | WHU | SYSU | CDD (mapped to *-256 dirs)")
     p.add_argument("--data-root", default="/share_datasets/CD")
@@ -275,6 +275,7 @@ def parse_args():
     p.add_argument("--no-amp", action="store_true")
     p.add_argument("--eval-every", type=int, default=1)
     p.add_argument("--eval-batch-size", type=int, default=8)
+    p.add_argument("--run7-prefix", action="store_true", help="train Run7 shared C1 epochs 0..4")
     p.add_argument("--resume", default="auto", help="auto | path | none")
     p.add_argument("--limit-train", type=int, default=0)
     p.add_argument("--limit-test", type=int, default=0)
@@ -297,7 +298,7 @@ def parse_args():
                  "v3_full", "v3_no_pred", "v3_no_interv", "v3_match",
                  "v4_full", "v4_no_interv", "v4_sign",
                  "v5_full", "v5_no_interv", "v5_shuffle",
-                 "v6_full"),
+                 "v6_full", "v7_full"),
         default="off",
     )
     p.add_argument(
@@ -307,13 +308,13 @@ def parse_args():
                  "v3_full", "v3_weight", "v3_match", "v3_nocf",
                  "v4_full", "v4_point", "v4_pair",
                  "v5_region", "v5_noprotect", "v5_evidence", "v5_full", "v5_random", "v5_joint",
-                 "v6_full"),
+                 "v6_full", "v7_full"),
         default="off",
     )
-    p.add_argument("--impl-version", dest="impl_version_num", type=int, default=2, choices=(2, 3, 4, 5, 6),
+    p.add_argument("--impl-version", dest="impl_version_num", type=int, default=2, choices=(2, 3, 4, 5, 6, 7),
                    help="implementation version: 2=Run2 pulse (default), 3=Run3 router/ICTPS/ECSR-v3, "
                         "4=Run4 ICTPD/ECSR-v4, 5=Run5 region/evidence/intervention, "
-                        "6=Run6 LEVIR+SYSU 2x2 ablations (ICTPS-v6/ECSR-v6)")
+                        "6=Run6 LEVIR+SYSU 2x2 ablations, 7=Run7 paired C1 prefix and ablations")
     p.add_argument("--router-mode", choices=("off", "v3"), default="off",
                    help="Run3 EvidenceRouter in the deployment graph (requires impl-version 3)")
     p.add_argument("--save-diagnostic-epochs", default="",
@@ -338,16 +339,20 @@ def parse_args():
     p.add_argument("--evidence-start", type=int, default=10,
                    help="Run5/Run6: first 0-based epoch where teacher evidence is applied "
                         "(registered value 10; I6 student starts at epoch 10)")
-    return p.parse_args()
+    return p.parse_args(argv)
 
 
 def validate_v1(args):
     """Refuse to train a v1_tier run that silently drifts from the frozen C1 recipe."""
+    if impl_version_num(args) != 7 and (getattr(args, "run7_prefix", False)
+            or args.ictpd_mode == "v7_full" or args.ecsr_mode == "v7_full"
+            or (getattr(args, "run", None) or "").startswith("Run7_")):
+        raise SystemExit("Run7 requires --impl-version 7")
     if args.version != "v1_tier":
         if (impl_version_num(args) != 2 or getattr(args, "router_mode", "off") != "off"
                 or args.ictpd_mode.startswith(("v2_", "v3_", "v4_", "v5_", "v6_"))
                 or args.ecsr_mode.startswith(("v2_", "v3_", "v4_", "v5_", "v6_"))):
-            raise SystemExit("Run3-Run6 impl-version/router/v2-v6 modes require --version v1_tier")
+            raise SystemExit("Run3-Run7 impl-version/router/v2-v7 modes require --version v1_tier")
         return
     smoke = bool(args.limit_train or args.limit_test)
     for key, want in V1_C1.items():
@@ -374,7 +379,9 @@ def validate_v1(args):
     v1_ictpd = args.ictpd_mode in LEGACY_ICTPD_MODES
     v1_ecsr = args.ecsr_mode in LEGACY_ECSR_MODES
     impl_num = impl_version_num(args)
-    if impl_num == 6:
+    if impl_num == 7:
+        run7.validate(args)
+    elif impl_num == 6:
         if (v1_ictpd or v1_ecsr or v2_ictpd or v2_ecsr or v3_ictpd or v3_ecsr
                 or v4_ictpd or v4_ecsr or v5_ictpd or v5_ecsr):
             raise SystemExit("impl-version 6 supports only off/v6_full innovation modes")
@@ -659,6 +666,7 @@ def environment_info():
         "cuda": torch.version.cuda,
         "cudnn": torch.backends.cudnn.version(),
         "cudnn_deterministic": bool(torch.backends.cudnn.deterministic),
+        "deterministic_algorithms": torch.are_deterministic_algorithms_enabled(),
         "gpu_names": [],
         "gpu_count": torch.cuda.device_count(),
     }
@@ -736,6 +744,10 @@ def core_config(args, world_size=1):
     if (impl_version_num(args) >= 5 or args.ictpd_mode.startswith(("v5_", "v6_"))
             or args.ecsr_mode.startswith(("v5_", "v6_"))):
         cfg["evidence_start"] = int(getattr(args, "evidence_start", 10))
+    if impl_version_num(args) == 7:
+        cfg.update(run7_prefix=args.run7_prefix, physical_gpu=args.physical_gpu, workers=args.workers,
+                   eval_workers=args.eval_workers, eval_batch_size=args.eval_batch_size,
+                   save_diagnostic_epochs=args.save_diagnostic_epochs)
     return cfg
 
 
@@ -805,13 +817,18 @@ def main():
     if args.ictpd_student_start is None:
         if args.ictpd_mode.startswith("v4_"):
             args.ictpd_student_start = 6
-        elif args.ictpd_mode.startswith("v6_"):
+        elif args.ictpd_mode.startswith(("v6_", "v7_")):
             args.ictpd_student_start = 10
         else:
             args.ictpd_student_start = args.innovation_start
     args.dataset = canonical_dataset(args.dataset)
     args.impl_version = impl_version(args)
     validate_v1(args)
+    paired = args.impl_version_num == 7
+    if paired:
+        run7.deterministic_setup()
+        args.physical_gpu = os.environ.get("CUDA_VISIBLE_DEVICES", "0")
+    end_epoch = run7.PREFIX_EPOCHS if args.run7_prefix else args.epochs
     if args.run is None:
         args.run = f"Run0_{args.dataset.lower()}_seed{args.seed}"
 
@@ -920,12 +937,20 @@ def main():
     bank_info = load_ictpd_bank(args, model, fresh=not resume_path)
     stats_info = load_ictpd_v4_stats(args, model, fresh=not resume_path)
 
+    prefix = None
+    fresh_config = core_config(args, world) if not resume_path and is_main_process() else {}
+    if paired and not args.run7_prefix and not resume_path:
+        prefix = run7.read_prefix(args, fresh_config, steps_per_epoch)
     complexity = {}
     if is_main_process():
         with torch.random.fork_rng(devices=list(range(torch.cuda.device_count())) if torch.cuda.is_available() else []):
             deploy = build_deploy_model(vars(args)).to(device)
             complexity = model_complexity(model, input_size=args.crop_size, device=device, deploy_model=deploy)
         complexity.update(param_breakdown(model))
+        if paired:
+            # Measure the deployment operators before CUDA switches training
+            # interpolation to its deterministic decomposition.
+            torch.use_deterministic_algorithms(True)
         if args.version == "v1_tier":
             got_params, got_flops = complexity["deploy_params_m"], complexity["flops_g"]
             expected_params = V3_DEPLOY_PARAMS_M if args.router_mode == "v3" else V1_DEPLOY_PARAMS_M
@@ -956,7 +981,7 @@ def main():
             os.makedirs(run_dir, exist_ok=True)
             os.makedirs(ckpt_dir, exist_ok=True)
             config = {
-                **core_config(args, world),
+                **fresh_config,
                 **vars(args),
                 "world_size": world,
                 "steps_per_epoch": steps_per_epoch,
@@ -1010,7 +1035,11 @@ def main():
     optimizer = build_optimizer(model, args.lr_backbone, args.lr_head, args.weight_decay)
 
     start_epoch = 0
-    best_f1 = 0.0
+    best_f1 = -1.0 if paired else 0.0
+    if prefix is not None:
+        start_epoch, best_f1 = run7.start_branch(
+            prefix, ddp_model, optimizer, args, train_generator, run_dir, ckpt_dir, complexity)
+        del prefix
     if resume_path:
         ckpt = load_checkpoint(resume_path, ddp_model, optimizer, device=device)
         start_epoch = int(ckpt.get("epoch", -1)) + 1
@@ -1023,8 +1052,8 @@ def main():
             raise RuntimeError(
                 "resume: last csv epoch does not match checkpoint epoch; resolve manually (no auto-pick)"
             )
-        if start_epoch > args.epochs:
-            raise SystemExit(f"resume: checkpoint epoch {start_epoch - 1} is beyond epochs={args.epochs}")
+        if start_epoch > end_epoch:
+            raise SystemExit(f"resume: checkpoint epoch {start_epoch - 1} is beyond epochs={end_epoch}")
         if is_main_process():
             history = {
                 "time": time.strftime("%Y-%m-%d %H:%M:%S"),
@@ -1064,6 +1093,10 @@ def main():
         + (V5_INNOV_FIELDS if use_v5 else [])
         + (V6_INNOV_FIELDS if use_v6 else [])
     )
+    if paired:
+        from models.innovations.ictpd_v7 import I7_FIELDS
+        from models.innovations.ecsr_v7 import E7_FIELDS
+        active_innov_fields = ["ictpd_loss", "ecsr_loss", "innovation_ramp", *I7_FIELDS, *E7_FIELDS]
     if args.version == "v1_tier" or innovation_on:
         csv_fields = csv_fields + active_innov_fields
     if args.innovation_policy == "pulse":
@@ -1082,7 +1115,7 @@ def main():
 
     diag_epochs = diagnostic_epochs(args)
     last_epoch_peak = {}
-    for epoch in range(start_epoch, args.epochs):
+    for epoch in range(start_epoch, end_epoch):
         t0 = time.time()
         if train_sampler is not None:
             train_sampler.set_epoch(epoch)
@@ -1099,6 +1132,8 @@ def main():
         elapsed = time.time() - t0
 
         if is_main_process():
+            if paired and run7.PREFIX_EPOCHS <= epoch < 10:
+                run7.compare_early_epoch(args, dict(metrics, epoch=epoch, main_loss=f"{losses['main']:.6f}"))
             last_epoch_peak = {
                 "peak_alloc_mb": losses.get("peak_alloc_mb"),
                 "peak_reserved_mb": losses.get("peak_reserved_mb"),
@@ -1258,7 +1293,7 @@ def main():
             "eval_split": eval_split,
             "best_f1": best_f1,
             "seed": args.seed,
-            "epochs": args.epochs,
+            "epochs": end_epoch,
             "impl_version": impl_version(args),
             "router_mode": args.router_mode,
             "peak_alloc_mb": last_epoch_peak.get("peak_alloc_mb"),
@@ -1287,6 +1322,8 @@ def main():
             "test_pending": args.protocol == "strict",
             "finished": time.strftime("%Y-%m-%d %H:%M:%S"),
         })
+        if paired:
+            summary.update(run7.cost_summary(csv_path, args, steps_per_epoch, summary["best_epoch"]))
         with open(summary_path, "w") as f:
             json.dump(summary, f, indent=2)
         print(f"[done] best_f1={best_f1:.4f} -> {run_dir}", flush=True)

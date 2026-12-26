@@ -130,6 +130,10 @@ def main():
     complexity = model_complexity(model, input_size=args.crop_size, device=device, deploy_model=deploy)
 
     ckpt_args_early = ckpt.get("args", {})
+    if ckpt_args_early.get("impl_version_num") == 7:
+        from models import run7
+        run7.deterministic_setup()
+        torch.use_deterministic_algorithms(True)
     base_early = os.path.basename(ckpt_path)
     kind_early = "best" if "_best_F1=" in base_early else ("last" if base_early == "last.pth" else "explicit")
     # Formal strict test only accepts the frozen best (or an explicit file); last is debug-only.

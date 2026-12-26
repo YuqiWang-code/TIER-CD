@@ -12,8 +12,10 @@ import torch.nn.functional as F
 def lovasz_grad(gt_sorted):
     p = len(gt_sorted)
     gts = gt_sorted.sum()
-    intersection = gts - gt_sorted.float().cumsum(0)
-    union = gts + (1 - gt_sorted).float().cumsum(0)
+    # Binary labels have exact integer prefix counts, including on deterministic CUDA.
+    positives = gt_sorted.cumsum(0, dtype=torch.int32).float()
+    intersection = gts - positives
+    union = gts + (torch.arange(1, p + 1, device=gt_sorted.device) - positives)
     jaccard = 1.0 - intersection / union
     if p > 1:
         jaccard[1:p] = jaccard[1:p] - jaccard[0:-1]

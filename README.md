@@ -6,7 +6,9 @@ Triadic Intervention-based Evidence Disentanglement and Repair for Lightweight R
 
 > 本仓库是 TIER-CD 的科研工程仓库。文中所有指标均为**实际实验记录**或明确标注的**研究目标**；未实际运行的结论一律标注为“待验证”。
 >
-> **当前状态（2026-12-24）**：`v1_tier` **Run6（LEVIR-CD-256 / SYSU-CD-256 × ALL/E/I/B 2×2 消融）8 臂已完成 200 轮训练、40 份诊断与汇总**（strict-val，seed 42；队列 completed 49/49，failed 0）。最佳 F1（×100）：LEVIR B 90.962 / I 90.890 / E 90.881 / ALL 90.895；SYSU B 80.995 / I 81.094 / E 81.183 / ALL 81.354。预注册门控：**所有非 B 臂均未通过 `performance` 门**（LEVIR I/E/ALL F1 Δ −0.0711/−0.0805/−0.0663 pp 且 IoU 下降；SYSU I/E/ALL F1 Δ +0.0998/+0.1881/+0.3589 pp，但均 Recall 下降、`six_metrics_all_positive` 失败，I 的 Tail20 −0.4471 pp 亦跌破 −0.30 pp）；`module_contribution` 规则要求 combined increment>0，两数据集均为 pass，但 LEVIR `single_positive=false`（不能单独支持模块正向）；**test 未访问、未冻结**。详见 [Run6 设计与执行记录](docs/experiments/v1_tier/Run6_设计与执行记录.md)、[Run6_main_report.json](docs/experiments/v1_tier/Run6_main_report.json) 与 [Run6_plan.json](docs/experiments/v1_tier/Run6_plan.json)；8 行 strict-val 已写入 [指标表](docs/experiment_metrics.xlsx)（`v1_tier` 共 27 行）。
+> **当前状态（2026-12-26）**　Run7 已完成代码和配套准备，`main.approved=false`，尚未训练。LEVIR-CD-256、SYSU-CD-256 各用一个公共 C1 前缀，四组从相同 epoch 4 末状态分叉。I7 对稳定的双视图冲突增权，E7 用无梯度重放定位可修复错误和脆弱邻域。部署结构保持 C1。参见 [Run7 方案](docs/temporary/TIER-CD_Run7_基线稳定性与双模块改进方案.md)、[正式记录](docs/experiments/v1_tier/Run7_设计与执行记录.md)、[计划](docs/experiments/v1_tier/Run7_plan.json) 与 [启动说明](train_scripts/v1_tier/Run7/README.md)。
+>
+> **最近完成的实验（2026-12-24）**：`v1_tier` **Run6（LEVIR-CD-256 / SYSU-CD-256 × ALL/E/I/B 2×2 消融）8 臂已完成 200 轮训练、40 份诊断与汇总**（strict-val，seed 42；队列 completed 49/49，failed 0）。最佳 F1（×100）：LEVIR B 90.962 / I 90.890 / E 90.881 / ALL 90.895；SYSU B 80.995 / I 81.094 / E 81.183 / ALL 81.354。预注册门控：**所有非 B 臂均未通过 `performance` 门**（LEVIR I/E/ALL F1 Δ −0.0711/−0.0805/−0.0663 pp 且 IoU 下降；SYSU I/E/ALL F1 Δ +0.0998/+0.1881/+0.3589 pp，但均 Recall 下降、`six_metrics_all_positive` 失败，I 的 Tail20 −0.4471 pp 亦跌破 −0.30 pp）；`module_contribution` 规则要求 combined increment>0，两数据集均为 pass，但 LEVIR `single_positive=false`（不能单独支持模块正向）；**test 未访问、未冻结**。详见 [Run6 设计与执行记录](docs/experiments/v1_tier/Run6_设计与执行记录.md)、[Run6_main_report.json](docs/experiments/v1_tier/Run6_main_report.json) 与 [Run6_plan.json](docs/experiments/v1_tier/Run6_plan.json)；8 行 strict-val 已写入 [指标表](docs/experiment_metrics.xlsx)（`v1_tier` 共 27 行）。
 >
 > **Run5（2026-12-22，screen B/P/R）**：最佳 F1：B 81.592 / P 81.295 / R 81.666；相对 B 的 F1 差值：P −0.297 pp、R +0.074 pp；R 相对 P +0.372 pp。预注册判定：P 仅 `performance` 失败；R `performance` 失败且六项齐升门（`delivery_six_metrics_all_positive`）失败（Precision/OA/Kappa 为负），`vs_control` 通过；`candidate_next_stage_allowed=false`，按停止规则 `action=continue`、`pause_module=false`，**module 阶段（E5/I5）尚未批准、未训练**。详见 [Run5 设计与执行记录](docs/experiments/v1_tier/Run5_设计与执行记录.md) 与 [Run5_screen_report.json](docs/experiments/v1_tier/Run5_screen_report.json)。
 >
@@ -95,7 +97,8 @@ ECSR：真实误差引导的结构选择 / 反事实修复 / 区域与邻域保�
 | Run4（路由 v4/配对 v4） | ✅ screen 五臂完成，未过门（[记录](docs/experiments/v1_tier/Run4_设计与执行记录.md)） |
 | **Run5（E5_REGION/E5/I5）** | 🟡 代码、工具、脚本、plan 与文档就绪（404 tests，本地/服务器 smoke 通过）；**screen（B/P/R）已完成，P/R 未过全部门槛**；module（E5/I5）待审阅批准（[记录](docs/experiments/v1_tier/Run5_设计与执行记录.md)、[plan](docs/experiments/v1_tier/Run5_plan.json)） |
 | **Run6（ICTPD-v6 / ECSR-v6 2×2 消融）** | ✅ 8 臂训练、40 份诊断与汇总全部完成（2026-12-24 08:52 CST）；所有非 B 臂 `performance` 门 fail，`six_metrics_all_positive` 全 false；`module_contribution` 仅按 combined increment 规则 pass（LEVIR single_positive=false），test 未访问（[记录](docs/experiments/v1_tier/Run6_设计与执行记录.md)、[report](docs/experiments/v1_tier/Run6_main_report.json)、[plan](docs/experiments/v1_tier/Run6_plan.json)） |
-| 最终 test（Run2–Run5） | ⏳ 未运行（未产生通过预注册门槛并冻结的候选）；Run1 test 已定稿 |
+| **Run7（配对消融）** | 已准备。2 个公共前缀、8 组训练、40 份同类检查点诊断和 1 份汇总。等待批准。 |
+| 最终 test（Run2–Run7） | ⏳ 未运行（未产生通过预注册门槛并冻结的候选）；Run1 test 已定稿 |
 
 ### 3.1 Run5 screen 指标（SYSU-CD-256 strict-val，seed 42，200 轮，GPU1）
 
@@ -129,15 +132,15 @@ TIER-CD/
 ├─ models/                     # 模型、数据、训练/测试入口（每次迭代在此修改；见 models/README.md）
 ├─ train_scripts/              # 训练/诊断/汇总/队列/测试启动脚本（README + <Version>/<Run>/）
 │  ├─ v0_baseline/Run0|Run1/   # Run0 test-as-val 四数据集；Run1 strict C1 定稿
-│  └─ v1_tier/Run1…Run6/       # 各轮脚本（Run6：common/prepare_assets/train_one/train_screen/diagnose_one/summarize/queue_gpu1/README）
-├─ tools/                      # 长期工具：server_sync.py、remote_run.py、collect_metrics.py、build_snapshot.py、diagnose_v1–v6、summarize_v1–v6、smoke_run2–6、queue_run4/5/6、build_ictpd_bank/v4_stats、build_vN_freeze 等（见 tools/README.md）
-├─ tests/                      # 本地 CPU 测试（pytest；当前 427 passed）
+│  └─ v1_tier/Run1…Run7/       # 每轮的训练、诊断、汇总和队列入口
+├─ tools/                      # 服务器同步、指标、快照、原型库、诊断、队列与 smoke
+├─ tests/                      # 本地 CPU 测试（pytest）
 ├─ outputs/                    # 与服务器 /home/yqwang/outputs/TIER-CD 同步的运行日志/配置/诊断（Git 跟踪）
 ├─ docs/
 │  ├─ TIER-CD_服务器环境与数据说明.md   # 服务器、环境、数据、路径（长期维护，先读）
 │  ├─ experiment_metrics.xlsx           # 指标汇总（长期维护；由 collect_metrics.py 写入）
-│  ├─ experiments/                     # 正式实验记录：README + Run0_baseline.md + v1_tier/Run1–Run6 记录/plan/report/冻结资产
-│  ├─ temporary/                       # 当前讨论稿/待验证方案（现为 Run6 方案 + README）
+│  ├─ experiments/                     # 正式实验记录：README + Run0_baseline.md + v1_tier/Run1–Run7 记录/plan/report/冻结资产
+│  ├─ temporary/                       # 当前讨论稿/待验证方案（Run5–Run7 方案和索引）
 │  ├─ 已归档的想法和快照/               # 归档文档 + models/指标 txt 快照（v0.1/v1.0/v1.1/v1.2/v1.3）+ v0_baseline/、v1_tier/
 │  ├─ 参考文献/                         # 分类 PDF + 文献索引.md
 │  └─ 网页版需求/                       # 网页版 ChatGPT 项目设置文本
@@ -200,7 +203,7 @@ python tools/server_sync.py exec "source ~/miniforge3/etc/profile.d/conda.sh && 
 ## 7. 仓库约定
 
 - 代码只在 `models/` 修改；`train_scripts/` 只放启动/调度脚本，不复制模型代码；一次性脚本放 `.tmp/`（不入库）。
-- 每次迭代改 `models/` 后必须跑 `python -m pytest tests -q`（当前 427 passed，CPU 上约 2–3 分钟）；Run6 自检：`python tools/smoke_run6.py --device cpu`。
+- 每次迭代改 `models/` 后必须跑 `python -m pytest tests -q`。Run7 自检使用 `python tools/smoke_run7.py --device cpu`。
 - 训练脚本固定：GPU1-only、`--protocol strict`、单卡全局 batch 16、200 轮、seed 42（主）；Run5 的完整固定项见 [Run5 设计与执行记录](docs/experiments/v1_tier/Run5_设计与执行记录.md) §2。
 - 临时文档放 `docs/temporary/`；阶段结束后按 `docs/temporary/README.md` 移入 `docs/已归档的想法和快照/` 并在文件头注明归档日期/替代文档。
 - checkpoint、预训练权重、大型数据集只留服务器；`.vscode/sftp.json` 含密码，禁止提交（仓库只保留 `sftp.example.json`）。

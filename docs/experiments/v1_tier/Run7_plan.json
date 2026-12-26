@@ -1,0 +1,306 @@
+{
+  "schema": "run7-plan-1",
+  "run": "Run7",
+  "version": "v1_tier",
+  "created": "2026-12-26",
+  "source_doc": {
+    "path": "docs/temporary/TIER-CD_Run7_基线稳定性与双模块改进方案.md"
+  },
+  "gpu": 1,
+  "seed": 42,
+  "datasets": [
+    "LEVIR-CD-256",
+    "SYSU-CD-256"
+  ],
+  "dataset_labels": {
+    "LEVIR-CD-256": "LEVIR",
+    "SYSU-CD-256": "SYSU"
+  },
+  "prefixes": [
+    {
+      "id": "PREFIX_LEVIR",
+      "arm": "PREFIX",
+      "dataset": "LEVIR-CD-256",
+      "label": "LEVIR",
+      "ictpd_mode": "off",
+      "ecsr_mode": "off",
+      "ictpd_weight": 0,
+      "ecsr_weight": 0,
+      "ictpd_student_start": 10,
+      "ecsr_student_start": 5,
+      "needs_bank": false,
+      "run": "Run7_PREFIX_LEVIR_seed42_strict"
+    },
+    {
+      "id": "PREFIX_SYSU",
+      "arm": "PREFIX",
+      "dataset": "SYSU-CD-256",
+      "label": "SYSU",
+      "ictpd_mode": "off",
+      "ecsr_mode": "off",
+      "ictpd_weight": 0,
+      "ecsr_weight": 0,
+      "ictpd_student_start": 10,
+      "ecsr_student_start": 5,
+      "needs_bank": false,
+      "run": "Run7_PREFIX_SYSU_seed42_strict"
+    }
+  ],
+  "arms": [
+    {
+      "id": "B_LEVIR",
+      "arm": "B",
+      "dataset": "LEVIR-CD-256",
+      "label": "LEVIR",
+      "ictpd_mode": "off",
+      "ecsr_mode": "off",
+      "ictpd_weight": 0,
+      "ecsr_weight": 0,
+      "ictpd_student_start": 10,
+      "ecsr_student_start": 5,
+      "needs_bank": false,
+      "run": "Run7_B_LEVIR_seed42_strict"
+    },
+    {
+      "id": "I_LEVIR",
+      "arm": "I",
+      "dataset": "LEVIR-CD-256",
+      "label": "LEVIR",
+      "ictpd_mode": "v7_full",
+      "ecsr_mode": "off",
+      "ictpd_weight": 0.008,
+      "ecsr_weight": 0,
+      "ictpd_student_start": 10,
+      "ecsr_student_start": 5,
+      "needs_bank": true,
+      "run": "Run7_I_LEVIR_seed42_strict"
+    },
+    {
+      "id": "E_LEVIR",
+      "arm": "E",
+      "dataset": "LEVIR-CD-256",
+      "label": "LEVIR",
+      "ictpd_mode": "off",
+      "ecsr_mode": "v7_full",
+      "ictpd_weight": 0,
+      "ecsr_weight": 0.025,
+      "ictpd_student_start": 10,
+      "ecsr_student_start": 5,
+      "needs_bank": false,
+      "run": "Run7_E_LEVIR_seed42_strict"
+    },
+    {
+      "id": "ALL_LEVIR",
+      "arm": "ALL",
+      "dataset": "LEVIR-CD-256",
+      "label": "LEVIR",
+      "ictpd_mode": "v7_full",
+      "ecsr_mode": "v7_full",
+      "ictpd_weight": 0.008,
+      "ecsr_weight": 0.025,
+      "ictpd_student_start": 10,
+      "ecsr_student_start": 5,
+      "needs_bank": true,
+      "run": "Run7_ALL_LEVIR_seed42_strict"
+    },
+    {
+      "id": "B_SYSU",
+      "arm": "B",
+      "dataset": "SYSU-CD-256",
+      "label": "SYSU",
+      "ictpd_mode": "off",
+      "ecsr_mode": "off",
+      "ictpd_weight": 0,
+      "ecsr_weight": 0,
+      "ictpd_student_start": 10,
+      "ecsr_student_start": 5,
+      "needs_bank": false,
+      "run": "Run7_B_SYSU_seed42_strict"
+    },
+    {
+      "id": "I_SYSU",
+      "arm": "I",
+      "dataset": "SYSU-CD-256",
+      "label": "SYSU",
+      "ictpd_mode": "v7_full",
+      "ecsr_mode": "off",
+      "ictpd_weight": 0.008,
+      "ecsr_weight": 0,
+      "ictpd_student_start": 10,
+      "ecsr_student_start": 5,
+      "needs_bank": true,
+      "run": "Run7_I_SYSU_seed42_strict"
+    },
+    {
+      "id": "E_SYSU",
+      "arm": "E",
+      "dataset": "SYSU-CD-256",
+      "label": "SYSU",
+      "ictpd_mode": "off",
+      "ecsr_mode": "v7_full",
+      "ictpd_weight": 0,
+      "ecsr_weight": 0.025,
+      "ictpd_student_start": 10,
+      "ecsr_student_start": 5,
+      "needs_bank": false,
+      "run": "Run7_E_SYSU_seed42_strict"
+    },
+    {
+      "id": "ALL_SYSU",
+      "arm": "ALL",
+      "dataset": "SYSU-CD-256",
+      "label": "SYSU",
+      "ictpd_mode": "v7_full",
+      "ecsr_mode": "v7_full",
+      "ictpd_weight": 0.008,
+      "ecsr_weight": 0.025,
+      "ictpd_student_start": 10,
+      "ecsr_student_start": 5,
+      "needs_bank": true,
+      "run": "Run7_ALL_SYSU_seed42_strict"
+    }
+  ],
+  "protocol": {
+    "impl_version": 7,
+    "protocol": "strict",
+    "seed": 42,
+    "batch_size": 16,
+    "epochs": 200,
+    "prefix_epochs": 5,
+    "workers": 8,
+    "eval_workers": 4,
+    "eval_batch_size": 8,
+    "persistent_workers": false,
+    "loader_seed": "seed * 1000 + epoch",
+    "deterministic": true,
+    "max_parallel": 1,
+    "crop_size": 256,
+    "tfm_mode": "diff_mean",
+    "aug": "basic",
+    "loss_type": "hinge",
+    "lovasz_weight": 2,
+    "router_mode": "off",
+    "deep_supervision": false,
+    "cutmix": false,
+    "optimizer": "AdamW",
+    "lr_backbone": 0.0001,
+    "lr_head": 0.0003,
+    "weight_decay": 0.0005,
+    "warmup_epochs": 5,
+    "min_lr": 0.000001,
+    "clip_grad": 1,
+    "precision": "bf16",
+    "innovation_policy": "pulse",
+    "innovation_start": 5,
+    "innovation_ramp": 5,
+    "innovation_decay_start": 30,
+    "innovation_end": 60,
+    "evidence_start": 10,
+    "ictpd_max_weight": 0.008,
+    "ecsr_max_weight": 0.025,
+    "ictpd_student_start": 10,
+    "ecsr_student_start": 5,
+    "diagnostic_epochs": [
+      10,
+      30,
+      59
+    ],
+    "selection_metric": "strict_val_f1_unrounded"
+  },
+  "bank_assets": {
+    "LEVIR-CD-256": {
+      "root": "CKPT_ROOT",
+      "path": "v1_tier/assets/LEVIR-CD-256/ictpd_bank_k16.pth",
+      "sha256": "528fb720446bb9228643f681f8643535803c4a97a899820191081656408858ed"
+    },
+    "SYSU-CD-256": {
+      "root": "CKPT_ROOT",
+      "path": "v1_tier/assets/SYSU-CD-256/ictpd_bank_k16.pth",
+      "sha256": "fbe9987cea3f0b8090d93ac1535f98e68e64e19afc9d7dcb6a425ba94b8ec44c"
+    }
+  },
+  "gates": {
+    "performance": {
+      "reference_arm": "B",
+      "f1_gain_pp_min": 0.5,
+      "iou_delta_positive": true,
+      "tail20_delta_pp_min": -0.3
+    },
+    "six_metrics_all_positive": true,
+    "module_contribution": {
+      "ictpd": {
+        "single": {
+          "arm": "I",
+          "vs": "B",
+          "delta": "I-B"
+        },
+        "with_ecsr": {
+          "arm": "ALL",
+          "vs": "E",
+          "delta": "ALL-E"
+        },
+        "require_single_gain_positive": true,
+        "require_combined_gain_positive": true
+      },
+      "ecsr": {
+        "single": {
+          "arm": "E",
+          "vs": "B",
+          "delta": "E-B"
+        },
+        "with_ictpd": {
+          "arm": "ALL",
+          "vs": "I",
+          "delta": "ALL-I"
+        },
+        "require_single_gain_positive": true,
+        "require_combined_gain_positive": true
+      },
+      "interaction": "F1(ALL) - F1(I) - F1(E) + F1(B)"
+    },
+    "per_dataset": true
+  },
+  "diagnostics": {
+    "subset_images": 256,
+    "subset_seed": 42,
+    "split": "val",
+    "reference_arm": "B",
+    "reference_kind": "same_as_candidate",
+    "kinds": [
+      "best",
+      "last",
+      "epoch_010",
+      "epoch_030",
+      "epoch_059"
+    ],
+    "grad_epochs": [
+      10,
+      30,
+      59
+    ],
+    "grad_steps": [
+      "first",
+      "middle",
+      "last"
+    ]
+  },
+  "stages": {
+    "main": {
+      "approved": false,
+      "prefixes": [
+        "PREFIX_LEVIR",
+        "PREFIX_SYSU"
+      ],
+      "arms": [
+        "B_LEVIR",
+        "I_LEVIR",
+        "E_LEVIR",
+        "ALL_LEVIR",
+        "B_SYSU",
+        "I_SYSU",
+        "E_SYSU",
+        "ALL_SYSU"
+      ]
+    }
+  }
+}

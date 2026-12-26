@@ -11,6 +11,7 @@ import torch.distributed as dist
 import torch.nn.functional as F
 from torch.utils.data import DataLoader, DistributedSampler, Subset
 
+from . import run7
 from .data import ChangeDetectionDataset
 from .innovations.common import InnovationStats, make_generator, pulse_schedule, stream_generator
 from .losses import binary_lovasz_loss, binary_lovasz_softmax_loss, native_aux_ce
@@ -123,7 +124,7 @@ def build_loaders(args, world_size, generator=None):
         pin_memory=True,
         drop_last=True,
         worker_init_fn=worker_init_fn,
-        persistent_workers=args.workers > 0,
+        persistent_workers=args.workers > 0 and getattr(args, 'impl_version_num', None) != 7,
         generator=generator,
     )
     return train_set, eval_set, train_loader, train_sampler, eval_split
@@ -269,8 +270,9 @@ def _innovation_grad_diag(model, main_loss, innovation_losses, i_weight_eff, e_w
 
 def train_one_epoch(model, loader, optimizer, device, epoch, steps_per_epoch, total_steps, args, print_fn=None):
     model.train()
+    paired = getattr(args, "impl_version_num", None) == 7
     base_model = model.module if hasattr(model, "module") else model
-    if hasattr(base_model, "ictpd") and hasattr(base_model.ictpd, "begin_epoch"):
+    if (not paired or epoch < 60) and hasattr(base_model, "ictpd") and hasattr(base_model.ictpd, "begin_epoch"):
         # Snapshot the reference actually used by this epoch before any training
         # batches run; commit_epoch at the end only prepares the next epoch.
         base_model.ictpd.begin_epoch(epoch)
@@ -290,7 +292,7 @@ def train_one_epoch(model, loader, optimizer, device, epoch, steps_per_epoch, to
     ictpd_teacher_modes = ("v3_full", "v3_no_interv", "v3_match",
                            "v4_full", "v4_no_interv",
                            "v5_full", "v5_no_interv", "v5_shuffle",
-                           "v6_full")
+                           "v6_full", "v7_full")
     ecsr_teacher_modes = ("v2_full", "v2_no_cf", "v2_match", "v3_full", "v3_match", "v3_nocf")
     evidence_start = int(getattr(args, "evidence_start", 10))
 
@@ -327,7 +329,9 @@ def train_one_epoch(model, loader, optimizer, device, epoch, steps_per_epoch, to
     rank = dist.get_rank() if dist.is_available() and dist.is_initialized() else 0
     seed0 = int(getattr(args, "seed", 2026))
     n = 0
-    for step, (t1, t2, mask, _) in enumerate(loader):
+    if paired and hasattr(loader, "generator") and loader.generator is not None:
+        loader.generator.manual_seed(seed0 * 1000 + epoch)
+    for step, (t1, t2, mask, names) in enumerate(loader):
         global_step = epoch * steps_per_epoch + step
         lrs = set_lrs(optimizer, global_step, total_steps, args.warmup_steps, args.min_lr)
         t1 = t1.to(device, non_blocking=True)
@@ -365,7 +369,15 @@ def train_one_epoch(model, loader, optimizer, device, epoch, steps_per_epoch, to
         else:
             logits, aux = out, None
         logits = logits.float()
-        ce = F.cross_entropy(logits, mask, ignore_index=255)
+        if paired and epoch == run7.PREFIX_EPOCHS and step == 0:
+            run7.compare_batch(args, names, t1, t2, mask, logits)
+        if paired:
+            # Avoid the spatial NLL CUDA reduction under strict determinism.
+            logp = logits.log_softmax(1)
+            ce = -torch.where(mask == 1, logp[:, 1], logp[:, 0])
+            ce = ce.masked_fill(mask == 255, 0).sum() / (mask != 255).sum().clamp_min(1)
+        else:
+            ce = F.cross_entropy(logits, mask, ignore_index=255)
         if args.loss_type == "softmax":
             lov = binary_lovasz_softmax_loss(logits, mask, ignore=255)
         else:
@@ -412,7 +424,11 @@ def train_one_epoch(model, loader, optimizer, device, epoch, steps_per_epoch, to
                 f"innov={ {k: float(v.detach()) for k, v in innovation_losses.items()} }"
             )
 
-        if policy == "pulse" and innovation_active and step == 0 and epoch in (5, 6, 10, 30, 59, 60):
+        if paired and student_active and epoch in (10, 30, 59) and step in (0, steps_per_epoch // 2, steps_per_epoch - 1):
+            diag = run7.gradient_probe(base_model, main_loss, innovation_losses, i_weight_eff, e_weight_eff, step)
+            diag.update({k: int(v) for k, v in aux["innovation_stats"].items() if k.startswith("joint_")})
+            grad_diag.append(diag)
+        elif not paired and policy == "pulse" and innovation_active and step == 0 and epoch in (5, 6, 10, 30, 59, 60):
             diag = _innovation_grad_diag(model, main_loss, innovation_losses, i_weight_eff, e_weight_eff, epoch)
             if diag is not None:
                 grad_diag.append(diag)
@@ -486,7 +502,8 @@ def train_one_epoch(model, loader, optimizer, device, epoch, steps_per_epoch, to
                                                    "e3_student", "e3_teacher", "e3_raw_precision",
                                                    "e4_student", "e4_pair_selected_frac",
                                                    "e5_loss", "e5_error", "e5_protect", "e5_area",
-                                                   "e6_loss", "e6_error", "e6_protect", "e6_protect_n")
+                                                   "e6_loss", "e6_error", "e6_protect", "e6_protect_n",
+                                                   "i7_student", "e7_loss")
                     if k in cur
                 )
             print_fn(
@@ -499,7 +516,7 @@ def train_one_epoch(model, loader, optimizer, device, epoch, steps_per_epoch, to
                 flush=True,
             )
     base_model = model.module if hasattr(model, "module") else model
-    if hasattr(base_model, "ictpd") and hasattr(base_model.ictpd, "commit_epoch"):
+    if (not paired or epoch < 60) and hasattr(base_model, "ictpd") and hasattr(base_model.ictpd, "commit_epoch"):
         base_model.ictpd.commit_epoch(epoch)
     out = {k: v / max(n, 1) for k, v in sums.items()}
     if stats is not None:

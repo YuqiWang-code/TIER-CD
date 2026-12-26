@@ -1,5 +1,20 @@
 # tools/ —— 长期使用的工具
 
+## Run7
+
+- [queue_run7.py](queue_run7.py) 读取 [预注册计划](../docs/experiments/v1_tier/Run7_plan.json)。同卡串行处理 2 个公共前缀、8 组训练、40 份 val 诊断和 1 次汇总。未审批时可以预演。
+- [smoke_run7.py](smoke_run7.py) 解析 10 条训练命令，用合成数据验证 8 组前后向、梯度和部署一致性，并复测 C1。服务器增加 `--strict-assets` 校验两库原型文件。
+- [diagnose_v7.py](diagnose_v7.py) 按检查点类型匹配 B，分析冲突权重、光度翻转、窗口覆盖与同图修复。前缀最佳权重标明证据尚未启用。
+- [summarize_v7_val.py](summarize_v7_val.py) 检查前缀和教师预热期的可比性，按全量计数汇总分段轨迹、连续五轮均值、Tail20、六项指标和独立模块贡献。指标表只收正式分支，排除 PREFIX。
+
+```bash
+python tools/smoke_run7.py --device cpu
+python tools/queue_run7.py --output-root outputs --dry-run
+python tools/summarize_v7_val.py --output-root outputs --dry-run
+```
+
+## 通用与历史工具
+
 | 工具 | 用途 |
 |---|---|
 | `server_sync.py` | 本地 ↔ 服务器同步（paramiko SFTP）：`upload`（默认 `models tools train_scripts docs tests README.md AGENTS.md .gitignore .gitattributes`，并写远端 `.commit`）、`download`（默认 `outputs`）、`exec`（远端命令）、`check`；自动忽略 `.vscode`、`.tmp`、权重等大文件 |
@@ -31,7 +46,7 @@ python tools/server_sync.py exec "source ~/miniforge3/etc/profile.d/conda.sh && 
 python tools/collect_metrics.py --version v1_tier --dry-run
 python tools/collect_metrics.py --version v1_tier
 
-# Run6 本地自检（当前 plan main.approved=false、LEVIR 库 sha=null；smoke 只做配置/前向检查）
+# Run6 历史配方自检
 python tools/smoke_run6.py --device cpu
 python tools/queue_run6.py --plan docs/experiments/v1_tier/Run6_plan.json --output-root .tmp/run6_out --dry-run
 python tools/summarize_v6_val.py --plan docs/experiments/v1_tier/Run6_plan.json --output-root .tmp/run6_out --dry-run

@@ -1,7 +1,9 @@
 # AGENTS.md — TIER-CD 新对话交接文档
 
 > 适用于任何接手本仓库的 AI 代理或新对话。**先读本文件 → [README.md](README.md) → [服务器环境与数据说明](docs/TIER-CD_服务器环境与数据说明.md) → 最新 Run 记录/plan/report**，再开始改动。
-> 最后更新：2026-12-24（Run6 八臂训练、40 份诊断与汇总全部完成并回填之后）。
+> 最后更新：2026-12-26。Run7 已准备，未批准、未训练。最近完成的实验为 Run6。
+>
+> Run7 入口为 [正式记录](docs/experiments/v1_tier/Run7_设计与执行记录.md)、[计划](docs/experiments/v1_tier/Run7_plan.json)、[启动说明](train_scripts/v1_tier/Run7/README.md) 和 [研究方案](docs/temporary/TIER-CD_Run7_基线稳定性与双模块改进方案.md)。`models/run7.py` 负责公共前缀、配对和分项梯度。`models/innovations/ictpd_v7.py` 实现双视图证据冲突加权，`ecsr_v7.py` 实现自适应选窗与正常输出修复。主图和历史 v6 保留。
 
 ## 1. 项目在做什么
 
@@ -15,7 +17,7 @@
   - **Run2**（ICTPD v2/ECSR v2 + pulse）：screen B 81.44 / I2 81.29 / E2 81.29（strict-val），未过 +0.5pp 性能门，停用。
   - **Run3**（路由器 v3 + ICTPD/ECSR v3）：screen 完成，门 fail；纯路由不稳健。
   - **Run4**（ICTPD v4 有向路由 / ECSR v4 配对；5 臂 B/A/I4/E4_POINT/E4）：E4_POINT 最佳 F1 81.60（单点监督提高 recall，但 precision 略降；Tail20 后期 E4 最好）；候选门全 fail，未进下一阶段。
-  - **Run5**（当前；方案 `docs/temporary/TIER-CD_Run5_轻量化变化检测改进方案.md`）：核心是把“训练位置”和“特征干预”拆开——**E5_REGION/R**（四类真实错误 16×16 选窗 + 半径 4 邻域保护 + L区=L错误+0.25×L保护）、**E5**（±20% 局部差分特征双向重放，BN 不重复更新）、**I5**（跨时相原型证据权重，教师 stop-grad；无 router/无验证中心统计）。固定协议：200 轮、seed42、batch16、GPU1、pulse 0.05（start5/ramp5/decay30/end60）、evidence_start10、单点监督对照 P=E4_POINT。
+  - **Run5**（方案 `docs/temporary/TIER-CD_Run5_轻量化变化检测改进方案.md`）：核心是把“训练位置”和“特征干预”拆开——**E5_REGION/R**（四类真实错误 16×16 选窗 + 半径 4 邻域保护 + L区=L错误+0.25×L保护）、**E5**（±20% 局部差分特征双向重放，BN 不重复更新）、**I5**（跨时相原型证据权重，教师 stop-grad；无 router/无验证中心统计）。固定协议：200 轮、seed42、batch16、GPU1、pulse 0.05（start5/ramp5/decay30/end60）、evidence_start10、单点监督对照 P=E4_POINT。
   - **Run5 当前结果（2026-12-22，screen B/P/R，strict-val，seed42，200 轮）**：B F1 81.5917、P 81.2946、R 81.6662；相对 B：P −0.2971pp（performance fail）、R +0.0744pp（performance fail；IoU+0.1063pp、Tail20 通过；六项齐升失败：precision −1.7223/OA −0.1310/Kappa −0.0408）；R 相对 P +0.3716pp（vs_control 通过）。`candidate_next_stage_allowed=false`；停止规则 `action=continue`,`pause_module=false`。**module（E5/I5）未批准、未训练；test 未访问、未冻结。** 完整表见 `docs/experiments/v1_tier/Run5_设计与执行记录.md` §7 与 `outputs/v1_tier/Run5_screen_report.json`。
   - **Run6（2026-12-22 已准备；12-23 审核修复并在 GPU0→GPU1 运行；2026-12-24 08:52 CST 确认全部完成；方案 `docs/temporary/TIER-CD_Run6_双时相证据解耦与结构修复改进方案.md`）**：LEVIR-CD-256 / SYSU-CD-256 × `ALL/E/I/B` 2×2 消融共 8 臂；`ICTPD-v6`（`v6_full`：批次背景 Q50/Q90 证据 + I6 学生最差视图损失；无路由器/无验证中心统计）与 `ECSR-v6`（`v6_full`：四组错误 16×16 选窗，FN 配额 4+4、FP 配额 8 按远背景占比分配 2–6，像素级 normal/±20% worst-view 重放 + 半径 4 保护项；`--ecsr-student-start 5`）。固定协议：impl-version 6（`run6-evidence-1`）、strict、seed 42、batch 16、200 轮、pulse 0.05（start5/ramp5/decay30/end60）、`ictpd_weight`/`ecsr_weight` 有效值均 0.025、router off、部署 C1 2,894,018 参数；`Run6_plan.json` 最终 `gpu=1`、`stages.main.approved=true`。执行：8 臂全部 200/200 轮，队列 completed 49/49（failed 0），40 份诊断齐全；LEVIR K=16 原型库 sha256 `528fb720446bb9228643f681f8643535803c4a97a899820191081656408858ed`。**最终 strict-val 最佳 F1（×100）**：LEVIR B 90.9615@131 / I 90.8904@162 / E 90.8810@127 / ALL 90.8952@143；SYSU B 80.9946@8 / I 81.0945@24 / E 81.1828@23 / ALL 81.3536@27。**预注册门控**：所有非 B 臂 `performance` fail（LEVIR F1 Δ −0.0711/−0.0805/−0.0663pp 且 IoU 下降；SYSU I Δ +0.0998pp、Tail20 −0.4471pp，E Δ +0.1881pp，ALL Δ +0.3589pp）；`six_metrics_all_positive` 全部 false（SYSU I/E/ALL 仅 Recall 为负）；`module_contribution` 按 combined increment 规则两数据集均 pass，但 LEVIR `single_positive=false`、SYSU true（不能单独作为继续依据）；report 无 stop_rule，**无候选冻结、test 未访问**。产物已同步（138/138）；`docs/experiments/v1_tier/Run6_main_report.json` 已归档；记录见 `docs/experiments/v1_tier/Run6_设计与执行记录.md` §5.4。审核修复、427 passed、smoke_run6 8 臂 CPU 通过、queue/summarize/collect_metrics dry-run 均已在 12-23 完成。
   - 指标总表：`docs/experiment_metrics.xlsx`（2026-12-24 共 48 条记录：v0_baseline 21 + v1_tier 27；含 Run5 B/P/R 3 行与 Run6 8 臂 strict-val，备注 `epochs=200/200; final test pending; Run6 arm=...`）。由 `python tools/collect_metrics.py --version v1_tier` 写入（先 `--dry-run` 预览）。
@@ -54,7 +56,7 @@
 | `docs/experiments/README.md` | 正式实验记录规范与模板（实验记录命名 `RunN_*.md`）。 |
 | `docs/experiments/Run0_baseline.md` | Run0 基线记录。 |
 | `docs/experiments/v1_tier/` | Run1–Run6 正式记录 `RunN_设计与执行记录.md`、`RunN_plan.json`（预注册阶段/arm/gates）、`RunN_screen_report.json` / `Run6_main_report.json`（机器可读汇总判定）、`Run4/5` 冻结资产/中心统计等。**最新已完成结果为 Run6 8 臂 strict-val（`Run6_设计与执行记录.md` §5.4、`Run6_main_report.json`）；无候选通过预注册 performance 门，test 未访问。** |
-| `docs/temporary/TIER-CD_Run6_双时相证据解耦与结构修复改进方案.md` | 当前 Run6 研究方案原文（用户维护）；`docs/temporary/README.md` 说明临时区规则。 |
+| `docs/temporary/TIER-CD_Run6_双时相证据解耦与结构修复改进方案.md` | Run6 研究方案原文（用户维护）；`docs/temporary/README.md` 说明临时区规则。 |
 | `docs/已归档的想法和快照/` | 归档区：`README.md`（索引与规则）、`v0_baseline/`、`v1_tier/`（Run1–Run3 历史任务书）、`项目初始化记录.md`、`TIER-CD_Project_Instructions.md`（研究约束原件，已由临时区移入）、`TIER-CD_Run3_训练复盘与轻量化六指标改进方案.md`、以及 `v0.1/v1.0/v1.1/v1.2/v1.3_models_metrics_snapshot_*.txt`。旧任务书不可随意删除/回滚。 |
 | `docs/参考文献/` | 分类 PDF + `文献索引.md`（所有引用统一登记；未核验条目标待核验）。 |
 | `docs/网页版需求/` | 网页版 ChatGPT 项目设置文本。 |
@@ -102,11 +104,13 @@
 | `models/README.md`、`tools/README.md`、`train_scripts/README.md` | 对应目录的结构/约定/工具/脚本入口变化时。 |
 | `docs/TIER-CD_服务器环境与数据说明.md` | 服务器/环境/数据路径或用法变化时（长期权威）。 |
 
-## 6. 当前待办与下一步（2026-12-24 更新）
+## 6. 当前待办与下一步（2026-12-26 更新）
+
+**Run7 待批准**。单卡串行，计划 GPU1。仅做预演可用 `python tools/queue_run7.py --dry-run`、`python tools/summarize_v7_val.py --dry-run`、`python tools/smoke_run7.py --device cpu`。正式入口需用户批准后同步 plan 的 `main.approved=true` 和 `APPROVED=1`。每库用相同的 200 轮调度训练一次 PREFIX（0–4），再按 B/I/E/ALL 分叉（5–199），共 51 个任务。I7/E7 峰值 0.008/0.025。分叉前先从原始预训练权重初始化冻结参考，保留前五轮 best。验证诊断使用同数据集同 kind 的 B。每个模块要求单独和叠加的 F1 增量同时为正。禁止自动启动训练或访问 test。
 
 1. **Run6 结果审阅（刚完成）**：8 臂全部 200/200 轮、40 份诊断与 `Run6_main_report.json` 完整；所有非 B 臂 `performance` fail，`six_metrics_all_positive` 全 false；`module_contribution` 仅按 combined increment 规则 pass 且 LEVIR `single_positive=false`；**test 未访问**。是否停止本轮、调整后用新 plan/新轮次或访问 test 由用户决定；不要自动启动训练。
 2. **Run5 module/controls/seeds**：状态不变，B/P/R 已记录，P/R 未过全部门槛，`Run5_plan.json` 中 `module` 仍未批准；不要自动启动。
-3. 若获批准开展下一轮：先写清方案与预注册 plan，按需新建 `Run7` 记录/脚本；改代码后本地跑 `python -m pytest tests -q` 与 `tools/smoke_run6.py --device cpu`；运行前检查 GPU 状态和 plan `gpu` 审批；训练后同步 outputs、`collect_metrics.py --version v1_tier`、更新 README/AGENTS/Run 记录并提交推送/上传。
+3. Run7 启动前复查 GPU、两库训练原型、服务器代码版本与计划。训练完成后同步 outputs、用 collect_metrics 回填正式分支、更新记录和快照。PREFIX 不入指标表。
 4. 文档/快照：README、AGENTS、Run6 记录、`Run6_main_report.json`、`docs/experiment_metrics.xlsx` 与 `v1.3_models_metrics_snapshot_20261224.txt` 已随 2026-12-24 改动更新；后续新迭代再生成新版本快照。
 
 ## 7. 易踩坑与约定
