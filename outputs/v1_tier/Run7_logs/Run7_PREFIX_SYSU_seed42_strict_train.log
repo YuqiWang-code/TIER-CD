@@ -1,0 +1,92 @@
+
+===== 2026-12-26T10:46:00Z /home/yqwang/miniforge3/envs/tiercd/bin/torchrun --nproc_per_node=1 --master_port 29907 -- /home/yqwang/projects/TIER-CD/models/train.py --dataset SYSU --version v1_tier --run Run7_PREFIX_SYSU_seed42_strict --master-port 29907 --output-root /home/yqwang/outputs/TIER-CD --data-root /share_datasets/CD --ckpt-root /share_datasets/yqwang/checkpoints/TIER-CD --resume none --save-diagnostic-epochs 10,30,59 --protocol strict --seed 42 --batch-size 16 --epochs 200 --crop-size 256 --workers 8 --eval-workers 4 --eval-batch-size 8 --tfm-mode diff_mean --aug basic --loss-type hinge --lovasz-weight 2 --lr-backbone 0.0001 --lr-head 0.0003 --weight-decay 0.0005 --warmup-epochs 5 --min-lr 1e-06 --clip-grad 1 --impl-version 7 --router-mode off --innovation-policy pulse --innovation-start 5 --innovation-ramp 5 --innovation-decay-start 30 --innovation-end 60 --evidence-start 10 --ictpd-student-start 10 --ecsr-student-start 5 --ictpd-mode off --ecsr-mode off --ictpd-weight 0 --ecsr-weight 0 --run7-prefix =====
+[v1] both innovations off -> B arm (strict baseline)
+/home/yqwang/miniforge3/envs/tiercd/lib/python3.10/site-packages/torch/jit/_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+[model] deploy=2.894M train=2.894M flops=1.062G @ 256
+[epoch 0][step 50/750] loss=3.7394 ce=0.6562 lovasz=1.5416 lr_bb=2.29e-06 lr_head=4.91e-06
+[epoch 0][step 100/750] loss=3.5074 ce=0.6560 lovasz=1.4257 lr_bb=3.61e-06 lr_head=8.89e-06
+[epoch 0][step 150/750] loss=3.3208 ce=0.6466 lovasz=1.3371 lr_bb=4.93e-06 lr_head=1.29e-05
+[epoch 0][step 200/750] loss=3.1454 ce=0.6255 lovasz=1.2600 lr_bb=6.25e-06 lr_head=1.69e-05
+[epoch 0][step 250/750] loss=2.9349 ce=0.6052 lovasz=1.1649 lr_bb=7.57e-06 lr_head=2.09e-05
+[epoch 0][step 300/750] loss=3.0135 ce=0.5914 lovasz=1.2110 lr_bb=8.89e-06 lr_head=2.48e-05
+[epoch 0][step 350/750] loss=2.9295 ce=0.5832 lovasz=1.1731 lr_bb=1.02e-05 lr_head=2.88e-05
+[epoch 0][step 400/750] loss=2.8077 ce=0.5682 lovasz=1.1198 lr_bb=1.15e-05 lr_head=3.28e-05
+[epoch 0][step 450/750] loss=2.7462 ce=0.5428 lovasz=1.1017 lr_bb=1.29e-05 lr_head=3.68e-05
+[epoch 0][step 500/750] loss=2.6170 ce=0.5095 lovasz=1.0537 lr_bb=1.42e-05 lr_head=4.08e-05
+[epoch 0][step 550/750] loss=2.5249 ce=0.5038 lovasz=1.0105 lr_bb=1.55e-05 lr_head=4.48e-05
+[epoch 0][step 600/750] loss=2.9356 ce=0.5208 lovasz=1.2074 lr_bb=1.68e-05 lr_head=4.88e-05
+[epoch 0][step 650/750] loss=2.3348 ce=0.4616 lovasz=0.9366 lr_bb=1.81e-05 lr_head=5.27e-05
+[epoch 0][step 700/750] loss=2.8055 ce=0.4821 lovasz=1.1617 lr_bb=1.95e-05 lr_head=5.67e-05
+[epoch 0][step 750/750] loss=2.4810 ce=0.4374 lovasz=1.0218 lr_bb=2.08e-05 lr_head=6.07e-05
+[epoch 0] loss=2.9351 F1=0.7215 Rec=0.7629 Pre=0.6845 OA=0.8732 IoU=0.5644 Kappa=0.6398 params=2.894M flops=1.062G time=47s best=0.7215
+[mem] epoch=0 peak_alloc_mb=2029.0 peak_reserved_mb=2082.0
+[epoch 1][step 50/750] loss=2.1868 ce=0.4161 lovasz=0.8853 lr_bb=2.21e-05 lr_head=6.47e-05
+[epoch 1][step 100/750] loss=2.1427 ce=0.3884 lovasz=0.8772 lr_bb=2.34e-05 lr_head=6.87e-05
+[epoch 1][step 150/750] loss=2.4703 ce=0.4267 lovasz=1.0218 lr_bb=2.47e-05 lr_head=7.27e-05
+[epoch 1][step 200/750] loss=2.1014 ce=0.3700 lovasz=0.8657 lr_bb=2.61e-05 lr_head=7.67e-05
+[epoch 1][step 250/750] loss=2.1964 ce=0.3636 lovasz=0.9164 lr_bb=2.74e-05 lr_head=8.07e-05
+[epoch 1][step 300/750] loss=2.2605 ce=0.3702 lovasz=0.9452 lr_bb=2.87e-05 lr_head=8.46e-05
+[epoch 1][step 350/750] loss=1.9677 ce=0.3432 lovasz=0.8123 lr_bb=3.00e-05 lr_head=8.86e-05
+[epoch 1][step 400/750] loss=2.1296 ce=0.3600 lovasz=0.8848 lr_bb=3.13e-05 lr_head=9.26e-05
+[epoch 1][step 450/750] loss=2.0980 ce=0.3506 lovasz=0.8737 lr_bb=3.27e-05 lr_head=9.66e-05
+[epoch 1][step 500/750] loss=2.2658 ce=0.3185 lovasz=0.9737 lr_bb=3.40e-05 lr_head=1.01e-04
+[epoch 1][step 550/750] loss=2.1290 ce=0.3263 lovasz=0.9013 lr_bb=3.53e-05 lr_head=1.05e-04
+[epoch 1][step 600/750] loss=2.3077 ce=0.3540 lovasz=0.9769 lr_bb=3.66e-05 lr_head=1.09e-04
+[epoch 1][step 650/750] loss=2.1927 ce=0.3145 lovasz=0.9391 lr_bb=3.79e-05 lr_head=1.13e-04
+[epoch 1][step 700/750] loss=1.9911 ce=0.2842 lovasz=0.8535 lr_bb=3.93e-05 lr_head=1.17e-04
+[epoch 1][step 750/750] loss=2.3888 ce=0.3007 lovasz=1.0440 lr_bb=4.06e-05 lr_head=1.21e-04
+[epoch 1] loss=2.2443 F1=0.7855 Rec=0.8125 Pre=0.7602 OA=0.9044 IoU=0.6467 Kappa=0.7241 params=2.894M flops=1.062G time=46s best=0.7855
+[mem] epoch=1 peak_alloc_mb=2029.0 peak_reserved_mb=2082.0
+[epoch 2][step 50/750] loss=2.4030 ce=0.3578 lovasz=1.0226 lr_bb=4.19e-05 lr_head=1.25e-04
+[epoch 2][step 100/750] loss=1.7321 ce=0.2887 lovasz=0.7217 lr_bb=4.32e-05 lr_head=1.28e-04
+[epoch 2][step 150/750] loss=1.6436 ce=0.2639 lovasz=0.6899 lr_bb=4.45e-05 lr_head=1.32e-04
+[epoch 2][step 200/750] loss=2.1239 ce=0.2888 lovasz=0.9175 lr_bb=4.59e-05 lr_head=1.36e-04
+[epoch 2][step 250/750] loss=2.7956 ce=0.3205 lovasz=1.2375 lr_bb=4.72e-05 lr_head=1.40e-04
+[epoch 2][step 300/750] loss=1.9259 ce=0.3139 lovasz=0.8060 lr_bb=4.85e-05 lr_head=1.44e-04
+[epoch 2][step 350/750] loss=1.8882 ce=0.2613 lovasz=0.8134 lr_bb=4.98e-05 lr_head=1.48e-04
+[epoch 2][step 400/750] loss=1.9620 ce=0.2754 lovasz=0.8433 lr_bb=5.11e-05 lr_head=1.52e-04
+[epoch 2][step 450/750] loss=2.0985 ce=0.2589 lovasz=0.9198 lr_bb=5.25e-05 lr_head=1.56e-04
+[epoch 2][step 500/750] loss=1.9516 ce=0.2792 lovasz=0.8362 lr_bb=5.38e-05 lr_head=1.60e-04
+[epoch 2][step 550/750] loss=1.9626 ce=0.2465 lovasz=0.8581 lr_bb=5.51e-05 lr_head=1.64e-04
+[epoch 2][step 600/750] loss=1.8701 ce=0.2330 lovasz=0.8186 lr_bb=5.64e-05 lr_head=1.68e-04
+[epoch 2][step 650/750] loss=1.6177 ce=0.2358 lovasz=0.6910 lr_bb=5.77e-05 lr_head=1.72e-04
+[epoch 2][step 700/750] loss=1.8479 ce=0.2644 lovasz=0.7918 lr_bb=5.91e-05 lr_head=1.76e-04
+[epoch 2][step 750/750] loss=1.6652 ce=0.2675 lovasz=0.6988 lr_bb=6.04e-05 lr_head=1.80e-04
+[epoch 2] loss=1.9997 F1=0.8041 Rec=0.8201 Pre=0.7887 OA=0.9140 IoU=0.6723 Kappa=0.7490 params=2.894M flops=1.062G time=47s best=0.8041
+[mem] epoch=2 peak_alloc_mb=2029.0 peak_reserved_mb=2082.0
+[epoch 3][step 50/750] loss=1.8307 ce=0.2324 lovasz=0.7992 lr_bb=6.17e-05 lr_head=1.84e-04
+[epoch 3][step 100/750] loss=1.9613 ce=0.2841 lovasz=0.8386 lr_bb=6.30e-05 lr_head=1.88e-04
+[epoch 3][step 150/750] loss=1.3175 ce=0.2081 lovasz=0.5547 lr_bb=6.43e-05 lr_head=1.92e-04
+[epoch 3][step 200/750] loss=1.3552 ce=0.1945 lovasz=0.5803 lr_bb=6.57e-05 lr_head=1.96e-04
+[epoch 3][step 250/750] loss=1.8490 ce=0.2375 lovasz=0.8057 lr_bb=6.70e-05 lr_head=2.00e-04
+[epoch 3][step 300/750] loss=1.5459 ce=0.2347 lovasz=0.6556 lr_bb=6.83e-05 lr_head=2.04e-04
+[epoch 3][step 350/750] loss=1.6816 ce=0.2491 lovasz=0.7163 lr_bb=6.96e-05 lr_head=2.08e-04
+[epoch 3][step 400/750] loss=1.6854 ce=0.2216 lovasz=0.7319 lr_bb=7.09e-05 lr_head=2.12e-04
+[epoch 3][step 450/750] loss=1.5022 ce=0.1965 lovasz=0.6529 lr_bb=7.23e-05 lr_head=2.16e-04
+[epoch 3][step 500/750] loss=1.8144 ce=0.2347 lovasz=0.7898 lr_bb=7.36e-05 lr_head=2.20e-04
+[epoch 3][step 550/750] loss=2.2923 ce=0.2450 lovasz=1.0237 lr_bb=7.49e-05 lr_head=2.24e-04
+[epoch 3][step 600/750] loss=1.6688 ce=0.2370 lovasz=0.7159 lr_bb=7.62e-05 lr_head=2.28e-04
+[epoch 3][step 650/750] loss=2.4481 ce=0.2919 lovasz=1.0781 lr_bb=7.75e-05 lr_head=2.32e-04
+[epoch 3][step 700/750] loss=1.6765 ce=0.2234 lovasz=0.7265 lr_bb=7.89e-05 lr_head=2.36e-04
+[epoch 3][step 750/750] loss=2.2542 ce=0.2242 lovasz=1.0150 lr_bb=8.02e-05 lr_head=2.40e-04
+[epoch 3] loss=1.8303 F1=0.8081 Rec=0.8270 Pre=0.7899 OA=0.9154 IoU=0.6779 Kappa=0.7538 params=2.894M flops=1.062G time=46s best=0.8081
+[mem] epoch=3 peak_alloc_mb=2029.0 peak_reserved_mb=2082.0
+[epoch 4][step 50/750] loss=1.5928 ce=0.2190 lovasz=0.6869 lr_bb=8.15e-05 lr_head=2.44e-04
+[epoch 4][step 100/750] loss=1.8866 ce=0.2156 lovasz=0.8355 lr_bb=8.28e-05 lr_head=2.48e-04
+[epoch 4][step 150/750] loss=1.8447 ce=0.2181 lovasz=0.8133 lr_bb=8.41e-05 lr_head=2.52e-04
+[epoch 4][step 200/750] loss=1.5985 ce=0.2026 lovasz=0.6980 lr_bb=8.55e-05 lr_head=2.56e-04
+[epoch 4][step 250/750] loss=2.0174 ce=0.2950 lovasz=0.8612 lr_bb=8.68e-05 lr_head=2.60e-04
+[epoch 4][step 300/750] loss=1.8852 ce=0.2295 lovasz=0.8278 lr_bb=8.81e-05 lr_head=2.64e-04
+[epoch 4][step 350/750] loss=2.0203 ce=0.2757 lovasz=0.8723 lr_bb=8.94e-05 lr_head=2.68e-04
+[epoch 4][step 400/750] loss=1.6111 ce=0.2161 lovasz=0.6975 lr_bb=9.07e-05 lr_head=2.72e-04
+[epoch 4][step 450/750] loss=1.8598 ce=0.2389 lovasz=0.8105 lr_bb=9.21e-05 lr_head=2.76e-04
+[epoch 4][step 500/750] loss=1.3940 ce=0.2388 lovasz=0.5776 lr_bb=9.34e-05 lr_head=2.80e-04
+[epoch 4][step 550/750] loss=1.8608 ce=0.2336 lovasz=0.8136 lr_bb=9.47e-05 lr_head=2.84e-04
+[epoch 4][step 600/750] loss=1.8088 ce=0.1999 lovasz=0.8044 lr_bb=9.60e-05 lr_head=2.88e-04
+[epoch 4][step 650/750] loss=1.3599 ce=0.1891 lovasz=0.5854 lr_bb=9.73e-05 lr_head=2.92e-04
+[epoch 4][step 700/750] loss=2.2958 ce=0.2489 lovasz=1.0234 lr_bb=9.87e-05 lr_head=2.96e-04
+[epoch 4][step 750/750] loss=1.6149 ce=0.1843 lovasz=0.7153 lr_bb=1.00e-04 lr_head=3.00e-04
+[epoch 4] loss=1.7067 F1=0.8037 Rec=0.7899 Pre=0.8181 OA=0.9169 IoU=0.6719 Kappa=0.7511 params=2.894M flops=1.062G time=47s best=0.8081
+[mem] epoch=4 peak_alloc_mb=2029.0 peak_reserved_mb=2082.0
+[done] best_f1=0.8081 -> /home/yqwang/outputs/TIER-CD/v1_tier/Run7_PREFIX_SYSU_seed42_strict/SYSU-CD-256

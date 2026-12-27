@@ -2,7 +2,9 @@
 
 [研究方案](../../../docs/temporary/TIER-CD_Run7_基线稳定性与双模块改进方案.md) · [预注册计划](../../../docs/experiments/v1_tier/Run7_plan.json) · [服务器与数据](../../../docs/TIER-CD_服务器环境与数据说明.md)
 
-初始状态为 `main.approved=false`。训练入口读取计划中的物理 GPU，默认 GPU1，单卡串行。所有命令从项目根目录执行。服务器使用 `tiercd` 环境。只有获得批准的主阶段可启动训练或诊断。
+**主阶段已完成（2026-12-27）**　物理 GPU1 串行完成 51/51 个任务。空闲显存门槛从默认 20,000 MiB 调至 8,000 MiB，沿用原队列状态继续执行。见[执行记录](../../../docs/experiments/v1_tier/Run7_设计与执行记录.md)和[最终报告](../../../docs/experiments/v1_tier/Run7_main_report.json)。
+
+下列命令从项目根目录执行，服务器环境为 `tiercd`。训练入口读取计划中的物理 GPU，仅运行已批准阶段。
 
 ## 运行前
 

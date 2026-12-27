@@ -2,6 +2,10 @@
 
 每个有结论的实验一份 Markdown，命名：`Run<编号>_<简称>.md`（例：`Run0_baseline.md`）。
 
+## 最新实验
+
+[Run7 配对消融](v1_tier/Run7_设计与执行记录.md) 于 2026-12-27 完成。两库八组 strict-val 均已写入[指标表](../experiment_metrics.xlsx)，[正式报告](v1_tier/Run7_main_report.json)收录 40 份诊断的汇总与门控判定。SYSU-ALL 六项齐升，两库 ALL 均未达到 F1 提升 0.50 pp 的要求。
+
 ## 模板
 
 ```markdown

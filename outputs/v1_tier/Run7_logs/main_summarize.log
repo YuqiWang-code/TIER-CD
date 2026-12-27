@@ -1,0 +1,57 @@
+
+===== 2026-12-27T12:06:04Z /home/yqwang/miniforge3/envs/tiercd/bin/python /home/yqwang/projects/TIER-CD/tools/summarize_v7_val.py --plan /home/yqwang/projects/TIER-CD/docs/experiments/v1_tier/Run7_plan.json --output-root /home/yqwang/outputs/TIER-CD --stage main --report /home/yqwang/outputs/TIER-CD/v1_tier/Run7_main_report.json --emit-stage =====
+[Run7] wrote /home/yqwang/outputs/TIER-CD/v1_tier/Run7_main_report.json
+{
+  "schema": "run7-report-1",
+  "complete": true,
+  "stage_approved": true,
+  "incomplete_prefixes": [],
+  "incomplete_arms": [],
+  "verdicts": {
+    "LEVIR-CD-256": {
+      "B": {
+        "performance_pass": true,
+        "six_metrics_all_positive": false
+      },
+      "I": {
+        "performance_pass": false,
+        "six_metrics_all_positive": false
+      },
+      "E": {
+        "performance_pass": false,
+        "six_metrics_all_positive": false
+      },
+      "ALL": {
+        "performance_pass": false,
+        "six_metrics_all_positive": false
+      },
+      "module_contribution": {
+        "ictpd_pass": false,
+        "ecsr_pass": true
+      }
+    },
+    "SYSU-CD-256": {
+      "B": {
+        "performance_pass": true,
+        "six_metrics_all_positive": false
+      },
+      "I": {
+        "performance_pass": false,
+        "six_metrics_all_positive": false
+      },
+      "E": {
+        "performance_pass": false,
+        "six_metrics_all_positive": false
+      },
+      "ALL": {
+        "performance_pass": false,
+        "six_metrics_all_positive": true
+      },
+      "module_contribution": {
+        "ictpd_pass": false,
+        "ecsr_pass": false
+      }
+    }
+  },
+  "all_pass_both_datasets": false
+}

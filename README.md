@@ -6,9 +6,9 @@ Triadic Intervention-based Evidence Disentanglement and Repair for Lightweight R
 
 > 本仓库是 TIER-CD 的科研工程仓库。文中所有指标均为**实际实验记录**或明确标注的**研究目标**；未实际运行的结论一律标注为“待验证”。
 >
-> **当前状态（2026-12-26）**　Run7 主阶段已批准，GPU1 按默认 20,000 MiB 空闲显存门槛后台串行执行。LEVIR-CD-256、SYSU-CD-256 各用一个公共 C1 前缀，四组从相同 epoch 4 末状态分叉。I7 对稳定的双视图冲突增权，E7 用无梯度重放定位可修复错误和脆弱邻域。部署结构保持 C1。参见 [Run7 方案](docs/temporary/TIER-CD_Run7_基线稳定性与双模块改进方案.md)、[正式记录](docs/experiments/v1_tier/Run7_设计与执行记录.md)、[计划](docs/experiments/v1_tier/Run7_plan.json) 与 [启动说明](train_scripts/v1_tier/Run7/README.md)。
+> **Run7 已完成（2026-12-27）**　LEVIR-CD 和 SYSU-CD 各四组均完成 200 轮 strict-val 训练，40 份诊断齐全。两库均由单独使用 ECSR 的 E 组取得最高 F1。联合组 ALL 相对基线分别提升 **0.0516 pp** 和 **0.2779 pp**，仅 SYSU-ALL 六项齐升。六个非基线组均未达到 +0.50 pp 的 F1 门槛。未冻结候选，未访问 test。
 >
-> **最近完成的实验（2026-12-24）**：`v1_tier` **Run6（LEVIR-CD-256 / SYSU-CD-256 × ALL/E/I/B 2×2 消融）8 臂已完成 200 轮训练、40 份诊断与汇总**（strict-val，seed 42；队列 completed 49/49，failed 0）。最佳 F1（×100）：LEVIR B 90.962 / I 90.890 / E 90.881 / ALL 90.895；SYSU B 80.995 / I 81.094 / E 81.183 / ALL 81.354。预注册门控：**所有非 B 臂均未通过 `performance` 门**（LEVIR I/E/ALL F1 Δ −0.0711/−0.0805/−0.0663 pp 且 IoU 下降；SYSU I/E/ALL F1 Δ +0.0998/+0.1881/+0.3589 pp，但均 Recall 下降、`six_metrics_all_positive` 失败，I 的 Tail20 −0.4471 pp 亦跌破 −0.30 pp）；`module_contribution` 规则要求 combined increment>0，两数据集均为 pass，但 LEVIR `single_positive=false`（不能单独支持模块正向）；**test 未访问、未冻结**。详见 [Run6 设计与执行记录](docs/experiments/v1_tier/Run6_设计与执行记录.md)、[Run6_main_report.json](docs/experiments/v1_tier/Run6_main_report.json) 与 [Run6_plan.json](docs/experiments/v1_tier/Run6_plan.json)；8 行 strict-val 已写入 [指标表](docs/experiment_metrics.xlsx)（`v1_tier` 共 27 行）。
+> [Run7 结果](#33-run7-配对消融) · [设计与执行记录](docs/experiments/v1_tier/Run7_设计与执行记录.md) · [正式报告](docs/experiments/v1_tier/Run7_main_report.json) · [指标表](docs/experiment_metrics.xlsx)
 >
 > **Run5（2026-12-22，screen B/P/R）**：最佳 F1：B 81.592 / P 81.295 / R 81.666；相对 B 的 F1 差值：P −0.297 pp、R +0.074 pp；R 相对 P +0.372 pp。预注册判定：P 仅 `performance` 失败；R `performance` 失败且六项齐升门（`delivery_six_metrics_all_positive`）失败（Precision/OA/Kappa 为负），`vs_control` 通过；`candidate_next_stage_allowed=false`，按停止规则 `action=continue`、`pause_module=false`，**module 阶段（E5/I5）尚未批准、未训练**。详见 [Run5 设计与执行记录](docs/experiments/v1_tier/Run5_设计与执行记录.md) 与 [Run5_screen_report.json](docs/experiments/v1_tier/Run5_screen_report.json)。
 >
@@ -87,7 +87,7 @@ ECSR：真实误差引导的结构选择 / 反事实修复 / 区域与邻域保�
 | 服务器环境 | ✅ `tiercd` conda（Python 3.10.21，torch 2.14.0+cu132），2×RTX 5090，BF16 通过；**仅使用物理 GPU1** |
 | 数据集审计 | ✅ 四数据集完整、互斥、无缺失；变化像素比已实测（见 [服务器环境与数据说明](docs/TIER-CD_服务器环境与数据说明.md)） |
 | 预训练权重 | ✅ MobileNetV2 ImageNet 权重已就位于 `/share_datasets/yqwang/pretrained_weight/torchvision/mobilenet_v2-b0353104.pth` |
-| 指标表 | ✅ [docs/experiment_metrics.xlsx](docs/experiment_metrics.xlsx)：v0_baseline 21 行 + v1_tier 27 行（含 Run1–Run5 screen 与 Run6 8 臂 strict-val）；`tools/collect_metrics.py --version v1_tier` 可复现 |
+| 指标表 | ✅ [实验指标汇总](docs/experiment_metrics.xlsx) 共 56 条，v0_baseline 21 条、v1_tier 35 条。Run7 新增 8 组 strict-val，两个公共前缀不单独入表。 |
 | 代码/指标快照 | ✅ `v0.1`（2026-12-14）、`v1.0`（2026-12-15）、`v1.1`（2026-12-16）、`v1.2`（2026-12-22，Run5 后代码与指标）、`v1.3`（2026-12-24，Run6 后代码与指标），见 [归档区](docs/已归档的想法和快照/README.md) |
 | 文献索引 | 🟡 五类目录已建（见 [文献索引](docs/参考文献/文献索引.md)） |
 | v0 Baseline 代码与 Run0 | ✅ `models/` 当前代码；Run0 记录见 [Run0_baseline](docs/experiments/Run0_baseline.md) |
@@ -97,7 +97,7 @@ ECSR：真实误差引导的结构选择 / 反事实修复 / 区域与邻域保�
 | Run4（路由 v4/配对 v4） | ✅ screen 五臂完成，未过门（[记录](docs/experiments/v1_tier/Run4_设计与执行记录.md)） |
 | **Run5（E5_REGION/E5/I5）** | 🟡 代码、工具、脚本、plan 与文档就绪（404 tests，本地/服务器 smoke 通过）；**screen（B/P/R）已完成，P/R 未过全部门槛**；module（E5/I5）待审阅批准（[记录](docs/experiments/v1_tier/Run5_设计与执行记录.md)、[plan](docs/experiments/v1_tier/Run5_plan.json)） |
 | **Run6（ICTPD-v6 / ECSR-v6 2×2 消融）** | ✅ 8 臂训练、40 份诊断与汇总全部完成（2026-12-24 08:52 CST）；所有非 B 臂 `performance` 门 fail，`six_metrics_all_positive` 全 false；`module_contribution` 仅按 combined increment 规则 pass（LEVIR single_positive=false），test 未访问（[记录](docs/experiments/v1_tier/Run6_设计与执行记录.md)、[report](docs/experiments/v1_tier/Run6_main_report.json)、[plan](docs/experiments/v1_tier/Run6_plan.json)） |
-| **Run7（配对消融）** | 468 项本地测试通过。两库真实训练首批对齐，GPU1 合成输入分叉、续训与诊断验证通过。主队列包括 2 个公共前缀、8 组训练、40 份同类检查点诊断和 1 份汇总。 |
+| **Run7（配对消融）** | ✅ GPU1 串行完成 [51/51 个任务](outputs/v1_tier/Run7_queue_state.json)，含 2 个前缀、8 组训练、40 份验证诊断和 1 次汇总。双数据集总门未通过，见[正式报告](docs/experiments/v1_tier/Run7_main_report.json)。 |
 | 最终 test（Run2–Run7） | ⏳ 未运行（未产生通过预注册门槛并冻结的候选）；Run1 test 已定稿 |
 
 ### 3.1 Run5 screen 指标（SYSU-CD-256 strict-val，seed 42，200 轮，GPU1）
@@ -124,6 +124,25 @@ ECSR：真实误差引导的结构选择 / 反事实修复 / 区域与邻域保�
 | SYSU-CD-256 | ALL | 27 | 85.0472 | 77.9674 | 81.3536 | 68.5680 | 92.3053 | 76.5175 | 79.4587 | performance fail（F1 +0.359） |
 
 > 表格为未舍入值乘 100 后显示 4 位小数；精确值、六项差值、Tail20 与门控见 [Run6_main_report.json](docs/experiments/v1_tier/Run6_main_report.json)。测试集未访问。
+
+### 3.3 Run7 配对消融
+
+每库四组共用前五轮 C1 状态。B 为基线，I 仅启用 ICTPD-v7，E 仅启用 ECSR-v7，ALL 同时启用两者。表中六项均取各组最佳验证 F1 所在轮（×100），epoch 从 0 开始。ΔF1 以同库 B 为参照，按未舍入值计算。
+
+| 数据集 | 组别 | Epoch | Recall | Precision | OA | F1 | IoU | Kappa | ΔF1 (pp) |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| LEVIR | B | 137 | 90.5354 | 91.2524 | 99.2386 | 90.8925 | 83.3055 | 90.4952 | — |
+| LEVIR | I | 146 | 90.0465 | 91.6737 | 99.2391 | 90.8528 | 83.2388 | 90.4559 | −0.0397 |
+| LEVIR | E | 146 | 89.7025 | 92.2821 | 99.2530 | **90.9740** | 83.4425 | 90.5845 | +0.0815 |
+| LEVIR | ALL | 140 | 90.9786 | 90.9096 | 99.2396 | 90.9441 | 83.3921 | 90.5472 | +0.0516 |
+| SYSU | B | 30 | 77.8045 | 84.8294 | 92.2258 | 81.1652 | 68.3009 | 76.2788 | — |
+| SYSU | I | 16 | 81.1503 | 81.7656 | 92.0456 | 81.4568 | 68.7148 | 76.3937 | +0.2915 |
+| SYSU | E | 49 | 78.6808 | 84.6176 | 92.3308 | **81.5413** | 68.8352 | 76.7093 | +0.3761 |
+| SYSU | ALL | 57 | 77.9417 | 85.2739 | 92.3532 | 81.4431 | 68.6954 | 76.6397 | +0.2779 |
+
+LEVIR-ALL 的 Recall 提高 0.4431 pp，Precision 下降 0.3428 pp。SYSU-ALL 六项均提高，末 20 轮平均 F1 比 B 高 0.5360 pp。两库 ALL 的最佳 F1 分别低于 E 组 0.0300 和 0.0982 pp。按独立与叠加增量均为正的规则，只有 LEVIR 上的 ECSR 通过模块贡献判定。
+
+[预注册计划](docs/experiments/v1_tier/Run7_plan.json) · [诊断与判定](docs/experiments/v1_tier/Run7_设计与执行记录.md#7-执行结果) · [训练脚本](train_scripts/v1_tier/Run7/README.md)
 
 ## 4. 目录结构
 
@@ -185,10 +204,10 @@ python tools/server_sync.py exec "source ~/miniforge3/etc/profile.d/conda.sh && 
 /share_datasets/yqwang/checkpoints/TIER-CD/<Version>/<Run>/<Dataset>/
 ├─ <Dataset>_best_F1=0.xxxx.pth
 ├─ last.pth
-└─ diagnostic_epoch_XXX.pth (Run5 指定)
+└─ diagnostic_epoch_XXX.pth (Run5–Run7 指定)
 ```
 
-`<Run>` 示例：`Run4_B_sysu_seed42_strict`、`Run5_R_sysu_seed42_strict`、`Run5_E5_...`。权重与大型日志只留服务器，本地仅同步 CSV/JSON/诊断并记录远端路径。
+Run7 示例为 `Run7_ALL_SYSU_seed42_strict`。本地保留 CSV、JSON、JSONL 与任务文本日志，权重仅留在服务器。
 
 ## 6. 实验工作流
 
@@ -196,7 +215,7 @@ python tools/server_sync.py exec "source ~/miniforge3/etc/profile.d/conda.sh && 
 2. 在 `train_scripts/v1_tier/RunN/` 固化脚本与预注册 plan（`docs/experiments/v1_tier/RunN_plan.json`），先本地 pytest+smoke，再同步服务器做 smoke。
 3. 按 plan 阶段审批（`stage.approved=true`）后，用 `queue_gpu1.sh`/`queue_runN.py` 在 GPU1 串行/并行调度；训练日志写 `$OUTPUT_ROOT/v1_tier/RunN_logs/`。
 4. 训练结束先 `diagnose_one`，再 `summarize` 生成 `RunN_<stage>_report.json`，检查 gates / stop-rule / 六项差值；不通过不进入下一阶段，不接触 test。
-5. 将输出同步回本地（`server_sync download`），运行 `python tools/collect_metrics.py --version v1_tier` 写入 [指标表](docs/experiment_metrics.xlsx)（Run3–Run5 行会校验 run 名、impl_version/协议/种子/模式）。
+5. 将输出同步回本地（`server_sync download`），运行 `python tools/collect_metrics.py --version v1_tier` 写入 [指标表](docs/experiment_metrics.xlsx)（Run3–Run7 行会校验 run 名、impl_version/协议/种子/模式）。
 6. 把结论、失败原因、下一阶段决定写入 Run 记录；需要归档时用 `tools/build_snapshot.py` 生成 `v<X.Y>_models_metrics_snapshot_YYYYMMDD.txt` 放入 [归档区](docs/已归档的想法和快照/)。
 7. 提交并推送 GitHub（代码、脚本、tests、xlsx、docs、outputs 文本产物）；随后 `server_sync.py upload` 并核对远端 `.commit`。
 
@@ -216,8 +235,8 @@ python tools/server_sync.py exec "source ~/miniforge3/etc/profile.d/conda.sh && 
 - 新对话交接：[AGENTS.md](AGENTS.md)
 - 服务器与数据：[docs/TIER-CD_服务器环境与数据说明.md](docs/TIER-CD_服务器环境与数据说明.md)
 - 指标表：[docs/experiment_metrics.xlsx](docs/experiment_metrics.xlsx)
-- 实验记录：[docs/experiments/README.md](docs/experiments/README.md)（Run5: [设计与执行记录](docs/experiments/v1_tier/Run5_设计与执行记录.md)）
-- 最新方案：[docs/temporary/TIER-CD_Run6_双时相证据解耦与结构修复改进方案.md](docs/temporary/TIER-CD_Run6_双时相证据解耦与结构修复改进方案.md)（Run6: [设计与执行记录](docs/experiments/v1_tier/Run6_设计与执行记录.md)、[plan](docs/experiments/v1_tier/Run6_plan.json)）
+- [实验记录](docs/experiments/README.md) · [Run7 设计与执行记录](docs/experiments/v1_tier/Run7_设计与执行记录.md) · [Run7 汇总](docs/experiments/v1_tier/Run7_main_report.json)
+- [Run7 基线稳定性与双模块改进方案](docs/temporary/TIER-CD_Run7_基线稳定性与双模块改进方案.md) · [预注册计划](docs/experiments/v1_tier/Run7_plan.json)
 - 归档与快照：[docs/已归档的想法和快照/README.md](docs/已归档的想法和快照/README.md)
 - 文献索引：[docs/参考文献/文献索引.md](docs/参考文献/文献索引.md)
 - 研究约束原件（已归档）：[docs/已归档的想法和快照/TIER-CD_Project_Instructions.md](docs/已归档的想法和快照/TIER-CD_Project_Instructions.md)
