@@ -2,7 +2,7 @@
 
 2026-12-26 至 12-27 · v1_tier · `run7-evidence-1` · **main 已完成，双数据集总门未通过**
 
-[研究方案](../../temporary/TIER-CD_Run7_基线稳定性与双模块改进方案.md) · [预注册计划](Run7_plan.json) · [运行入口](../../../train_scripts/v1_tier/Run7/README.md) · [Run7 汇总](Run7_main_report.json) · [Run6 结果](Run6_main_report.json)
+[研究方案](../../temporary/TIER-CD_Run7_基线稳定性与双模块改进方案.md) · [预注册计划](Run7_plan.json) · [运行入口](../../../train_scripts/v1_tier/Run7/README.md) · [Run7 汇总](Run7_main_report.json) · [v1.4 快照](../../已归档的想法和快照/v1.4_models_metrics_snapshot_20261227.txt) · [Run6 结果](Run6_main_report.json)
 
 ## 1. 研究问题
 
