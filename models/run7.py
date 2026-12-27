@@ -1,4 +1,4 @@
-"""Paired C1 warm-up and branch measurements for the Run7 single-GPU protocol."""
+"""Paired C1 warm-up and branch measurements shared by Run7 and Run8."""
 
 import csv
 import json
@@ -10,22 +10,24 @@ import torch
 import torch.nn.functional as F
 
 PREFIX_EPOCHS = 5
-ARMS = {("off", "off"): "B", ("v7_full", "off"): "I",
-        ("off", "v7_full"): "E", ("v7_full", "v7_full"): "ALL"}
 
 
 def run_name(args, arm):
     label = args.dataset.split("-")[0]
-    return f"Run7_{arm}_{label}_seed{args.seed}_strict"
+    return f"Run{args.impl_version_num}_{arm}_{label}_seed{args.seed}_strict"
 
 
 def validate(args):
-    arm = ARMS.get((args.ictpd_mode, args.ecsr_mode))
-    if arm is None or (args.run7_prefix and arm != "B"):
-        raise SystemExit("Run7 expects off/v7_full and a C1-only prefix")
-    expected = run_name(args, "PREFIX" if args.run7_prefix else arm)
+    version = args.impl_version_num
+    mode = f"v{version}_full"
+    prefix = getattr(args, f"run{version}_prefix")
+    arm = {("off", "off"): "B", (mode, "off"): "I",
+           ("off", mode): "E", (mode, mode): "ALL"}.get((args.ictpd_mode, args.ecsr_mode))
+    if arm is None or (prefix and arm != "B"):
+        raise SystemExit(f"Run{version} expects off/{mode} and a C1-only prefix")
+    expected = run_name(args, "PREFIX" if prefix else arm)
     if args.run != expected or args.dataset not in ("LEVIR-CD-256", "SYSU-CD-256"):
-        raise SystemExit(f"Run7 requires LEVIR/SYSU and --run {expected}")
+        raise SystemExit(f"Run{version} requires LEVIR/SYSU and --run {expected}")
     fixed = dict(seed=42, batch_size=16, epochs=200, limit_train=0, limit_test=0,
                  innovation_policy="pulse", router_mode="off", innovation_start=5,
                  innovation_ramp=5, innovation_decay_start=30, innovation_end=60,
@@ -38,7 +40,7 @@ def validate(args):
                  save_diagnostic_epochs="10,30,59")
     for key, expected in fixed.items():
         if getattr(args, key) != expected:
-            raise SystemExit(f"Run7 requires {key}={expected}")
+            raise SystemExit(f"Run{version} requires {key}={expected}")
 
 
 def deterministic_setup():
@@ -57,23 +59,23 @@ def read_prefix(args, config, steps):
     weights = _path(args, args.ckpt_root, "PREFIX")
     meta = json.loads((src / "summary.json").read_text(encoding="utf-8"))
     old = json.loads((src / "config.json").read_text(encoding="utf-8"))
-    if not old["run7_prefix"] or old["run"] != run_name(args, "PREFIX") or meta.get("epochs") != PREFIX_EPOCHS:
-        raise RuntimeError("Run7 needs a complete epoch 0..4 C1 prefix")
+    if not old[f"run{args.impl_version_num}_prefix"] or old["run"] != run_name(args, "PREFIX") or meta.get("epochs") != PREFIX_EPOCHS:
+        raise RuntimeError(f"Run{args.impl_version_num} needs a complete epoch 0..4 C1 prefix")
     for key in ("dataset", "impl_version", "seed", "git_commit", "split_fingerprints",
                 "encoder_weights_sha256", "workers", "eval_workers", "eval_batch_size", "physical_gpu"):
         if old[key] != config[key]:
-            raise RuntimeError(f"Run7 prefix mismatch: {key}")
+            raise RuntimeError(f"Run{args.impl_version_num} prefix mismatch: {key}")
     with (src / "train_log.csv").open(newline="") as fh:
         rows = list(csv.DictReader(fh))
     if ([int(r["epoch"]) for r in rows] != list(range(PREFIX_EPOCHS))
             or int(rows[-1]["global_step"]) != PREFIX_EPOCHS * steps):
-        raise RuntimeError("Run7 prefix epoch/step history mismatch")
+        raise RuntimeError(f"Run{args.impl_version_num} prefix epoch/step history mismatch")
     last = torch.load(weights / "last.pth", map_location="cpu", weights_only=False)
     best = torch.load(weights / Path(meta["best_checkpoint"]).name, map_location="cpu", weights_only=False)
     if (last["epoch"] != PREFIX_EPOCHS - 1 or best["epoch"] != meta["best_epoch"]
             or last["best_f1"] != best["best_f1"] or best["best_f1"] != meta["best_f1"]
             or any(c["args"]["run"] != old["run"] for c in (best, last))):
-        raise RuntimeError("Run7 prefix last/best checkpoint mismatch")
+        raise RuntimeError(f"Run{args.impl_version_num} prefix last/best checkpoint mismatch")
     return src, last, best
 
 
@@ -82,13 +84,13 @@ def branch_checkpoint(prefix, model, optimizer, args):
     state = model.state_dict()
     main_keys = {k for k in state if not k.startswith(("ictpd.", "ecsr."))}
     if prefix["model"].keys() != main_keys:
-        raise RuntimeError("Run7 prefix must contain exactly the C1 state, including BN buffers")
+        raise RuntimeError(f"Run{args.impl_version_num} prefix must contain exactly the C1 state, including BN buffers")
     state.update(prefix["model"])
     groups = optimizer.state_dict()["param_groups"]
     saved = prefix["optimizer"]["param_groups"]
     if ([g["name"] for g in saved] != ["backbone", "head"]
             or any(g["params"] != groups[i]["params"] for i, g in enumerate(saved))):
-        raise RuntimeError("Run7 C1 optimizer parameter order changed")
+        raise RuntimeError(f"Run{args.impl_version_num} C1 optimizer parameter order changed")
     opt = dict(prefix["optimizer"], param_groups=saved + groups[2:])
     return dict(prefix, model=state, optimizer=opt, args=vars(args).copy(), prefix_best=True)
 
@@ -128,10 +130,10 @@ def compare_batch(args, names, t1, t2, mask, logits):
         return
     ref = torch.load(path, map_location="cpu", weights_only=True)
     if batch["names"] != ref["names"]:
-        raise RuntimeError("Run7 first batch mismatch: sample order")
+        raise RuntimeError(f"Run{args.impl_version_num} first batch mismatch: sample order")
     for key in ("t1", "t2", "mask", "logits"):
         if not torch.equal(batch[key], ref[key]):
-            raise RuntimeError(f"Run7 first batch mismatch: {key}")
+            raise RuntimeError(f"Run{args.impl_version_num} first batch mismatch: {key}")
 
 
 def compare_early_epoch(args, row):
@@ -142,10 +144,10 @@ def compare_early_epoch(args, row):
     with (_path(args, args.output_root, arm) / "train_log.csv").open(newline="") as fh:
         ref = next((r for r in csv.DictReader(fh) if int(r["epoch"]) == row["epoch"]), None)
     if ref is None:
-        raise RuntimeError(f"Missing Run7 {arm} pairing epoch {row['epoch']}")
+        raise RuntimeError(f"Missing Run{args.impl_version_num} {arm} pairing epoch {row['epoch']}")
     for key in ("main_loss", "tp", "fp", "fn", "tn"):
         if str(row[key]) != ref[key]:
-            raise RuntimeError(f"Run7 teacher warm-up diverged from {arm} at epoch {row['epoch']}: {key}")
+            raise RuntimeError(f"Run{args.impl_version_num} teacher warm-up diverged from {arm} at epoch {row['epoch']}: {key}")
 
 
 def cost_summary(csv_path, args, steps, best_epoch):
@@ -153,16 +155,30 @@ def cost_summary(csv_path, args, steps, best_epoch):
         rows = list(csv.DictReader(fh))
     prefix = sum(float(r["seconds"]) for r in rows[:PREFIX_EPOCHS])
     branch = sum(float(r["seconds"]) for r in rows[PREFIX_EPOCHS:])
-    own = rows if args.run7_prefix else rows[PREFIX_EPOCHS:]
-    seconds = prefix if args.run7_prefix else branch
-    return dict(prefix_run=run_name(args, "PREFIX"), prefix_seconds=prefix, branch_seconds=branch,
+    is_prefix = getattr(args, f"run{args.impl_version_num}_prefix")
+    own = rows if is_prefix else rows[PREFIX_EPOCHS:]
+    seconds = prefix if is_prefix else branch
+    summary = dict(prefix_run=run_name(args, "PREFIX"), prefix_seconds=prefix, branch_seconds=branch,
                 prefix_best=best_epoch < PREFIX_EPOCHS, steps_per_epoch=steps, pairing_ok=True,
                 throughput_pairs_s=len(own) * steps * args.batch_size / max(seconds, 1e-6),
                 peak_alloc_mb=max(float(r["peak_alloc_mb"] or 0) for r in own),
                 peak_reserved_mb=max(float(r["peak_reserved_mb"] or 0) for r in own))
+    if args.impl_version_num == 8:
+        summary["phase_costs"] = {}
+        for start, stop in ((5, 10), (10, 60), (60, 200)):
+            phase = rows[start:stop]
+            if not phase:
+                continue
+            duration = sum(float(r["seconds"]) for r in phase)
+            summary["phase_costs"][f"{start}_{stop - 1}"] = {
+                "seconds_per_epoch": duration / len(phase),
+                "throughput_pairs_s": len(phase) * steps * args.batch_size / max(duration, 1e-6),
+                "peak_alloc_mb": max(float(r["peak_alloc_mb"] or 0) for r in phase),
+            }
+    return summary
 
 
-def gradient_probe(model, main, losses, wi, we, step):
+def gradient_probe(model, main, losses, wi, we, step, *, null_zero_cos=False):
     """Separate weighted gradients on shared parameters before clipping or backward."""
     params = [p for n, p in model.named_parameters()
               if p.requires_grad and not n.startswith(("ictpd.", "ecsr."))]
@@ -171,6 +187,11 @@ def gradient_probe(model, main, losses, wi, we, step):
         grads = torch.autograd.grad(loss, params, retain_graph=True, allow_unused=True)
         return torch.cat([(g if g is not None else torch.zeros_like(p)).flatten()
                           for g, p in zip(grads, params)])
+
+    def cosine(left, right):
+        if null_zero_cos and (left.norm().item() == 0 or right.norm().item() == 0):
+            return None
+        return F.cosine_similarity(left, right, dim=0).item()
 
     gm = flat(main)
     norm = gm.norm()
@@ -181,7 +202,7 @@ def gradient_probe(model, main, losses, wi, we, step):
             g = vectors[key] = flat(losses[key].float() * weight)
             out[key + "_grad_norm"] = g.norm().item()
             out[key + "_ratio"] = (g.norm() / norm.clamp_min(1e-12)).item()
-            out[key + "_cos"] = F.cosine_similarity(gm, g, dim=0).item()
+            out[key + "_cos"] = cosine(gm, g)
     if len(vectors) == 2:
-        out["ictpd_ecsr_cos"] = F.cosine_similarity(vectors["ictpd"], vectors["ecsr"], dim=0).item()
+        out["ictpd_ecsr_cos"] = cosine(vectors["ictpd"], vectors["ecsr"])
     return out

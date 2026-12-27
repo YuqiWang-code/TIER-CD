@@ -15,10 +15,14 @@ from tools.queue_run7 import PLAN, load_plan, train_cmd
 from tools.smoke_run7 import _synthetic_bank, training_args
 
 
-def _args(tmp_path, arm):
-    plan = load_plan(PLAN)
+def _args(tmp_path, arm, version=7):
+    if version == 8:
+        from tools import smoke_run8 as smoke
+        plan, parse = smoke.load_plan(smoke.PLAN), smoke.training_args
+    else:
+        plan, parse = load_plan(PLAN), training_args
     item = next(a for a in plan["prefixes"] + plan["arms"] if a["id"] == arm + "_LEVIR")
-    args = training_args(plan, item, tmp_path / "weights")
+    args = parse(plan, item, tmp_path / "weights")
     args.output_root = str(tmp_path / "outputs")
     args.physical_gpu = "1"
     args.no_amp = True
@@ -41,8 +45,9 @@ def _dirs(args):
     return dirs
 
 
-def test_pair_prefix_includes_best_rng_moments_and_unchanged_teacher(tmp_path):
-    args = _args(tmp_path, "PREFIX")
+@pytest.mark.parametrize("version", [7, 8])
+def test_pair_prefix_includes_best_rng_moments_and_unchanged_teacher(tmp_path, version):
+    args = _args(tmp_path, "PREFIX", version)
     src, weights = _dirs(args)
     model, opt = _model(args)
     gen = torch.Generator().manual_seed(123)
@@ -61,7 +66,7 @@ def test_pair_prefix_includes_best_rng_moments_and_unchanged_teacher(tmp_path):
     (src / "innovation_stats.jsonl").write_text("{}\n" * 5)
     expected = {}
     for arm in ("B", "I", "E", "ALL"):
-        args = _args(tmp_path, arm)
+        args = _args(tmp_path, arm, version)
         dst, ckpt = _dirs(args)
         branch, branch_opt = _model(args)
         if args.ictpd_mode != "off":

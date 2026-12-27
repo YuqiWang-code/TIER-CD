@@ -1,5 +1,13 @@
 # tools/ —— 长期使用的工具
 
+## Run8
+
+- [queue_run8.py](queue_run8.py) 根据[计划](../docs/experiments/v1_tier/Run8_plan.json)编排两库八组、两个公共前缀、40 份诊断和最终汇总。`--dry-run` 可在批准前预演。启动与恢复见[脚本说明](../train_scripts/v1_tier/Run8/README.md)。
+- [smoke_run8.py](smoke_run8.py) 检查 10 条命令、八组配对与部署、两个 ALL 分支的 59→60 恢复，以及 SYSU-ALL 的 B、E 和跨轮诊断。`--device cuda --strict-assets` 使用服务器预训练权重和训练集原型，合成图像及检查点只留在临时目录。
+- [diagnose_v8.py](diagnose_v8.py) 区分自选区域、B 公共窗、ALL 相对 E 的转移和上一固定点的证据分层。前一检查点只用于 10→30、30→59、59→199。全程使用 val。
+- [summarize_v8_val.py](summarize_v8_val.py) 从全量混淆矩阵重算六项，核对错误分区、配对、固定样本转移和每个辅助分支 12 条梯度，按时段汇总训练信号、成本与同轮差值。主门和模块贡献分开判定。
+- [collect_metrics.py](collect_metrics.py) 仅接纳配对通过且完成 200 轮的 Run8 正式分支。PREFIX 不入表。历史 Run7 保留原有的 9 条梯度口径。
+
 ## Run7
 
 - [queue_run7.py](queue_run7.py) 读取 [预注册计划](../docs/experiments/v1_tier/Run7_plan.json)。同卡串行处理 2 个公共前缀、8 组训练、40 份 val 诊断和 1 次汇总。未审批时可以预演。

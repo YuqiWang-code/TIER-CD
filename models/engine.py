@@ -11,10 +11,12 @@ import torch.distributed as dist
 import torch.nn.functional as F
 from torch.utils.data import DataLoader, DistributedSampler, Subset
 
-from . import run7
+from . import run7, run8
 from .data import ChangeDetectionDataset
 from .innovations.common import InnovationStats, make_generator, pulse_schedule, stream_generator
 from .innovations.ictpd_v7 import summarize_i7_stats
+from .innovations.ictpd_v8 import summarize_i8_stats
+from .innovations.ecsr_v8 import summarize_e8_stats
 from .losses import binary_lovasz_loss, binary_lovasz_softmax_loss, native_aux_ce
 from .metrics import ConfusionMatrix
 from .model import unwrap_inference
@@ -102,6 +104,8 @@ def build_loaders(args, world_size, generator=None):
         limit=args.limit_train,
         aug=args.aug,
     )
+    if getattr(args, "impl_version_num", None) == 8 and train_set.dataset_dir == "SYSU-CD-256":
+        train_set.weak_photo_seed = args.seed
     eval_split = "val" if args.protocol == "strict" else "test"
     eval_set = ChangeDetectionDataset(
         args.data_root,
@@ -125,14 +129,14 @@ def build_loaders(args, world_size, generator=None):
         pin_memory=True,
         drop_last=True,
         worker_init_fn=worker_init_fn,
-        persistent_workers=args.workers > 0 and getattr(args, 'impl_version_num', None) != 7,
+        persistent_workers=args.workers > 0 and getattr(args, "impl_version_num", None) not in (7, 8),
         generator=generator,
     )
     return train_set, eval_set, train_loader, train_sampler, eval_split
 
 
 @torch.no_grad()
-def evaluate(model, dataset, device, batch_size=1, num_workers=4, amp=True, thresholds=None):
+def evaluate(model, dataset, device, batch_size=1, num_workers=4, amp=True, thresholds=None, error_partition=False):
     """Exact evaluation over every sample exactly once, independent of batch padding.
 
     ``thresholds=None`` uses argmax (the official 0.50 operating point). A list of
@@ -158,6 +162,7 @@ def evaluate(model, dataset, device, batch_size=1, num_workers=4, amp=True, thre
     )
     keys = [0.5] if thresholds is None else list(thresholds)
     cms = {k: ConfusionMatrix(num_classes=2, device=device) for k in keys}
+    bins = torch.zeros(len(run8.ERROR_FIELDS), dtype=torch.int64, device=device) if error_partition else None
     total = 0
     for t1, t2, mask, _ in loader:
         t1 = t1.to(device, non_blocking=True)
@@ -167,7 +172,10 @@ def evaluate(model, dataset, device, batch_size=1, num_workers=4, amp=True, thre
             logits = unwrap_inference(raw(t1, t2))
         logits = logits.float()
         if thresholds is None:
-            cms[0.5].update(logits.argmax(dim=1), mask)
+            pred = logits.argmax(dim=1)
+            cms[0.5].update(pred, mask)
+            if bins is not None:
+                bins += run8.error_counts(pred, mask)
         else:
             prob = logits.softmax(dim=1)[:, 1]
             for th in keys:
@@ -177,6 +185,8 @@ def evaluate(model, dataset, device, batch_size=1, num_workers=4, amp=True, thre
     total_t = torch.tensor([total], dtype=torch.int64, device=device)
     if world > 1:
         dist.all_reduce(total_t, op=dist.ReduceOp.SUM)
+        if bins is not None:
+            dist.all_reduce(bins, op=dist.ReduceOp.SUM)
     for cm in cms.values():
         cm.all_reduce()
     if int(total_t.item()) != len(dataset):
@@ -193,7 +203,13 @@ def evaluate(model, dataset, device, batch_size=1, num_workers=4, amp=True, thre
 
     raw.train(was_training)
     if thresholds is None:
-        return pack(cms[0.5])
+        metrics = pack(cms[0.5])
+        if bins is not None:
+            counts = bins.tolist()
+            if sum(counts[:2]) != metrics["fn"] or sum(counts[2:5]) != metrics["fp"]:
+                raise RuntimeError("Run8 validation error partition differs from confusion matrix")
+            metrics.update(zip(run8.ERROR_FIELDS, counts))
+        return metrics
     return {float(k): pack(cm) for k, cm in cms.items()}
 
 
@@ -271,7 +287,9 @@ def _innovation_grad_diag(model, main_loss, innovation_losses, i_weight_eff, e_w
 
 def train_one_epoch(model, loader, optimizer, device, epoch, steps_per_epoch, total_steps, args, print_fn=None):
     model.train()
-    paired = getattr(args, "impl_version_num", None) == 7
+    version = getattr(args, "impl_version_num", None)
+    paired = version in (7, 8)
+    probe_epochs = run8.PROBE_EPOCHS if version == 8 else (10, 30, 59)
     if paired and torch.device(device).type == "cuda":
         torch.cuda.reset_peak_memory_stats(device)
     base_model = model.module if hasattr(model, "module") else model
@@ -295,7 +313,7 @@ def train_one_epoch(model, loader, optimizer, device, epoch, steps_per_epoch, to
     ictpd_teacher_modes = ("v3_full", "v3_no_interv", "v3_match",
                            "v4_full", "v4_no_interv",
                            "v5_full", "v5_no_interv", "v5_shuffle",
-                           "v6_full", "v7_full")
+                           "v6_full", "v7_full", "v8_full")
     ecsr_teacher_modes = ("v2_full", "v2_no_cf", "v2_match", "v3_full", "v3_match", "v3_nocf")
     evidence_start = int(getattr(args, "evidence_start", 10))
 
@@ -427,8 +445,9 @@ def train_one_epoch(model, loader, optimizer, device, epoch, steps_per_epoch, to
                 f"innov={ {k: float(v.detach()) for k, v in innovation_losses.items()} }"
             )
 
-        if paired and student_active and epoch in (10, 30, 59) and step in (0, steps_per_epoch // 2, steps_per_epoch - 1):
-            diag = run7.gradient_probe(base_model, main_loss, innovation_losses, i_weight_eff, e_weight_eff, step)
+        if paired and student_active and epoch in probe_epochs and step in (0, steps_per_epoch // 2, steps_per_epoch - 1):
+            diag = run7.gradient_probe(base_model, main_loss, innovation_losses, i_weight_eff, e_weight_eff, step,
+                                       null_zero_cos=version == 8)
             diag.update({k: int(v) for k, v in aux["innovation_stats"].items() if k.startswith("joint_")})
             grad_diag.append(diag)
         elif not paired and policy == "pulse" and innovation_active and step == 0 and epoch in (5, 6, 10, 30, 59, 60):
@@ -506,7 +525,7 @@ def train_one_epoch(model, loader, optimizer, device, epoch, steps_per_epoch, to
                                                    "e4_student", "e4_pair_selected_frac",
                                                    "e5_loss", "e5_error", "e5_protect", "e5_area",
                                                    "e6_loss", "e6_error", "e6_protect", "e6_protect_n",
-                                                   "i7_student", "e7_loss")
+                                                   "i7_student", "e7_loss", "i8_student", "e8_loss")
                     if k in cur
                 )
             schedule = f"ramp={ramp:.2f} " if innovation_on else ""
@@ -526,7 +545,16 @@ def train_one_epoch(model, loader, optimizer, device, epoch, steps_per_epoch, to
         base_model.ictpd.commit_epoch(epoch)
     out = {k: v / max(n, 1) for k, v in sums.items()}
     if stats is not None:
-        out.update(summarize_i7_stats(stats) if ictpd_mode == "v7_full" else stats.as_dict())
+        if version == 8:
+            if ictpd_mode == "v8_full":
+                out.update(summarize_i8_stats(stats))
+                for direction in ("fn", "fp"):
+                    prefix = f"i8_{direction}_"
+                    out[prefix + "weighted_margin_grad_sum"] = i_weight_eff * out.get(prefix + "margin_grad_sum", 0.0)
+            if ecsr_mode == "v8_full":
+                out.update(summarize_e8_stats(stats))
+        else:
+            out.update(summarize_i7_stats(stats) if ictpd_mode == "v7_full" else stats.as_dict())
         out["innovation_ramp"] = ramp
     if innovation_on:
         out["i_weight_eff"] = i_weight_eff

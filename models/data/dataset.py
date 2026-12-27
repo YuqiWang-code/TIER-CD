@@ -209,6 +209,11 @@ class ChangeDetectionDataset(Dataset):
         self.crop_size = crop_size
         self.train = train
         self.aug = aug
+        self.weak_photo_seed = None
+        self.epoch = 0
+
+    def set_epoch(self, epoch):
+        self.epoch = epoch
 
     def _patch_records(self, list_dir, split):
         list_path = os.path.join(list_dir, f"{split}.txt")
@@ -255,6 +260,14 @@ class ChangeDetectionDataset(Dataset):
             t1, t2, mask = _augment(t1, t2, mask, self.crop_size)
             if self.aug == "strong":
                 t1, t2, mask = _strong_augment(t1, t2, mask, self.crop_size)
+            elif self.weak_photo_seed is not None and self.epoch >= 60:
+                # One decision for the pair, independent factors per date. This
+                # stream cannot perturb geometry, sample order or the teacher.
+                rng = np.random.default_rng([self.weak_photo_seed, self.epoch, index, 8])
+                if rng.random() < 0.30:
+                    b1, c1, b2, c2 = rng.uniform(0.95, 1.05, size=4)
+                    t1 = _jitter(t1, b1, c1, 1.0)
+                    t2 = _jitter(t2, b2, c2, 1.0)
         return (
             torch.from_numpy(np.ascontiguousarray(_normalize(t1))),
             torch.from_numpy(np.ascontiguousarray(_normalize(t2))),

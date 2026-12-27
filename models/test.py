@@ -130,7 +130,7 @@ def main():
     complexity = model_complexity(model, input_size=args.crop_size, device=device, deploy_model=deploy)
 
     ckpt_args_early = ckpt.get("args", {})
-    if ckpt_args_early.get("impl_version_num") == 7:
+    if ckpt_args_early.get("impl_version_num") in (7, 8):
         from models import run7
         run7.deterministic_setup()
         torch.use_deterministic_algorithms(True)

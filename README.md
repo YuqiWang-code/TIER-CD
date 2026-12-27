@@ -6,6 +6,10 @@ Triadic Intervention-based Evidence Disentanglement and Repair for Lightweight R
 
 > 本仓库是 TIER-CD 的科研工程仓库。文中所有指标均为**实际实验记录**或明确标注的**研究目标**；未实际运行的结论一律标注为“待验证”。
 >
+> **Run8 主阶段已批准，GPU1 排队**　两库各做 B/I/E/ALL 四组配对消融。ICTPD 监督 ECSR 选窗后剩余的内部漏检与远处误报，ECSR 在正常输出上处理边界和内部缺口。SYSU 四组从 epoch 60 起共用弱光度增强。部署沿用 C1。
+>
+> [Run8 设计与执行记录](docs/experiments/v1_tier/Run8_设计与执行记录.md) · [预注册计划](docs/experiments/v1_tier/Run8_plan.json) · [启动与恢复](train_scripts/v1_tier/Run8/README.md)
+>
 > **Run7 已完成（2026-12-27）**　LEVIR-CD 和 SYSU-CD 各四组均完成 200 轮 strict-val 训练，40 份诊断齐全。两库均由单独使用 ECSR 的 E 组取得最高 F1。联合组 ALL 相对基线分别提升 **0.0516 pp** 和 **0.2779 pp**，仅 SYSU-ALL 六项齐升。六个非基线组均未达到 +0.50 pp 的 F1 门槛。未冻结候选，未访问 test。
 >
 > [Run7 结果](#33-run7-配对消融) · [设计与执行记录](docs/experiments/v1_tier/Run7_设计与执行记录.md) · [正式报告](docs/experiments/v1_tier/Run7_main_report.json) · [指标表](docs/experiment_metrics.xlsx)
@@ -98,7 +102,8 @@ ECSR：真实误差引导的结构选择 / 反事实修复 / 区域与邻域保�
 | **Run5（E5_REGION/E5/I5）** | 🟡 代码、工具、脚本、plan 与文档就绪（404 tests，本地/服务器 smoke 通过）；**screen（B/P/R）已完成，P/R 未过全部门槛**；module（E5/I5）待审阅批准（[记录](docs/experiments/v1_tier/Run5_设计与执行记录.md)、[plan](docs/experiments/v1_tier/Run5_plan.json)） |
 | **Run6（ICTPD-v6 / ECSR-v6 2×2 消融）** | ✅ 8 臂训练、40 份诊断与汇总全部完成（2026-12-24 08:52 CST）；所有非 B 臂 `performance` 门 fail，`six_metrics_all_positive` 全 false；`module_contribution` 仅按 combined increment 规则 pass（LEVIR single_positive=false），test 未访问（[记录](docs/experiments/v1_tier/Run6_设计与执行记录.md)、[report](docs/experiments/v1_tier/Run6_main_report.json)、[plan](docs/experiments/v1_tier/Run6_plan.json)） |
 | **Run7（配对消融）** | ✅ GPU1 串行完成 [51/51 个任务](outputs/v1_tier/Run7_queue_state.json)，含 2 个前缀、8 组训练、40 份验证诊断和 1 次汇总。双数据集总门未通过，见[正式报告](docs/experiments/v1_tier/Run7_main_report.json)。 |
-| 最终 test（Run2–Run7） | ⏳ 未运行（未产生通过预注册门槛并冻结的候选）；Run1 test 已定稿 |
+| **Run8（证据与结构分工）** | 已通过八组 CPU 和 GPU1 BF16 冒烟测试。等待 QuadTally-CD Run2-A 与 CASA-CD Run9 结束后在 GPU1 串行执行 51 个任务，空闲显存门槛 8,000 MiB。 |
+| 最终 test（Run2–Run8） | ⏳ 未运行（未产生通过预注册门槛并冻结的候选）；Run1 test 已定稿 |
 
 ### 3.1 Run5 screen 指标（SYSU-CD-256 strict-val，seed 42，200 轮，GPU1）
 
@@ -151,15 +156,15 @@ TIER-CD/
 ├─ models/                     # 模型、数据、训练/测试入口（每次迭代在此修改；见 models/README.md）
 ├─ train_scripts/              # 训练/诊断/汇总/队列/测试启动脚本（README + <Version>/<Run>/）
 │  ├─ v0_baseline/Run0|Run1/   # Run0 test-as-val 四数据集；Run1 strict C1 定稿
-│  └─ v1_tier/Run1…Run7/       # 每轮的训练、诊断、汇总和队列入口
+│  └─ v1_tier/Run1…Run8/       # 每轮的训练、诊断、汇总和队列入口
 ├─ tools/                      # 服务器同步、指标、快照、原型库、诊断、队列与 smoke
 ├─ tests/                      # 本地 CPU 测试（pytest）
 ├─ outputs/                    # 与服务器 /home/yqwang/outputs/TIER-CD 同步的运行日志/配置/诊断（Git 跟踪）
 ├─ docs/
 │  ├─ TIER-CD_服务器环境与数据说明.md   # 服务器、环境、数据、路径（长期维护，先读）
 │  ├─ experiment_metrics.xlsx           # 指标汇总（长期维护；由 collect_metrics.py 写入）
-│  ├─ experiments/                     # 正式实验记录：README + Run0_baseline.md + v1_tier/Run1–Run7 记录/plan/report/冻结资产
-│  ├─ temporary/                       # 当前讨论稿/待验证方案（Run5–Run7 方案和索引）
+│  ├─ experiments/                     # 正式实验记录：README + Run0_baseline.md + v1_tier/Run1–Run8 记录/plan/report/冻结资产
+│  ├─ temporary/                       # 当前讨论稿/待验证方案（Run5–Run8 方案和索引）
 │  ├─ 已归档的想法和快照/               # 归档文档 + models/指标 txt 快照（v0.1/v1.0/v1.1/v1.2/v1.3/v1.4）+ v0_baseline/、v1_tier/
 │  ├─ 参考文献/                         # 分类 PDF + 文献索引.md
 │  └─ 网页版需求/                       # 网页版 ChatGPT 项目设置文本
@@ -204,7 +209,7 @@ python tools/server_sync.py exec "source ~/miniforge3/etc/profile.d/conda.sh && 
 /share_datasets/yqwang/checkpoints/TIER-CD/<Version>/<Run>/<Dataset>/
 ├─ <Dataset>_best_F1=0.xxxx.pth
 ├─ last.pth
-└─ diagnostic_epoch_XXX.pth (Run5–Run7 指定)
+└─ diagnostic_epoch_XXX.pth (Run5–Run8 指定)
 ```
 
 Run7 示例为 `Run7_ALL_SYSU_seed42_strict`。本地保留 CSV、JSON、JSONL 与任务文本日志，权重仅留在服务器。
@@ -215,14 +220,14 @@ Run7 示例为 `Run7_ALL_SYSU_seed42_strict`。本地保留 CSV、JSON、JSONL �
 2. 在 `train_scripts/v1_tier/RunN/` 固化脚本与预注册 plan（`docs/experiments/v1_tier/RunN_plan.json`），先本地 pytest+smoke，再同步服务器做 smoke。
 3. 按 plan 阶段审批（`stage.approved=true`）后，用 `queue_gpu1.sh`/`queue_runN.py` 在 GPU1 串行/并行调度；训练日志写 `$OUTPUT_ROOT/v1_tier/RunN_logs/`。
 4. 训练结束先 `diagnose_one`，再 `summarize` 生成 `RunN_<stage>_report.json`，检查 gates / stop-rule / 六项差值；不通过不进入下一阶段，不接触 test。
-5. 将输出同步回本地（`server_sync download`），运行 `python tools/collect_metrics.py --version v1_tier` 写入 [指标表](docs/experiment_metrics.xlsx)（Run3–Run7 行会校验 run 名、impl_version/协议/种子/模式）。
+5. 将输出同步回本地（`server_sync download`），运行 `python tools/collect_metrics.py --version v1_tier` 写入 [指标表](docs/experiment_metrics.xlsx)（Run3–Run8 行会校验 run 名、impl_version/协议/种子/模式）。
 6. 把结论、失败原因、下一阶段决定写入 Run 记录；需要归档时用 `tools/build_snapshot.py` 生成 `v<X.Y>_models_metrics_snapshot_YYYYMMDD.txt` 放入 [归档区](docs/已归档的想法和快照/)。
 7. 提交并推送 GitHub（代码、脚本、tests、xlsx、docs、outputs 文本产物）；随后 `server_sync.py upload` 并核对远端 `.commit`。
 
 ## 7. 仓库约定
 
 - 代码只在 `models/` 修改；`train_scripts/` 只放启动/调度脚本，不复制模型代码；一次性脚本放 `.tmp/`（不入库）。
-- 每次迭代改 `models/` 后必须跑 `python -m pytest tests -q`。Run7 自检使用 `python tools/smoke_run7.py --device cpu`。
+- 每次迭代改 `models/` 后必须跑 `python -m pytest tests -q`。Run8 自检使用 `python tools/smoke_run8.py --device cpu`。
 - 训练脚本固定：GPU1-only、`--protocol strict`、单卡全局 batch 16、200 轮、seed 42（主）；Run5 的完整固定项见 [Run5 设计与执行记录](docs/experiments/v1_tier/Run5_设计与执行记录.md) §2。
 - 临时文档放 `docs/temporary/`；阶段结束后按 `docs/temporary/README.md` 移入 `docs/已归档的想法和快照/` 并在文件头注明归档日期/替代文档。
 - checkpoint、预训练权重、大型数据集只留服务器；`.vscode/sftp.json` 含密码，禁止提交（仓库只保留 `sftp.example.json`）。
@@ -236,6 +241,7 @@ Run7 示例为 `Run7_ALL_SYSU_seed42_strict`。本地保留 CSV、JSON、JSONL �
 - 服务器与数据：[docs/TIER-CD_服务器环境与数据说明.md](docs/TIER-CD_服务器环境与数据说明.md)
 - 指标表：[docs/experiment_metrics.xlsx](docs/experiment_metrics.xlsx)
 - [实验记录](docs/experiments/README.md) · [Run7 设计与执行记录](docs/experiments/v1_tier/Run7_设计与执行记录.md) · [Run7 汇总](docs/experiments/v1_tier/Run7_main_report.json)
+- [Run8 双时相证据与结构修复分工及基线稳定化方案](docs/temporary/TIER-CD_Run8_双时相证据与结构修复分工及基线稳定化方案.md) · [预注册计划](docs/experiments/v1_tier/Run8_plan.json)
 - [Run7 基线稳定性与双模块改进方案](docs/temporary/TIER-CD_Run7_基线稳定性与双模块改进方案.md) · [预注册计划](docs/experiments/v1_tier/Run7_plan.json)
 - 归档与快照：[docs/已归档的想法和快照/README.md](docs/已归档的想法和快照/README.md)
 - 文献索引：[docs/参考文献/文献索引.md](docs/参考文献/文献索引.md)

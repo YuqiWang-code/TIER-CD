@@ -11,9 +11,9 @@
 - strict：日志只用于 val 选模记录；正式 test 指标必须来自同目录 test_metrics.json
   （由 models/test.py 在冻结 checkpoint 上生成）。没有 final test 时写 strict-val 行，
   备注 "final test pending"，不与正式 test 表混淆；
-- v1_tier Run3/Run4/Run5/Run6/Run7 的行额外校验运行名、impl_version、协议、种子与模式组合，
+- v1_tier Run3/Run4/Run5/Run6/Run7/Run8 的行额外校验运行名、impl_version、协议、种子与模式组合，
   防止把别的 Run 或错误 impl 的输出混进指标表；
-- Run7 只收录有完整 200 轮 strict-val 记录且配对通过的实验分支；
+- Run7、Run8 只收录有完整 200 轮 strict-val 记录且配对通过的实验分支；
 - 同一 (Version, Run, Dataset) 重复执行会更新原行；
 - 默认只读本地 outputs/，先执行
   `python tools/server_sync.py download outputs --source-abs //home/yqwang/outputs/TIER-CD`。
@@ -70,8 +70,8 @@ RUN5_ARM_MODES = {
 RUN6_RE = re.compile(
     r"^Run6_(?P<arm>ALL|E|I|B)_(?P<label>LEVIR|SYSU)_seed(?P<seed>[0-9]+)_strict$"
 )
-RUN7_RE = re.compile(
-    r"^Run7_(?P<arm>ALL|E|I|B)_(?P<label>LEVIR|SYSU)_seed(?P<seed>42)_strict$"
+PAIRED_RE = re.compile(
+    r"^Run(?P<generation>[78])_(?P<arm>ALL|E|I|B)_(?P<label>LEVIR|SYSU)_seed(?P<seed>42)_strict$"
 )
 EXPECTED_RUN6_IMPL = "run6-evidence-1"
 RUN6_LABEL_DATASET = {
@@ -246,20 +246,21 @@ def _check_run5_identity(version: str, run: str, dataset: str, parsed: dict, cfg
 
 
 def _check_run6_identity(version: str, run: str, dataset: str, parsed: dict, cfg: dict, summary: dict) -> None:
-    """Run6 and Run7 share the same two-dataset strict-val experiment grid."""
+    """Runs 6–8 share the same two-dataset strict-val experiment grid."""
     meta = _run6_meta(version, run)
-    paired = version == "v1_tier" and run.startswith("Run7_")
+    phase = run.split("_", 1)[0]
+    paired = version == "v1_tier" and phase in ("Run7", "Run8")
     if paired:
-        match = RUN7_RE.fullmatch(run)
-        if not match or cfg.get("run7_prefix") or parsed.get("eval_split") != "val":
-            raise RuntimeError(f"{run}: expected a Run7 strict-val branch")
+        match = PAIRED_RE.fullmatch(run)
+        if not match or cfg.get(f"{phase.lower()}_prefix") or parsed.get("eval_split") != "val":
+            raise RuntimeError(f"{run}: expected a {phase} strict-val branch")
         meta = match.groupdict()
         if not summary.get("finished") or summary.get("epochs") != 200 or parsed.get("strict_val_epochs") != 200:
-            raise RuntimeError(f"{run}: incomplete Run7 strict-val history")
-        prefix = f"Run7_PREFIX_{meta['label']}_seed42_strict"
+            raise RuntimeError(f"{run}: incomplete {phase} strict-val history")
+        prefix = f"{phase}_PREFIX_{meta['label']}_seed42_strict"
         if (summary.get("prefix_run") != prefix or not summary.get("pairing_ok")
                 or summary.get("best_epoch") != parsed["best_epoch"] or summary.get("best_f1") != parsed["f1"]):
-            raise RuntimeError(f"{run}: inconsistent Run7 pairing or best result")
+            raise RuntimeError(f"{run}: inconsistent {phase} pairing or best result")
     if not meta:
         return
     expected_dataset = RUN6_LABEL_DATASET.get(meta["label"])
@@ -277,7 +278,7 @@ def _check_run6_identity(version: str, run: str, dataset: str, parsed: dict, cfg
         raise RuntimeError(f"{run}: config.seed={cfg.get('seed')!r} != run seed {meta['seed']}")
     if cfg.get("dataset") != dataset:
         raise RuntimeError(f"{run}: config.dataset={cfg.get('dataset')!r} != {dataset!r}")
-    expected_impl = "run7-evidence-1" if paired else EXPECTED_RUN6_IMPL
+    expected_impl = f"{phase.lower()}-evidence-1" if paired else EXPECTED_RUN6_IMPL
     if cfg.get("impl_version") != expected_impl:
         raise RuntimeError(
             f"{run}: config.impl_version={cfg.get('impl_version')!r}, need {expected_impl!r}"
@@ -285,7 +286,7 @@ def _check_run6_identity(version: str, run: str, dataset: str, parsed: dict, cfg
     arm = meta["arm"]
     expected_modes = RUN6_ARM_MODES[arm]
     if paired:
-        expected_modes = tuple("v7_full" if m == "v6_full" else m for m in expected_modes)
+        expected_modes = tuple(f"v{meta['generation']}_full" if m == "v6_full" else m for m in expected_modes)
     actual = (cfg.get("router_mode"), cfg.get("ictpd_mode"), cfg.get("ecsr_mode"))
     if actual != expected_modes:
         raise RuntimeError(
@@ -466,7 +467,7 @@ def build_record(ds_dir: Path, log: Path, parsed: dict, cfg: dict, comp: dict) -
             f" router={cfg.get('router_mode', '')}"
             f" ictpd={cfg.get('ictpd_mode', '')} ecsr={cfg.get('ecsr_mode', '')}"
         )
-    if version == "v1_tier" and (meta := RUN7_RE.match(run) or RUN6_RE.match(run)):
+    if version == "v1_tier" and (meta := PAIRED_RE.match(run) or RUN6_RE.match(run)):
         arm = meta["arm"]
         note += (
             f"; {run.split('_')[0]} arm={arm} impl={cfg.get('impl_version', '')}"
@@ -507,7 +508,7 @@ def collect(output_root: Path, version: str | None) -> list[dict]:
         ver_dir = ds_dir.parent.parent
         if version and ver_dir.name != version:
             continue
-        if ver_dir.name == "v1_tier" and ds_dir.parent.name.startswith("Run7_PREFIX_"):
+        if ver_dir.name == "v1_tier" and ds_dir.parent.name.startswith(("Run7_PREFIX_", "Run8_PREFIX_")):
             continue
         parsed = parse_log(log)
         if not parsed:
