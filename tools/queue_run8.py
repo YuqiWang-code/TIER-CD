@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
-"""Serial Run8 training and same-kind validation diagnostics on one physical GPU."""
+"""Memory-aware Run8 training and same-kind validation diagnostics on one physical GPU."""
 from __future__ import annotations
 
 import argparse
+import csv
 import json
 import os
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -15,7 +17,7 @@ if not __package__:
 
 from tools.queue_run6 import (DIAG_KINDS, QueueError, _load_state, _save_state, _utc_now,
                               _write_log_header, build_env, gpu_policy_check, resolve_bank_path,
-                              wait_gpu_free)
+                              gpu_free_mib)
 
 SCHEMA = "run8-queue-1"
 PLAN = ROOT / "docs/experiments/v1_tier/Run8_plan.json"
@@ -33,11 +35,11 @@ def load_plan(path: Path) -> dict:
         raise QueueError("Run8 requires LEVIR and SYSU, seed 42")
     if type(plan.get("gpu")) is not int or plan["gpu"] < 0:
         raise QueueError("plan requires a physical GPU index")
-    if (plan["impl_version"], plan["min_free_mib"], plan["resume"]) != ("run8-evidence-2", 8000, "none"):
-        raise QueueError("Run8 requires run8-evidence-2 and the initial serial queue settings")
+    if (plan["impl_version"], plan["min_free_mib"], plan["resume"]) != ("run8-evidence-2", 4608, "none"):
+        raise QueueError("Run8 requires run8-evidence-2 and the GPU1 parallel queue settings")
     protocol = plan["protocol"]
     expected = dict(impl_version=8, protocol="strict", seed=42, epochs=200, prefix_epochs=5,
-                    max_parallel=1, persistent_workers=False, deterministic=True,
+                    max_parallel=8, persistent_workers=False, deterministic=True,
                     workers=8, eval_workers=4, eval_batch_size=8, batch_size=16, crop_size=256,
                     aug="basic", tfm_mode="diff_mean", loss_type="hinge", lovasz_weight=2,
                     router_mode="off", deep_supervision=False, cutmix=False, precision="bf16",
@@ -110,7 +112,8 @@ def stage_arms(plan, stage, require_approved=True):
 
 
 def train_cmd(plan, arm, root, output, ckpt, data, torchrun, resume):
-    port = os.environ.get("MASTER_PORT", "29908")
+    index = [a["id"] for a in plan["prefixes"] + plan["arms"]].index(arm["id"])
+    port = str(int(os.environ.get("MASTER_PORT", "29908")) + index)
     if resume == "auto":
         relative = Path("v1_tier") / arm["run"] / arm["dataset"]
         previous = (output / relative / "config.json", output / relative / "train_log.csv")
@@ -223,10 +226,30 @@ def resolve_command(task):
     return cmd
 
 
+def dependency_ready(task, reference, args):
+    """Only the training branches can share a reference that is still training."""
+    if reference["status"] == "completed":
+        return True
+    if (task["kind"] != "train" or reference["status"] != "running"
+            or reference["arm"] not in ("B", "E")):
+        return False
+    relative = Path("v1_tier") / reference["run"] / reference["dataset"]
+    if reference["arm"] == "B" and not (args.ckpt_root / relative / "first_batch.pth").is_file():
+        return False
+    # E only reads B's first batch. I and ALL compare every warm-up row with B and E.
+    last = 5 if task["arm"] == "E" else 9
+    path = args.output_root / relative / "train_log.csv"
+    if not path.is_file():
+        return False
+    with path.open(newline="") as fh:
+        return any(row["epoch"] == str(last) for row in csv.DictReader(fh))
+
+
 def run_queue(args, state_path, tasks):
     env = build_env(args.plan, args.output_root, args.ckpt_root, args.data_root, args.project_root,
                     args.python, args.torchrun, args.stage, args.gpu)
-    env.update(CUBLAS_WORKSPACE_CONFIG=":4096:8", PYTHONUNBUFFERED="1")
+    env.update(CUBLAS_WORKSPACE_CONFIG=":4096:8", PYTHONUNBUFFERED="1",
+               OMP_NUM_THREADS="1", MKL_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1")
     previous = {} if args.only else _load_state(state_path) or {}
     if previous and (previous.get("schema") != SCHEMA or previous.get("gpu") != args.gpu):
         raise QueueError("use the original Run8 state and physical GPU")
@@ -237,41 +260,79 @@ def run_queue(args, state_path, tasks):
             task.update(prev)
     marker = args.project_root / ".commit"
     commit = os.getenv("TIERCD_GIT_COMMIT") or (marker.read_text().strip() if marker.is_file() else None)
+    if commit:
+        env["TIERCD_GIT_COMMIT"] = commit
     state = dict(schema=SCHEMA, plan=str(args.plan), stage=args.stage, gpu=args.gpu,
                  git_commit=commit, min_free_mib=args.min_free_mib, resume=args.resume,
-                 created_utc=previous.get("created_utc", _utc_now()), max_parallel=1,
-                 pid=os.getpid(), status="running", tasks=tasks)
+                 created_utc=previous.get("created_utc", _utc_now()), max_parallel=args.max_parallel,
+                 poll_seconds=args.poll_seconds, pid=os.getpid(), status="running", tasks=tasks)
 
     def save():
         if not args.only:
             _save_state(state_path, state)
 
     by_id = {t["id"]: t for t in tasks}
-    save()
-    for t in tasks:
-        if t["status"] != "pending":
-            continue
-        blocked = [d for d in t["depends_on"] if d in by_id and by_id[d]["status"] != "completed"]
-        if blocked:
-            t.update(status="failed", error=f"dependency failed: {blocked[0]}", returncode=125)
-            save()
-            continue
-        try:
-            cmd = resolve_command(t)
-            if t["kind"] != "summarize":
-                wait_gpu_free(args.min_free_mib, args.poll_seconds, args.gpu,
-                              max_wait_seconds=args.max_wait_seconds)
-            print(f"[Run8] START {t['id']} -> {t['log']}", flush=True)
-            t.update(started_utc=_utc_now(), status="running", cmd=cmd, git_commit=commit)
-            save()
-            with _write_log_header(Path(t["log"]), cmd) as log:
-                proc = subprocess.run(cmd, cwd=args.project_root, env=env, stdout=log, stderr=subprocess.STDOUT)
-            t.update(returncode=proc.returncode, status="completed" if proc.returncode == 0 else "failed")
-        except (OSError, KeyError, ValueError, QueueError) as exc:
-            t.update(returncode=125, status="failed", error=str(exc))
-        t["finished_utc"] = _utc_now()
-        print(f"[Run8] {t['status']} {t['id']} {t.get('error', '')}", flush=True)
+    running = {}
+    waiting_since = None
+
+    def finish(task, code, error=None):
+        task.update(returncode=code, status="completed" if code == 0 else "failed",
+                    finished_utc=_utc_now())
+        if error:
+            task["error"] = error
+        print(f"[Run8] {task['status']} {task['id']} {error or ''}", flush=True)
         save()
+
+    save()
+    # Admit one new process per poll so that its CUDA allocation is visible
+    # before choosing the next task. Keep training ahead of diagnostics.
+    priority = {"prefix": 0, "train": 1, "diagnose": 2, "summarize": 3}
+    ordered = sorted(tasks, key=lambda t: priority[t["kind"]])
+    while True:
+        for tid, proc in list(running.items()):
+            code = proc.poll()
+            if code is not None:
+                del running[tid]
+                finish(by_id[tid], code)
+        ready = []
+        for task in ordered:
+            if task["status"] != "pending":
+                continue
+            refs = [by_id[d] for d in task["depends_on"] if d in by_id]
+            failed = next((r for r in refs if r["status"] == "failed"), None)
+            if failed:
+                finish(task, 125, f"dependency failed: {failed['id']}")
+            elif all(dependency_ready(task, ref, args) for ref in refs):
+                ready.append(task)
+        if not running and not ready:
+            break
+        if ready and len(running) < args.max_parallel:
+            task = ready[0]
+            try:
+                free = gpu_free_mib(args.gpu) if task["kind"] != "summarize" else None
+                if free is not None and free < args.min_free_mib:
+                    if waiting_since is None:
+                        waiting_since = time.monotonic()
+                        print(f"[Run8] WAIT GPU{args.gpu} free={free} MiB for {task['id']}", flush=True)
+                    if args.max_wait_seconds and time.monotonic() - waiting_since >= args.max_wait_seconds:
+                        raise QueueError(f"GPU{args.gpu} free memory timeout for {task['id']}")
+                else:
+                    waiting_since = None
+                    cmd = resolve_command(task)
+                    with _write_log_header(Path(task["log"]), cmd) as log:
+                        proc = subprocess.Popen(cmd, cwd=args.project_root, env=env,
+                                                stdout=log, stderr=subprocess.STDOUT)
+                    running[task["id"]] = proc
+                    task.update(started_utc=_utc_now(), status="running", cmd=cmd,
+                                git_commit=commit, pid=proc.pid, free_before_mib=free)
+                    print(f"[Run8] START {task['id']} pid={proc.pid} active={len(running)} "
+                          f"free={free} MiB -> {task['log']}", flush=True)
+                    save()
+            except (OSError, KeyError, ValueError, QueueError) as exc:
+                waiting_since = None
+                finish(task, 125, str(exc))
+        if running or ready:
+            time.sleep(args.poll_seconds)
     ok = all(t["status"] == "completed" for t in tasks)
     state["status"] = "completed" if ok else "failed"
     save()
@@ -290,9 +351,9 @@ def build_parser():
     p.add_argument("--stage", default="main", choices=["main"])
     p.add_argument("--gpu", type=int, default=1)
     p.add_argument("--seed", type=int, default=42, choices=[42])
-    p.add_argument("--max-parallel", type=int, default=1, choices=[1])
-    p.add_argument("--min-free-mib", type=int, default=8000)
-    p.add_argument("--poll-seconds", type=float, default=60)
+    p.add_argument("--max-parallel", type=int, default=8, choices=range(1, 9))
+    p.add_argument("--min-free-mib", type=int, default=4608)
+    p.add_argument("--poll-seconds", type=float, default=15)
     p.add_argument("--max-wait-seconds", type=float, default=0)
     p.add_argument("--state", type=Path)
     p.add_argument("--resume", choices=("none", "auto"), default=os.getenv("RESUME", "none"))
@@ -319,10 +380,12 @@ def main(argv=None):
                 print(f"[Run8] no queue state: {state_path}")
                 return 3
             print(json.dumps(dict(status=state["status"], gpu=state["gpu"],
-                                  min_free_mib=state["min_free_mib"], resume=state["resume"],
+                                  max_parallel=state["max_parallel"], min_free_mib=state["min_free_mib"], resume=state["resume"],
                                   git_commit=state["git_commit"],
                                   tasks={t["id"]: t["status"] for t in state["tasks"]}), indent=2))
             return 0
+        if args.min_free_mib < 0 or args.poll_seconds <= 0 or args.max_wait_seconds < 0:
+            raise QueueError("invalid GPU memory threshold or wait interval")
         plan = load_plan(args.plan)
         gpu_policy_check(args.gpu, plan["gpu"], os.getenv("CUDA_VISIBLE_DEVICES"))
         if args.check_assets:
@@ -343,7 +406,7 @@ def main(argv=None):
         if args.dry_run:
             for t in tasks:
                 print(json.dumps(t, ensure_ascii=False))
-            print(f"[Run8] dry-run: {len(tasks)} tasks on GPU{args.gpu}, serial, "
+            print(f"[Run8] dry-run: {len(tasks)} tasks on GPU{args.gpu}, max_parallel={args.max_parallel}, "
                   f"min_free_mib={args.min_free_mib}, resume={args.resume}, "
                   f"impl={plan['impl_version']}, approved={plan['stages'][args.stage]['approved']}")
             return 0

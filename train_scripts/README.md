@@ -6,7 +6,7 @@
 
 [启动说明](v1_tier/Run8/README.md) · [预注册计划](../docs/experiments/v1_tier/Run8_plan.json) · [正式记录](../docs/experiments/v1_tier/Run8_设计与执行记录.md)
 
-自动排队已暂停，`run8-evidence-2` 主阶段待重新批准。`python tools/queue_run8.py --dry-run` 可预演 51 项任务。先完成两个 PREFIX，再按库运行 B → I → E → ALL，物理 GPU1 串行，空闲显存门槛 8,000 MiB。诊断匹配同库同类 B，ALL 另匹配 E。
+`run8-evidence-2` 主阶段已批准。`python tools/queue_run8.py --dry-run` 可预演 51 项任务。GPU1 按空闲显存并行调度，默认 `MAX_PARALLEL=8`、`MIN_FREE_MIB=4608`、`POLL_SECONDS=15`。两库可同时训练 PREFIX，分支继承同库前缀，配对参考就绪后优先补入训练。诊断等待本臂和同库 B 完成训练，ALL 另等 E。
 
 ## Run7 配对消融
 
@@ -36,7 +36,7 @@ train_scripts/
    │  └─ README.md              # Run5 运行说明
    ├─ Run6/                     # LEVIR/SYSU 八组消融已完成
    ├─ Run7/                     # 共同前缀、配对分叉、同类检查点诊断与汇总
-   └─ Run8/                     # 分工消融、双参考及跨轮诊断、汇总与串行队列
+   └─ Run8/                     # 分工消融、双参考及跨轮诊断、汇总与并行队列
 ```
 
 ## 通用约定

@@ -37,7 +37,10 @@ def test_plan_and_queue_preflight(tmp_path, monkeypatch, capsys):
         queue.gpu_policy_check(plan["gpu"] + 1, plan["gpu"], None)
     rows = tasks(tmp_path)
     assert len(rows) == 51
-    assert queue.build_parser().parse_args([]).min_free_mib == 8000
+    defaults = queue.build_parser().parse_args([])
+    assert defaults.min_free_mib == plan["min_free_mib"] == 4608
+    assert defaults.max_parallel == plan["protocol"]["max_parallel"] == 8
+    assert defaults.poll_seconds == 15
     assert [t["arm_id"] for t in rows if t["kind"] == "prefix"] == ["PREFIX_LEVIR", "PREFIX_SYSU"]
     assert [t["arm_id"] for t in rows if t["kind"] == "train"] == plan["stages"]["main"]["arms"]
     by_id = {t["id"]: t for t in rows}
@@ -78,10 +81,14 @@ def test_plan_drift_rejected(tmp_path, failure):
 def test_training_commands_parse_and_validate(tmp_path):
     from models import train
 
+    ports = set()
     for t in tasks(tmp_path):
         if t["kind"] not in ("train", "prefix"):
             continue
         cmd = t["cmd"]
+        port = cmd[cmd.index("--master_port") + 1]
+        assert port == cmd[cmd.index("--master-port") + 1]
+        ports.add(port)
         args = train.parse_args(cmd[cmd.index("--") + 2:])
         args.dataset = train.canonical_dataset(args.dataset)
         args.impl_version = train.impl_version(args)
@@ -90,6 +97,7 @@ def test_training_commands_parse_and_validate(tmp_path):
         assert args.epochs == 200 and args.workers > 0
         assert bool(args.ictpd_bank) == (t["arm"] in ("I", "ALL"))
         assert args.run == t["run"] and args.impl_version == "run8-evidence-2"
+    assert len(ports) == 10
 
 
 def test_diagnostic_commands_match_reference_kind(tmp_path):
@@ -378,6 +386,63 @@ def test_dry_summary_preserves_real_report(tmp_path):
     assert len(incomplete["incomplete_arms"]) == 8 and len(incomplete["incomplete_prefixes"]) == 2
 
 
+def test_parallel_branch_readiness(tmp_path):
+    args = queue.build_parser().parse_args(["--output-root", str(tmp_path),
+                                            "--ckpt-root", str(tmp_path / "ckpt")])
+    rows = {t["id"]: t for t in tasks(tmp_path)}
+    b, i, e, joint = [rows["train:" + arm + "_SYSU"] for arm in ("B", "I", "E", "ALL")]
+    diag = rows["diagnose:ALL_SYSU:best"]
+
+    def epoch(task, n):
+        rel = Path("v1_tier") / task["run"] / task["dataset"]
+        path = args.output_root / rel / "train_log.csv"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("epoch,main_loss\n" + "".join(f"{j},0.1\n" for j in range(n + 1)))
+        return args.ckpt_root / rel / "first_batch.pth"
+
+    b["status"] = e["status"] = "running"
+    first = epoch(b, 5)
+    assert not queue.dependency_ready(e, b, args)
+    first.parent.mkdir(parents=True)
+    first.touch()
+    assert queue.dependency_ready(e, b, args)
+    epoch(b, 8)
+    assert not queue.dependency_ready(i, b, args)
+    assert not queue.dependency_ready(joint, b, args)
+    epoch(b, 9)
+    assert queue.dependency_ready(i, b, args)
+    assert queue.dependency_ready(joint, b, args)
+    epoch(e, 8)
+    assert not queue.dependency_ready(joint, e, args)
+    epoch(e, 9)
+    assert queue.dependency_ready(joint, e, args)
+    for ref in (b, e):
+        assert not queue.dependency_ready(diag, ref, args)
+        ref["status"] = "completed"
+        assert queue.dependency_ready(diag, ref, args)
+
+
+def test_parallel_queue_rechecks_memory_before_adding_a_second_prefix(tmp_path, monkeypatch):
+    args = queue.build_parser().parse_args(["--output-root", str(tmp_path)])
+    state = tmp_path / "queue.json"
+    ticks, starts = [], []
+
+    def sleep(seconds):
+        ticks.append(seconds)
+        assert len(ticks) < 10
+
+    def spawn(cmd, **kwargs):
+        starts.append((cmd[cmd.index("--run") + 1], len(ticks)))
+        return SimpleNamespace(pid=100 + len(starts), poll=lambda: 0 if len(ticks) >= 4 else None)
+
+    monkeypatch.setattr(queue, "gpu_free_mib", lambda gpu: 4607 if len(ticks) in (0, 2) else 10000)
+    monkeypatch.setattr(queue.time, "sleep", sleep)
+    monkeypatch.setattr(queue.subprocess, "Popen", spawn)
+    assert queue.run_queue(args, state, tasks(tmp_path)[:2]) == 0
+    assert starts == [("Run8_PREFIX_LEVIR_seed42_strict", 1), ("Run8_PREFIX_SYSU_seed42_strict", 3)]
+    assert json.loads(state.read_text())["max_parallel"] == 8
+
+
 def test_queue_retry_keeps_completed_prefix_and_reruns_blocked_arm(tmp_path, monkeypatch):
     args = queue.build_parser().parse_args(["--output-root", str(tmp_path)])
     state = tmp_path / "queue.json"
@@ -385,15 +450,17 @@ def test_queue_retry_keeps_completed_prefix_and_reruns_blocked_arm(tmp_path, mon
 
     def mock_exec(cmd, **kwargs):
         calls.append(cmd[cmd.index("--run") + 1])
-        return SimpleNamespace(returncode=1 if len(calls) == 1 else 0)
+        code = 1 if len(calls) == 1 else 0
+        return SimpleNamespace(pid=100 + len(calls), poll=lambda: code)
 
-    monkeypatch.setattr(queue, "wait_gpu_free", lambda *a, **kw: None)
-    monkeypatch.setattr(queue.subprocess, "run", mock_exec)
+    monkeypatch.setattr(queue, "gpu_free_mib", lambda gpu: 32000)
+    monkeypatch.setattr(queue.time, "sleep", lambda seconds: None)
+    monkeypatch.setattr(queue.subprocess, "Popen", mock_exec)
     assert queue.run_queue(args, state, tasks(tmp_path)[:3]) == 5
     assert len(calls) == 2
     saved = json.loads(state.read_text())
     assert saved["tasks"][2]["returncode"] == 125
-    assert saved["min_free_mib"] == 8000 and "git_commit" in saved
+    assert saved["min_free_mib"] == 4608 and "git_commit" in saved
     args.reset_failed = True
     assert queue.run_queue(args, state, tasks(tmp_path)[:3]) == 0
     assert calls == ["Run8_PREFIX_LEVIR_seed42_strict", "Run8_PREFIX_SYSU_seed42_strict",

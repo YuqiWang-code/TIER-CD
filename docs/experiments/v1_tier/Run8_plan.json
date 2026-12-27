@@ -8,7 +8,7 @@
     "path": "docs/temporary/TIER-CD_Run8_双时相证据与结构修复分工及基线稳定化方案.md"
   },
   "gpu": 1,
-  "min_free_mib": 8000,
+  "min_free_mib": 4608,
   "impl_version": "run8-evidence-2",
   "resume": "none",
   "seed": 42,
@@ -177,7 +177,7 @@
     "persistent_workers": false,
     "loader_seed": "seed * 1000 + epoch",
     "deterministic": true,
-    "max_parallel": 1,
+    "max_parallel": 8,
     "crop_size": 256,
     "tfm_mode": "diff_mean",
     "aug": "basic",
@@ -322,7 +322,7 @@
   },
   "stages": {
     "main": {
-      "approved": false,
+      "approved": true,
       "prefixes": [
         "PREFIX_LEVIR",
         "PREFIX_SYSU"

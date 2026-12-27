@@ -19,5 +19,5 @@ queue=("$PY" "$PROJECT_ROOT/tools/queue_run8.py" --plan "$PLAN"
        --data-root "$DATA_ROOT" --ckpt-root "$CKPT_ROOT" --output-root "$OUTPUT_ROOT"
        --state "${STATE:-$OUTPUT_ROOT/v1_tier/Run8_queue_state.json}"
        --stage "${STAGE:-main}" --seed "${SEED:-42}" --gpu "$GPU"
-       --min-free-mib "${MIN_FREE_MIB:-8000}" --max-parallel "${MAX_PARALLEL:-1}"
-       --poll-seconds "${POLL_SECONDS:-60}" --max-wait-seconds "${MAX_WAIT_SECONDS:-0}")
+       --min-free-mib "${MIN_FREE_MIB:-4608}" --max-parallel "${MAX_PARALLEL:-8}"
+       --poll-seconds "${POLL_SECONDS:-15}" --max-wait-seconds "${MAX_WAIT_SECONDS:-0}")

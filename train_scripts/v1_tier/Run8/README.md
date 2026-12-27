@@ -2,7 +2,7 @@
 
 [改进方案](../../../docs/temporary/TIER-CD_Run8_双时相证据与结构修复分工及基线稳定化方案.md) · [预注册计划](../../../docs/experiments/v1_tier/Run8_plan.json) · [设计与执行记录](../../../docs/experiments/v1_tier/Run8_设计与执行记录.md) · [服务器与数据](../../../docs/TIER-CD_服务器环境与数据说明.md)
 
-**自动排队已暂停，主阶段待批准。** `run8-evidence-2` 沿用 `--impl-version 8`。当前 `stages.main.approved=false`，预演与资产检查可用。正式训练、诊断和单项执行均需主阶段获批并设置 `APPROVED=1`。
+**主阶段已批准，物理 GPU1 并行调度。** `run8-evidence-2` 沿用 `--impl-version 8`。当前 `stages.main.approved=true`。训练、诊断和单项执行需设置 `APPROVED=1`。
 
 ## 本地预演
 
@@ -31,20 +31,22 @@ bash train_scripts/v1_tier/Run8/queue_gpu1.sh --dry-run
 
 ## 主阶段
 
-服务器上的自动等待进程已停止，正式队列尚未创建。重新批准后，确认 GPU1 前序任务结束且没有同轮队列，再按下方命令启动。保持物理卡、`GPU`、`CUDA_VISIBLE_DEVICES` 和计划一致。
+先用 `bash train_scripts/v1_tier/Run8/queue_gpu1.sh --status` 查看进度。队列运行中不要重复启动。确认物理卡、`GPU`、`CUDA_VISIBLE_DEVICES` 与计划一致。
 
 ```bash
 GPU=1 APPROVED=1 STAGE=main BACKGROUND=1 bash train_scripts/v1_tier/Run8/queue_gpu1.sh
 bash train_scripts/v1_tier/Run8/queue_gpu1.sh --status
 ```
 
-前台启动可省略 `BACKGROUND=1`。后台日志默认 `/tmp/v1_run8_main_queue_gpu1.log`，可用 `LOG` 覆盖。显存门槛 `MIN_FREE_MIB` 默认 8000，轮询间隔 `POLL_SECONDS` 默认 60 秒，等待上限 `MAX_WAIT_SECONDS` 默认 0 表示持续等待。队列和单项入口使用同一物理卡锁。
+前台启动可省略 `BACKGROUND=1`。后台日志默认 `/tmp/v1_run8_main_queue_gpu1.log`，可用 `LOG` 覆盖。队列和单项入口使用同一物理卡锁，各训练任务使用独立的 `MASTER_PORT`。
+
+默认 `MAX_PARALLEL=8`、`MIN_FREE_MIB=4608`、`POLL_SECONDS=15`。调度器按任务依赖与 GPU1 实时空闲显存补位，优先启动训练。4,608 MiB 是启动新任务的空闲门槛，并发数随可用显存和已就绪任务数变化。`MAX_WAIT_SECONDS=0` 表示持续等待。
 
 | 任务 | 数量 | 顺序和依赖 |
 |---|---:|---|
-| PREFIX | 2 | LEVIR、SYSU 各训练 epoch 0–4，按完整 200 轮调度，保留优化器、随机状态、日志与 best |
-| 正式训练 | 8 | 每库依次 B → I → E → ALL，继承同库前缀，完成 epoch 5–199 |
-| 验证诊断 | 40 | 各臂训练结束后分别诊断 best、last、epoch_010、epoch_030、epoch_059 |
+| PREFIX | 2 | LEVIR、SYSU 可并行。各训练 epoch 0–4，按完整 200 轮调度，保留优化器、随机状态、日志与 best |
+| 正式训练 | 8 | 每库继承本库前缀，训练 epoch 5–199。前缀完成后可启 B。B 完成 epoch 5 且首批参考就绪后可启 E。B 完成 epoch 9 后可启 I，E 完成 epoch 9 后可启 ALL |
+| 验证诊断 | 40 | 本臂和同库 B 完成训练后可诊断，ALL 另等同库 E。每臂检查 best、last、epoch_010、epoch_030、epoch_059 |
 | 主阶段汇总 | 1 | 其余 50 项完成后执行，检查配对与诊断，分别判定主门和模块贡献 |
 
 每库实际训练 785 轮。seed 42，batch 16，BF16，训练和验证 worker 为 8/4。I、E 学生在 epoch 10、5 开启，峰值为 0.008、0.025。核对 epoch 5–9 的 B/I 与 E/ALL 配对。epoch 60 起两模块停止，SYSU 四臂共享弱光度增强，LEVIR 保持 basic。
