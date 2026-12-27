@@ -43,7 +43,7 @@
 | `models/build.py`、`complexity.py`、`metrics.py` | 由 ckpt 重建/加载部署模型；fvcore Params/FLOPs；全局混淆矩阵→6 指标。 |
 | `train_scripts/` | 每个 Version/Run 的启动脚本（见 `train_scripts/README.md`）。`v0_baseline/Run0|Run1` 历史；`v1_tier/Run1…Run8` 各轮。Run8 见[并行队列说明](train_scripts/v1_tier/Run8/README.md)。Run7 见[配对分叉与诊断](train_scripts/v1_tier/Run7/README.md)。**Run5/**：`common.sh`（GPU1-only、路径、arm 模式与计划审批校验、whole-run 锁）、`prepare_assets.sh`（只校验 bank sha）、`train_one.sh`（`IMPL=5`，组装命令；`RESUME=auto` 续训）、`train_screen.sh`、`diagnose_one.sh`、`summarize.sh`、`queue_gpu1.sh`、`wait_then_queue_gpu1.sh`、`README.md`。**Run6/**：`common.sh`（物理 GPU 可配置且默认 GPU0、8 臂配置、plan 审批校验、按卡锁 `/tmp/tiercd_v1_gpu${GPU}.lock`）、`prepare_assets.sh`、`train_one.sh`（`IMPL=6`；每 arm 固定不同 `MASTER_PORT`，支持并行）、`diagnose_one.sh`（best/last/epoch 10/30/59，自动解析 B 参考）、`summarize.sh`、`train_screen.sh`、`queue_gpu1.sh`（`APPROVED=1`；默认 `MIN_FREE_MIB=20000 PER_TASK_MIB=10000 MAX_PARALLEL=3`）、`README.md`。 |
 | `tools/` | 长期工具：`server_sync.py`（upload/download/exec；upload 默认上传 models tools train_scripts docs tests README.md AGENTS.md 等并写远端 `.commit`）、`remote_run.py`、`collect_metrics.py`、`build_snapshot.py`、`build_ictpd_bank.py`/`build_ictpd_v4_stats.py`、`build_v{1,2,3}_freeze.py`/`build_run1_freeze.py`、`diagnose_v1..v8.py`、`summarize_v{1..8}_val.py`、`smoke_run2..8.py`、`queue_run4/5/6/7/8.py`、`queue_gpu1.py`、`dataset_stats.py`、`smoke_check.py` 等。用途见 `tools/README.md`。 |
-| `tests/` | 本地 CPU pytest 覆盖历代模块、训练和工具。Run8 覆盖模块、配对分叉、光度切换、诊断、汇总队列与指标收集。2026-12-28 全量 **535 passed**。改 `models/`、`tools/`、`train_scripts/` 后必须复跑 `python -m pytest tests -q`。 |
+| `tests/` | 本地 CPU pytest 覆盖历代模块、训练和工具。Run8 覆盖模块、配对分叉、光度切换、诊断、汇总队列与指标收集。2026-12-28 全量 **537 passed**。改 `models/`、`tools/`、`train_scripts/` 后必须复跑 `python -m pytest tests -q`。 |
 | `outputs/` | 与服务器 `/home/yqwang/outputs/TIER-CD` 同步的运行结果。Run7 的 149 个文件位于 `v1_tier/Run7_*`，含 2 个前缀、8 个正式分支、40 份诊断、51 份任务日志、队列状态和正式报告。权重仅保留在服务器。 |
 | `docs/` | 长期文档区，见下。 |
 | `.tmp/` | 本地一次性脚本/临时文件（不入库、不同步）。 |
@@ -111,7 +111,7 @@
 
 ## 6. 当前状态与下一步（2026-12-28）
 
-**Run8 主阶段已批准。** `stages.main.approved=true`，物理 GPU1 共 51 项任务。默认最多 8 项并发，空闲显存门槛 4,608 MiB，轮询间隔 15 秒，训练优先。先用 `bash train_scripts/v1_tier/Run8/queue_gpu1.sh --status` 查看状态，避免重复启动。后台日志见 `/tmp/v1_run8_main_queue_gpu1.log`。
+**Run8 主阶段已启动。** 2026-12-28 02:58:11 CST 启动 GPU1 并行队列，训练版本 `958a1a1`，初始队列 PID 2036730。`stages.main.approved=true`，共 51 项任务。默认最多 8 项并发，空闲显存门槛 4,608 MiB，轮询间隔 15 秒，训练优先。先用 `bash train_scripts/v1_tier/Run8/queue_gpu1.sh --status` 查看状态，避免重复启动。后台日志见 `/tmp/v1_run8_main_queue_gpu1.log`。
 
 两库 PREFIX 可并行。各库前缀完成后先启 B，B 完成 epoch 5 且首批参考就绪后可启 E，B 完成 epoch 9 后可启 I，E 完成 epoch 9 后可启 ALL。诊断等待本臂及同库 B 训练完成，ALL 另等 E。`run8-evidence-2` 通过[服务器 CPU](docs/experiments/v1_tier/Run8_cpu_smoke_v2.json) 和 [GPU1 BF16](docs/experiments/v1_tier/Run8_gpu_smoke_v2.json) 严格冒烟，覆盖确定性训练、部署剥离、断点恢复及 SYSU 多进程配对。
 
