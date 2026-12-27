@@ -48,7 +48,7 @@ DEFAULT_WEIGHTS = "/share_datasets/yqwang/pretrained_weight/torchvision/mobilene
 IMPL_VERSION = "run2-pulse-1"
 IMPL_VERSIONS = {
     2: "run2-pulse-1", 3: "run3-router-1", 4: "run4-router-1",
-    5: "run5-evidence-1", 6: "run6-evidence-1", 7: "run7-evidence-1", 8: "run8-evidence-1",
+    5: "run5-evidence-1", 6: "run6-evidence-1", 7: "run7-evidence-1", 8: "run8-evidence-2",
 }
 
 

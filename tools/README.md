@@ -3,9 +3,9 @@
 ## Run8
 
 - [queue_run8.py](queue_run8.py) 根据[计划](../docs/experiments/v1_tier/Run8_plan.json)编排两库八组、两个公共前缀、40 份诊断和最终汇总。`--dry-run` 可在批准前预演。启动与恢复见[脚本说明](../train_scripts/v1_tier/Run8/README.md)。
-- [smoke_run8.py](smoke_run8.py) 检查 10 条命令、八组配对与部署、两个 ALL 分支的 59→60 恢复，以及 SYSU-ALL 的 B、E 和跨轮诊断。`--device cuda --strict-assets` 使用服务器预训练权重和训练集原型，合成图像及检查点只留在临时目录。
-- [diagnose_v8.py](diagnose_v8.py) 区分自选区域、B 公共窗、ALL 相对 E 的转移和上一固定点的证据分层。前一检查点只用于 10→30、30→59、59→199。全程使用 val。
-- [summarize_v8_val.py](summarize_v8_val.py) 从全量混淆矩阵重算六项，核对错误分区、配对、固定样本转移和每个辅助分支 12 条梯度，按时段汇总训练信号、成本与同轮差值。主门和模块贡献分开判定。
+- [smoke_run8.py](smoke_run8.py) 检查 10 条命令、八组配对和部署、两库 ALL 的 59→60 恢复、SYSU-ALL 的 B/E/跨轮转移与证据分桶。服务器 `--strict-assets` 另以真实预训练权重和原型验证，并用 8 个 worker 核对 SYSU 四组光度切换后的样本顺序、图像和标签。合成输入、检查点只留在临时目录。
+- [diagnose_v8.py](diagnose_v8.py) 区分自选区域、B 公共窗、ALL 对 E 的转移。跨轮只比较 10→30、30→59、59→199，在去重后的起点候选上分开报告支持、反向、零支持三类及 I7 对照。全程使用 val。
+- [summarize_v8_val.py](summarize_v8_val.py) 从全量混淆矩阵重算六项。核对配对、错误分区、同类 B/E 与跨轮参考的独立计数。每个辅助分支 12 条梯度，分轮报告范数比与余弦中位数。分段汇总补偿前后方向梯度、分距离配对、内部分层覆盖与重放损伤。主门与模块贡献分开判定。
 - [collect_metrics.py](collect_metrics.py) 仅接纳配对通过且完成 200 轮的 Run8 正式分支。PREFIX 不入表。历史 Run7 保留原有的 9 条梯度口径。
 
 ## Run7

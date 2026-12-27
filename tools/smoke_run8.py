@@ -20,7 +20,9 @@ from models import run7
 from models.build import build_deploy_model, build_model
 from models.complexity import model_complexity
 from models.data import canonical_dataset
-from models.engine import build_optimizer, load_checkpoint, restore_rng, save_checkpoint, train_one_epoch
+from models.engine import (
+    build_loaders, build_optimizer, load_checkpoint, restore_rng, save_checkpoint, train_one_epoch,
+)
 from models.model import deploy_state_dict
 from models.train import V1_FLOPS_G, impl_version, load_ictpd_bank, parse_args, validate_v1
 from tools.queue_run8 import PLAN, diagnostic_cmd, load_plan, train_cmd
@@ -144,7 +146,7 @@ def check_arm(arm, args, device, work, strict, pairs):
 def check_diagnostic(plan, work, device):
     """Exercise the real ALL command with matching B, E and previous-epoch weights."""
     from tools import diagnose_v8
-    from tools.summarize_v8_val import _check_transitions
+    from tools.summarize_v8_val import _check_transitions, _support_bins
 
     refs = {a["arm"]: a for a in plan["arms"] if a["label"] == "SYSU"}
     cmd = diagnostic_cmd(refs["ALL"], refs["B"], "epoch_030", ROOT, work, work,
@@ -167,12 +169,62 @@ def check_diagnostic(plan, work, device):
             Image.fromarray(image.numpy()).save(directory / f"{i}.png")
     report = diagnose_v8.run_diagnostics(opts)
     for name in ("reference_comparison", "e_reference_comparison", "cross_epoch"):
-        _check_transitions(report[name]["normal_transitions"], report["backbone"])
+        source = _check_transitions(report[name]["normal_transitions"], report["backbone"])
+        if name == "cross_epoch":
+            _support_bins(report[name], source, temporal=True)
+    bins = _support_bins(report["ictpd_v8"]["evidence_strata"], report["error_groups"])
     if (report["subset"]["size"] != 2 or not report["ecsr_v8"]["scalars"]
             or not report["ictpd_v8"]["evidence_strata"]["available"]):
         raise RuntimeError("incomplete ALL diagnostic")
     return dict(amp=report["diagnostic_protocol"]["amp"], images=report["subset"]["size"],
-                elapsed_seconds=report["elapsed_seconds"], references=["B", "E", "epoch_010"])
+                elapsed_seconds=report["elapsed_seconds"], evidence_bins=len(bins),
+                references=["B", "E", "epoch_010"])
+
+
+def check_worker_pairing(parsed, work):
+    """Follow SYSU through the photo switch, including a new loader after resume."""
+    # Identical dates expose the first independent photometric perturbation.
+    sample = torch.arange(256, dtype=torch.uint8).expand(256, 256).contiguous()
+    count = 2 * parsed["B_SYSU"].batch_size
+    for folder in ("T1", "T2", "GT"):
+        directory = work / "SYSU-CD-256" / "train" / folder
+        directory.mkdir(parents=True)
+        for i in range(count):
+            image = sample.roll(i, dims=1)
+            if folder == "GT":
+                image = (image >= 128).byte() * 255
+            Image.fromarray(image.numpy()).save(directory / f"{i:03}.png")
+
+    def loader_for(arm):
+        args = argparse.Namespace(**vars(parsed[arm + "_SYSU"]))
+        args.data_root = str(work)
+        generator = torch.Generator().manual_seed(args.seed)
+        ds, _, loader, _, _ = build_loaders(args, 1, generator)
+        return ds, loader
+
+    def batches(ds, loader, epoch):
+        ds.set_epoch(epoch)
+        loader.generator.manual_seed(parsed["B_SYSU"].seed * 1000 + epoch)
+        return list(loader)
+
+    ds, loader = loader_for("ALL")
+    if any(not torch.equal(a, b) for a, b, _, _ in batches(ds, loader, 59)):
+        raise RuntimeError("weak photo active before SYSU epoch 60")
+    generator_state = loader.generator.get_state()
+    expected = batches(ds, loader, 60)
+    changed = sum(int((a != b).flatten(1).any(1).sum()) for a, b, _, _ in expected)
+    if not 0 < changed < count:
+        raise RuntimeError("SYSU photo switch did not produce a mixed batch")
+    for arm in ("B", "I", "E", "ALL"):
+        ds, loader = loader_for(arm)
+        if arm == "ALL":
+            loader.generator.set_state(generator_state)
+        observed = batches(ds, loader, 60)
+        for ref, actual in zip(expected, observed, strict=True):
+            if ref[3] != actual[3] or any(not torch.equal(ref[k], actual[k]) for k in range(3)):
+                raise RuntimeError(f"{arm}_SYSU: epoch 60 sample order, image or label mismatch")
+    return dict(workers=loader.num_workers, samples=count, changed_pairs=changed,
+                continuous_vs_restarted=True, paired_arms=["B", "I", "E", "ALL"])
 
 
 def run_smoke(args):
@@ -197,7 +249,9 @@ def run_smoke(args):
         checks = [check_arm(a, parsed[a["id"]], device, Path(tmp), args.strict_assets, pairs)
                   for a in plan["arms"]]
         diagnosis = check_diagnostic(plan, Path(tmp), device)
-    return dict(schema="run8-smoke-1", device=str(device), passed=True, bank_assets=banks, diagnostic=diagnosis,
+        workers = check_worker_pairing(parsed, Path(tmp)) if args.strict_assets else None
+    return dict(schema="run8-smoke-2", impl_version=plan["impl_version"], device=str(device),
+                passed=True, bank_assets=banks, diagnostic=diagnosis, sysu_loader=workers,
                 commands_checked=len(parsed), deployment=profile, arms_checked=checks)
 
 

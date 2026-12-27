@@ -8,7 +8,7 @@ from torch.nn import functional as F
 
 from models.innovations.common import InnovationStats
 from models.innovations.ecsr_v8 import (
-    ECSRV8, E8_FIELDS, E8_MODULE_FIELDS, _direction_windows, summarize_e8_stats,
+    ECSRV8, E8_FIELDS, E8_MODULE_FIELDS, _direction_windows, _interior_targets, summarize_e8_stats,
 )
 from models.innovations.ictpd_v8 import ICTPDV8, I8_FIELDS, I8_MODULE_FIELDS, summarize_i8_stats
 
@@ -53,7 +53,7 @@ def test_i8_fuses_raw_evidence_before_rectification_and_skips_invalid_support():
     assert not pos[:, :, :, 2:].any() and not neg.any()
 
 
-def test_i8_pre_exclusion_denominator_and_one_sided_gradient():
+def test_i8_partial_exclusion_and_one_sided_gradient():
     i = ICTPDV8()
     mask = torch.ones(1, 3, 6, dtype=torch.long)
     m = torch.zeros_like(mask, dtype=torch.float, requires_grad=True)
@@ -67,15 +67,16 @@ def test_i8_pre_exclusion_denominator_and_one_sided_gradient():
     torch.testing.assert_close(expected, empty)
     selected[0, 0, 1, 1:3] = True
     loss, stats = i.student_loss(_main(m), mask, evidence, selected=selected)
-    assert stats["i8_fn_z"] == 2
+    assert stats["i8_fn_z_before"] == 2
+    assert stats["i8_fn_z"].item() == pytest.approx(1.3)
     assert stats["i8_fn_eta"] == 0.5 and stats["i8_fp_eta"] == 0
     assert stats["joint_fn_overlap_n"] == 2 and stats["joint_fn_remaining_overlap_n"] == 0
     assert stats["i8_fn_remaining_n"] == 2
-    assert loss.item() == pytest.approx(0.075 * math.log(2))
+    assert loss.item() == pytest.approx(0.6 / (4 * 1.3) * math.log(2))
     loss.backward()
     assert v.grad is None
     assert torch.count_nonzero(m.grad) == 2
-    torch.testing.assert_close(m.grad[0, 1, 3:5], torch.tensor([-0.025, -0.0125]))
+    torch.testing.assert_close(m.grad[0, 1, 3:5], torch.tensor([-0.4, -0.2]) / (8 * 1.3))
     torch.testing.assert_close(m.grad.abs().sum(), stats["i8_fn_margin_grad_sum"])
     selected[:, 0] = True
     for data in (evidence, {"scales": []}):
@@ -174,6 +175,10 @@ def test_e8_bidirectional_costs_merging_and_negative_net_veto():
     loss, st, _ = _ecsr(m, mask, plus, minus)
     assert set(st) == set(E8_MODULE_FIELDS)
     assert st["e8_fn_plus_flip_positive_u_n"] == 10
+    assert st["e8_fp_plus_harm_n"] == st["e8_fn_minus_harm_n"] == 2
+    assert st["e8_fn_plus_vetoed_n"] == 10 and st["e8_fn_minus_vetoed_n"] == 0
+    assert st["e8_fn_plus_reward_sum"] == 0
+    assert st["e8_fn_minus_reward_sum"].item() == pytest.approx(10 * 8 / 12)
     assert st["e8_fn_plus_rewarded_n"] == 0 and st["e8_fn_minus_rewarded_n"] == 10
     assert st["e8_fn_flip_any_n"] == st["e8_fn_rewarded_n"] == 10
     assert st["e8_fn_reward_sum"].item() == pytest.approx(10 * 8 / 12)
@@ -221,8 +226,97 @@ def test_e8_damaged_weak_neighbour_protected_once_even_with_two_windows_and_two_
     loss, st, _ = _ecsr(m, mask, replay, replay)
     assert st["e8_boundary_pairs_n"] == 0 and st["e8_tn_n"] == 1
     assert st["e8_interv_win_n"] == 2
+    assert st["e8_fp_plus_harm_n"] == st["e8_fp_minus_harm_n"] == 2
     loss.backward()
     assert m.grad[0, 5, 16].item() == pytest.approx(0.125 * torch.sigmoid(torch.tensor(-0.2)).item())
+
+
+@pytest.mark.parametrize("distance", [2, 3, 4, 5])
+def test_e8_outer_fp_pair_margin_gradients_stop_at_four_pixels(distance):
+    mask = torch.zeros(1, 16, 16, dtype=torch.long)
+    mask[0, 5, 5 + distance] = 1
+    m = torch.full_like(mask, -2., dtype=torch.float)
+    m[0, 5, 5], m[0, 5, 5 + distance] = 0.2, 0.3
+    m.requires_grad_()
+    loss, st, _ = _ecsr(m, mask)
+    assert st["e8_boundary_pairs_1px_n"] == 0
+    assert st["e8_boundary_pairs_2_4px_n"] == int(distance <= 4)
+    assert st["e8_fp_2_4px_sel_n"] == st["e8_fp_2_4px_paired_n"] == int(distance <= 4)
+    mix = 0.25 if distance <= 4 else 0.
+    point, delta = torch.tensor(0.2), torch.tensor(0.9)
+    expected = 0.5 * ((1 - mix) * F.softplus(point) + mix * F.softplus(delta))
+    torch.testing.assert_close(loss, expected)
+    loss.backward()
+    pair_grad = 0.5 * mix * delta.sigmoid()
+    torch.testing.assert_close(m.grad[0, 5, 5], 0.5 * (1 - mix) * point.sigmoid() + pair_grad)
+    torch.testing.assert_close(m.grad[0, 5, 5 + distance], -pair_grad)
+    torch.testing.assert_close(m.grad.abs().sum(), st["e8_fix_grad_sum"])
+
+
+def test_e8_long_pair_can_start_at_one_pixel_from_gt():
+    mask = torch.zeros(1, 16, 16, dtype=torch.long)
+    mask[0, 6, 6:8] = 1
+    m = torch.full_like(mask, -2., dtype=torch.float)
+    m[0, 6, 5:8] = torch.tensor([0.3, 2., 0.2])
+    _, st, _ = _ecsr(m, mask)
+    # The weak TP is two pixels away but the FP itself touches the GT.
+    assert st["e8_boundary_pairs_2_4px_n"] == 1
+    assert st["e8_fp_2_4px_sel_n"] == st["e8_fp_2_4px_paired_n"] == 0
+
+
+def test_e8_joint_degree_and_outer_choice_by_distance_margin_then_offset():
+    mask = torch.zeros(1, 16, 16, dtype=torch.long)
+    mask[0, 5, 5] = 1
+    m = torch.full_like(mask, -2., dtype=torch.float)
+    m[0, 5, 5] = 0
+    m[0, 5, 4] = -0.2  # valid unit-distance TN
+    m[0, 3, 4] = m[0, 3, 6] = -0.4
+    m[0, 5, 3] = -0.1
+    m[0, 5, 2] = -0.9
+    m[0, 4, 7] = -0.95
+    plus = m.clone()
+    plus[0, 4, 7] = 1  # strongest ring-2 TN is already protected
+    m.requires_grad_()
+    loss, st, _ = _ecsr(m, mask, plus)
+    assert st["e8_boundary_pairs_1px_n"] == st["e8_boundary_pairs_2_4px_n"] == 1
+    assert st["e8_boundary_neighbours_n"] == 2
+    loss.backward()
+    # The two chosen references share one anchor, each with alpha=1/2.
+    torch.testing.assert_close(m.grad[0, 5, 4], 0.0625 * torch.sigmoid(torch.tensor(0.8)))
+    torch.testing.assert_close(m.grad[0, 3, 4], 0.0625 * torch.sigmoid(torch.tensor(0.6)))
+    assert m.grad[0, 3, 6] == m.grad[0, 5, 3] == m.grad[0, 5, 2] == 0
+    torch.testing.assert_close(m.grad[0, 4, 7], 0.125 * torch.sigmoid(torch.tensor(-0.95)))
+
+
+def test_e8_interior_steps_change_mix_without_gradients_to_seed():
+    mask = torch.ones(1, 5, 16, dtype=torch.long)
+    m = torch.full_like(mask, -2., dtype=torch.float)
+    m[0, 2, 1] = 2
+    m.requires_grad_()
+    loss, st, _ = _ecsr(m, mask)
+    assert st["e8_interior_1_4_supported_n"] == 14
+    assert st["e8_interior_5_8_supported_n"] == 12
+    assert st["e8_interior_supported_n"] == 26
+    loss.backward()
+    assert m.grad[0, 2, 1] == 0
+    for distance, mix in ((4, 0.25), (5, 0.125), (8, 0.125), (9, 0.)):
+        # One 16x16 window containing 79 errors and a single TP clipped to one.
+        expected = -0.5 / 79 * ((1 - mix) * torch.tensor(2.).sigmoid() + mix * torch.tensor(3.).sigmoid())
+        torch.testing.assert_close(m.grad[0, 2, 1 + distance], expected)
+    torch.testing.assert_close(m.grad.abs().sum(), st["e8_fix_grad_sum"])
+
+
+@pytest.mark.parametrize("barrier", [0, 255])
+def test_e8_first_arrival_mean_does_not_cross_background_or_ignore(barrier):
+    mask = torch.ones(1, 5, 12, dtype=torch.long)
+    mask[:, :, 7] = barrier
+    m = torch.zeros_like(mask, dtype=torch.float)
+    m[0, 2, 1], m[0, 2, 5] = 0.4, 0.8
+    main = _main(m)
+    state = ECSRV8().select(main, mask, generator=_gen())
+    target, mix, _, _ = _interior_targets(m, state["y"], state["pred"], state["selected"][:, 0])
+    torch.testing.assert_close(target[0, 2, 2:5], torch.tensor([0.4, 0.6, 0.8]))
+    assert not mix[:, :, 8:].any() and not target[:, :, 8:].any()
 
 
 def test_e8_fp_pair_and_interior_detached_clipped_support():

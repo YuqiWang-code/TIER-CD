@@ -25,6 +25,12 @@ def test_plan_and_queue_preflight(tmp_path, monkeypatch, capsys):
     assert "51 tasks" in capsys.readouterr().out
     assert not list(tmp_path.iterdir())
     plan["stages"]["main"]["approved"] = False
+    paused = tmp_path / "paused.json"
+    paused.write_text(json.dumps(plan))
+    monkeypatch.setenv("APPROVED", "1")
+    assert queue.main([*args, "--plan", str(paused)]) == 2
+    assert "not approved" in capsys.readouterr().err
+    assert not (tmp_path / "v1_tier").exists()
     with pytest.raises(queue.QueueError, match="not approved"):
         queue.stage_arms(plan, "main")
     with pytest.raises(queue.QueueError, match="does not match"):
@@ -41,7 +47,8 @@ def test_plan_and_queue_preflight(tmp_path, monkeypatch, capsys):
     assert "train:E_SYSU" in by_id["diagnose:ALL_SYSU:best"]["depends_on"]
 
 
-@pytest.mark.parametrize("failure", ["gate", "mode", "protocol", "kind", "gradient"])
+@pytest.mark.parametrize("failure", ["gate", "mode", "protocol", "kind", "gradient",
+                                     "revision", "normalization", "boundary", "interior"])
 def test_plan_drift_rejected(tmp_path, failure):
     plan = queue.load_plan(queue.PLAN)
     if failure == "gate":
@@ -52,6 +59,14 @@ def test_plan_drift_rejected(tmp_path, failure):
         plan["diagnostics"]["reference_kind"] = "best"
     elif failure == "gradient":
         plan["diagnostics"]["grad_epochs"] = [10, 59]
+    elif failure == "revision":
+        plan["impl_version"] = "run8-evidence-1"
+    elif failure == "normalization":
+        plan["modules"]["ictpd"]["normalization"] = "raw_mass"
+    elif failure == "boundary":
+        plan["modules"]["ecsr"]["boundary_radii"] = [1]
+    elif failure == "interior":
+        plan["modules"]["ecsr"]["interior_outer_scale"] = 1
     else:
         plan["protocol"]["epochs"] = 5
     path = tmp_path / "plan.json"
@@ -74,7 +89,7 @@ def test_training_commands_parse_and_validate(tmp_path):
         assert args.run8_prefix == (t["kind"] == "prefix")
         assert args.epochs == 200 and args.workers > 0
         assert bool(args.ictpd_bank) == (t["arm"] in ("I", "ALL"))
-        assert args.run == t["run"] and args.impl_version == "run8-evidence-1"
+        assert args.run == t["run"] and args.impl_version == "run8-evidence-2"
 
 
 def test_diagnostic_commands_match_reference_kind(tmp_path):
@@ -138,7 +153,7 @@ def write_run(root, arm, i_tp=780):
     innovation = {k: arm[k] for k in ("ictpd_mode", "ecsr_mode", "ictpd_weight", "ecsr_weight",
                                       "ictpd_student_start", "ecsr_student_start")}
     innovation.update(policy="pulse", start=5, ramp=5, decay_start=30, end=60, evidence_start=10)
-    obj = dict(run=arm["run"], dataset=arm["dataset"], seed=42, impl_version="run8-evidence-1",
+    obj = dict(run=arm["run"], dataset=arm["dataset"], seed=42, impl_version="run8-evidence-2",
                eval_split="val", protocol="strict", test_pending=True, pairing_ok=True,
                prefix_run=f"Run8_PREFIX_{arm['label']}_seed42_strict", epochs=epoch_count, epochs_planned=200,
                innovation=innovation, router_mode="off", best_epoch=best, best_f1=metrics[best]["f1"],
@@ -154,7 +169,8 @@ def write_run(root, arm, i_tp=780):
         probe = dict(ictpd_ratio=0.1, ictpd_cos=0.5, ecsr_ratio=0.2, ecsr_cos=0.4,
                      ictpd_ecsr_cos=0.3, joint_fn_n=10, joint_fp_n=7)
         (folder / "grad_diag.jsonl").write_text("\n".join(
-            json.dumps(dict(probe, epoch=e, step=s)) for e in (10, 20, 30, 59) for s in (0, 50, 99)))
+            json.dumps(dict(probe, epoch=e, step=s, ictpd_ratio=e / 100 + s / 1000))
+            for e in (10, 20, 30, 59) for s in (0, 50, 99)))
         data = []
         for epoch in range(5, 60):
             entry = {"epoch": epoch}
@@ -172,6 +188,16 @@ def write_run(root, arm, i_tp=780):
         trans.update({"base_" + c: n for c, n in base.items()})
         empty = {name: 0 for name in trans}
         normal = {"global": trans, "selected_errors": empty, "region_remainder": empty, "outside_region": trans}
+        groups = dict(fn_interior=1, fn_edge=0, fp_near=0, fp_far=1)
+        normal.update({g: {**empty, "base_" + g[:2]: val} for g, val in groups.items()})
+        bins = {}
+        for signal in ("support", "opposite", "zero", "i7"):
+            for group in ("fn_interior", "fp_far"):
+                for band in ("lt1", "1_to_2", "ge2"):
+                    n = int(band == "lt1")
+                    count = n if signal == "zero" else 0
+                    bins[f"{signal}/{group}/{band}"] = dict(eligible=n, remaining_eligible=n,
+                                                           positive=count, residual=count, corrected=0)
         e_ref = dict(available=arm["arm"] == "ALL")
         if e_ref["available"]:
             e_ref.update(reference={**ref, "run": ref["run"].replace("_B_", "_E_")},
@@ -180,17 +206,19 @@ def write_run(root, arm, i_tp=780):
         if previous["available"]:
             pk = queue.PREVIOUS_KIND[k]
             previous.update(reference=dict(run=arm["run"], kind=pk, epoch=int(pk[6:])),
-                            normal_transitions=normal)
+                            normal_transitions=normal, support_comparison={"bins": bins})
         local = dict(plus=normal, minus=normal)
         evidence = epoch >= 10 and arm["ictpd_mode"] != "off"
         diag = dict(schema="run8-diagnostics-1", run=arm["run"], dataset=arm["dataset"], split="val",
                     subset=dict(size=256, seed=42, fingerprint=arm["dataset"]), checkpoint=dict(epoch=epoch, kind=k),
-                    error_subtypes={"whole_miss_px": 0}, elapsed_seconds=2, backbone=base,
+                    error_groups=groups, error_subtypes={"whole_miss_px": 0}, elapsed_seconds=2, backbone=base,
                     e_reference_comparison=e_ref, cross_epoch=previous,
                     photometric_perturbation=dict(available=True, candidate=normal, reference=normal),
                     ictpd_v8=dict(evidence_strata=dict(available=evidence, student_weighting={"fn_interior": {}},
+                                                      support_comparison={"bins": bins},
                                                       n_background_flip={"available": False})),
-                    ecsr_v8=dict(available=epoch >= 5 and arm["ecsr_mode"] != "off", scalars={"e8_fix": 0},
+                    ecsr_v8=dict(available=epoch >= 5 and arm["ecsr_mode"] != "off",
+                                 scalars=dict.fromkeys(summary.E8_MODULE_FIELDS, 0),
                                  own_selection_coverage={"small_objects": {}}, local_perturbation=local),
                     reference_comparison=dict(reference=ref, normal_transitions=normal, local_perturbation=local))
         (folder / f"diagnostics_val_{k}.json").write_text(json.dumps(diag))
@@ -212,6 +240,13 @@ def test_summary_preserves_prefix_best_and_requires_both_increments(tmp_path):
         assert pair["cost"]["phases"]["10-59"]["seconds_per_epoch"] == 2
         assert pair["precision_budget"]["maximum_delta_fp"] == 4
         assert len(pair["gradients"]) == 12
+        medians = pair["gradient_medians_by_epoch"]
+        assert list(medians) == ["10", "20", "30", "59"]
+        assert medians["10"]["ictpd_ratio"] == pytest.approx(0.15)
+        assert medians["59"]["ictpd_ratio"] == pytest.approx(0.64)
+        assert info["arms"]["B"]["gradient_medians_by_epoch"] == {}
+        assert pair["diagnostics"]["last"]["previous_support_bins"]["zero/fn_interior/lt1"]["residual"] == 1
+        assert pair["diagnostics"]["best"]["structure"]["e8_boundary_pairs_2_4px_n"] == 0
         assert "ictpd" not in pair["training_intervals"]["5-9"]
         assert "5-9" not in info["arms"]["I"]["training_intervals"]
         assert info["arms"]["B"]["training_intervals"] == {}
@@ -244,11 +279,16 @@ def test_training_intervals_pool_raw_denominators_and_separate_probes(tmp_path):
     rows = [json.loads(line) for line in path.read_text().splitlines()]
     rows[0].update(e8_boundary_pairs_n=17)
     rows[5].update(i8_fn_px_n=2, i8_fn_positive_n=2, i8_fn_remaining_n=1, i8_fn_raw_mass_sum=1,
+                   i8_fn_remaining_px_n=1, i8_fn_z_before=2, i8_fn_uncompensated_margin_grad_sum=0.1,
+                   e8_boundary_pairs_2_4px_n=7, e8_interior_5_8_supported_n=1,
+                   e8_fp_2_4px_sel_n=5, e8_fp_2_4px_paired_n=3,
+                   e8_fn_plus_harm_n=2, e8_fp_minus_vetoed_n=2, e8_fn_plus_reward_sum=1.5,
                    i8_fn_residual_mass_sum=0.5, i8_fn_z=1, i8_fn_eta=0.5, i8_fn_pre_grad_sum=0.4,
                    i8_fn_margin_grad_sum=0.2, i8_fn_weighted_margin_grad_sum=0.00032,
                    e8_fn_interior_px_n=2, e8_fn_interior_sel_n=2, e8_interior_supported_n=1,
                    e8_fn_n=2, e8_fn_rewarded_n=2, e8_fix_grad_sum=3, e8_keep_grad_sum=1)
     rows[6].update(i8_fn_px_n=8, i8_fn_positive_n=4, i8_fn_raw_mass_sum=3, i8_fn_z=3,
+                   i8_fn_remaining_px_n=2, i8_fn_z_before=3, e8_fn_plus_reward_sum=1,
                    e8_fn_interior_px_n=8, e8_fn_interior_sel_n=3, e8_fn_n=3, e8_fix_grad_sum=1)
     path.write_text("\n".join(json.dumps(row) for row in rows))
     probes = [dict(epoch=epoch, ictpd_ratio=ratio) for epoch, ratio in ((10, 0.1), (20, 0.3), (30, 0.7))]
@@ -259,6 +299,12 @@ def test_training_intervals_pool_raw_denominators_and_separate_probes(tmp_path):
     i, e = active["ictpd"], active["ecsr"]
     assert i["i8_fn_positive_fraction"] == 0.6 and i["i8_fn_residual_mass_fraction"] == 0.125
     assert i["i8_fn_z"] == 0.2 and i["i8_fn_eta"] == 0.025
+    assert i["i8_fn_z_before"] == 0.25 and i["i8_fn_remaining_px_n"] == 3
+    assert i["i8_fn_uncompensated_margin_grad_sum"] == 0.1
+    assert e["e8_boundary_pairs_2_4px_n"] == 7 and e["e8_interior_5_8_supported_n"] == 1
+    assert e["e8_fn_plus_harm_n"] == 2 and e["e8_fp_minus_vetoed_n"] == 2
+    assert e["e8_fn_plus_reward_sum"] == 2.5
+    assert e["e8_fp_2_4px_paired_fraction"] == 0.6
     assert i["i8_fn_margin_grad_sum"] == 0.2 and i["i8_fn_weighted_margin_grad_sum"] == 0.00032
     assert i["i8_fp_positive_fraction"] is None and i["i8_fp_residual_mass_fraction"] is None
     assert e["e8_fn_interior_coverage"] == 0.5 and e["e8_interior_supported_fraction"] == 0.2
@@ -380,6 +426,52 @@ def test_reject_wrong_previous_weight_and_wrong_reference_partitions(tmp_path):
     report = summary.build_report(plan, queue.PLAN, tmp_path)
     assert set(report["incomplete_arms"]) == {"I_SYSU", "ALL_LEVIR", "E_SYSU"}
     assert not report["recommend_seed_confirmation"]
+
+
+def test_checkpoints_must_match_independently_recorded_reference_counts(tmp_path):
+    plan = queue.load_plan(queue.PLAN)
+    for arm in plan["prefixes"] + plan["arms"]:
+        write_run(tmp_path, arm)
+    for name, kind, role in (
+        ("I_SYSU", "best", "reference_comparison"),
+        ("ALL_LEVIR", "best", "e_reference_comparison"),
+        ("E_SYSU", "last", "cross_epoch"),
+        ("E_LEVIR", "epoch_030", "reference_comparison"),
+    ):
+        file = next(tmp_path.glob(f"v1_tier/Run8_{name}*/*/diagnostics_val_{kind}.json"))
+        data = json.loads(file.read_text())
+        parts = data[role]["normal_transitions"]
+        if name == "E_LEVIR":
+            parts["fn_interior"]["base_fn"] = 0
+            parts["fn_edge"]["base_fn"] = 1
+        else:
+            for part in ("global", "outside_region"):
+                parts[part].update(base_tp=0, base_fn=2, fn_to_tp=1)
+            parts["fn_edge"].update(base_fn=1, fn_to_tp=1)
+        # Local identities still hold. The separate reference file is decisive.
+        summary._check_transitions(parts, data["backbone"])
+        file.write_text(json.dumps(data))
+    report = summary.build_report(plan, queue.PLAN, tmp_path)
+    assert set(report["incomplete_arms"]) == {"I_SYSU", "ALL_LEVIR", "E_SYSU", "E_LEVIR"}
+    assert all("counts differ" in report["arms"][name]["errors"][0] for name in report["incomplete_arms"])
+    assert not report["all_pass_both_datasets"]
+
+
+def test_empty_evidence_is_an_explicit_control_at_both_time_points(tmp_path):
+    plan = queue.load_plan(queue.PLAN)
+    for arm in plan["prefixes"] + plan["arms"]:
+        write_run(tmp_path, arm)
+    for name in ("I_LEVIR", "ALL_SYSU"):
+        path = next(tmp_path.glob(f"v1_tier/Run8_{name}*/*/diagnostics_val_epoch_030.json"))
+        data = json.loads(path.read_text())
+        if name.startswith("I_"):
+            del data["ictpd_v8"]["evidence_strata"]["support_comparison"]["bins"]["zero/fp_far/ge2"]
+        else:
+            data["cross_epoch"]["support_comparison"]["bins"]["zero/fn_interior/lt1"]["residual"] = 0
+        path.write_text(json.dumps(data))
+    report = summary.build_report(plan, queue.PLAN, tmp_path)
+    assert set(report["incomplete_arms"]) == {"I_LEVIR", "ALL_SYSU"}
+    assert not report["complete"]
 
 
 def test_missing_gradient_signal_is_not_a_zero_cosine(tmp_path):

@@ -4,7 +4,7 @@
 
 ## 最新实验
 
-[Run8 双时相证据与结构修复分工](v1_tier/Run8_设计与执行记录.md)已完成代码与验证准备。[主阶段](v1_tier/Run8_plan.json)已批准，等待 GPU1 上的 QuadTally-CD Run2-A 与 CASA-CD Run9 结束后串行执行两库八组。
+[Run8 双时相证据与结构修复分工](v1_tier/Run8_设计与执行记录.md)采用 `run8-evidence-2`，已完成服务器 CPU 冒烟与固定样本重算。[主阶段](v1_tier/Run8_plan.json)待重新批准，自动排队暂停，两库八组尚未启动。
 
 [Run7 配对消融](v1_tier/Run7_设计与执行记录.md) 于 2026-12-27 完成。两库八组 strict-val 均已写入[指标表](../experiment_metrics.xlsx)，[正式报告](v1_tier/Run7_main_report.json)收录 40 份诊断的汇总与门控判定。SYSU-ALL 六项齐升，两库 ALL 均未达到 F1 提升 0.50 pp 的要求。
 

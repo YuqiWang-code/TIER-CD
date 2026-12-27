@@ -278,7 +278,9 @@ def _check_run6_identity(version: str, run: str, dataset: str, parsed: dict, cfg
         raise RuntimeError(f"{run}: config.seed={cfg.get('seed')!r} != run seed {meta['seed']}")
     if cfg.get("dataset") != dataset:
         raise RuntimeError(f"{run}: config.dataset={cfg.get('dataset')!r} != {dataset!r}")
-    expected_impl = f"{phase.lower()}-evidence-1" if paired else EXPECTED_RUN6_IMPL
+    expected_impl = {"Run7": "run7-evidence-1", "Run8": "run8-evidence-2"}.get(phase, EXPECTED_RUN6_IMPL)
+    if phase == "Run8" and summary.get("impl_version") != expected_impl:
+        raise RuntimeError(f"{run}: summary.impl_version must be {expected_impl}")
     if cfg.get("impl_version") != expected_impl:
         raise RuntimeError(
             f"{run}: config.impl_version={cfg.get('impl_version')!r}, need {expected_impl!r}"

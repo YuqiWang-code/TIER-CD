@@ -3,12 +3,13 @@
   "run": "Run8",
   "version": "v1_tier",
   "created": "2026-12-27",
+  "updated": "2026-12-28",
   "source_doc": {
     "path": "docs/temporary/TIER-CD_Run8_双时相证据与结构修复分工及基线稳定化方案.md"
   },
   "gpu": 1,
   "min_free_mib": 8000,
-  "impl_version": "run8-evidence-1",
+  "impl_version": "run8-evidence-2",
   "resume": "none",
   "seed": 42,
   "datasets": [
@@ -321,7 +322,7 @@
   },
   "stages": {
     "main": {
-      "approved": true,
+      "approved": false,
       "prefixes": [
         "PREFIX_LEVIR",
         "PREFIX_SYSU"
@@ -348,6 +349,7 @@
       "evidence": "fused_GT_support",
       "exclude_selected_errors": true,
       "mass_floor": 0.25,
+      "normalization": "max(1, (raw_mass + residual_mass) / 2, mass_floor * remaining_px_n)",
       "gradient_cap": "mean_directional_mass"
     },
     "ecsr": {
@@ -360,6 +362,11 @@
       "protect_weight": 0.25,
       "repair_gain": 0.5,
       "structure_mix": 0.25,
+      "boundary_radii": [1, 2, 3, 4],
+      "boundary_outer_max_pairs": 1,
+      "interior_steps": [4, 8],
+      "interior_outer_scale": 0.5,
+      "interior_connectivity": 8,
       "require_nonnegative_fn_fp": true
     }
   }

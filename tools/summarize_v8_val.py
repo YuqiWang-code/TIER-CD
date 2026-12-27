@@ -14,6 +14,7 @@ if not __package__:
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from models.innovations.common import InnovationStats
+from models.innovations.ecsr_v7 import GROUP_NAMES
 from models.innovations.ecsr_v8 import E8_MODULE_FIELDS, summarize_e8_stats
 from models.innovations.ictpd_v8 import I8_MODULE_FIELDS, summarize_i8_stats
 from models.metrics import metrics_from_counts
@@ -64,7 +65,7 @@ def read_summary(plan, arm, path):
     proto = plan["protocol"]
     epochs = proto["prefix_epochs"] if arm["arm"] == "PREFIX" else proto["epochs"]
     required = dict(run=arm["run"], dataset=arm["dataset"], seed=plan["seed"], protocol="strict",
-                    eval_split="val", router_mode="off", test_pending=True, impl_version="run8-evidence-1",
+                    eval_split="val", router_mode="off", test_pending=True, impl_version=plan["impl_version"],
                     epochs=epochs, epochs_planned=proto["epochs"], pairing_ok=True,
                     prefix_run=f"Run8_PREFIX_{arm['label']}_seed42_strict")
     for key, value in required.items():
@@ -86,6 +87,7 @@ def read_summary(plan, arm, path):
     return s, rows, best
 
 
+CONFUSION = ("tp", "fp", "fn", "tn")
 TRANSITIONS = ("fn_to_tp", "tp_to_fn", "fp_to_tn", "tn_to_fp")
 REGIONS = ("selected_errors", "region_remainder", "outside_region")
 
@@ -97,7 +99,7 @@ def _check_reference(section, run, kind, epoch):
 
 
 def _check_transitions(parts, target):
-    """The disjoint regions must recover the global changes and candidate counts."""
+    """Recover independent reference counts from the regions and error groups."""
     trans = parts["global"]
     for key in (*TRANSITIONS, "base_tp", "base_tn", "base_fp", "base_fn"):
         if sum(parts[r][key] for r in REGIONS) != trans[key]:
@@ -107,6 +109,33 @@ def _check_transitions(parts, target):
     for key, delta in (("tp", delta_tp), ("fn", -delta_tp), ("fp", delta_fp), ("tn", -delta_fp)):
         if trans["base_" + key] + delta != target[key]:
             raise SummaryError(f"inconsistent {key} transition count")
+    base = {k: trans["base_" + k] for k in CONFUSION}
+    for side, repaired in (("fn", "fn_to_tp"), ("fp", "fp_to_tn")):
+        groups = [parts[g] for g in GROUP_NAMES if g.startswith(side)]
+        if (sum(group["base_" + side] for group in groups) != base[side]
+                or sum(group[repaired] for group in groups) != trans[repaired]):
+            raise SummaryError(f"inconsistent {side} error-group transitions")
+    return {**base, **{g: parts[g]["base_" + g[:2]] for g in GROUP_NAMES}}
+
+
+def _support_bins(section, source, temporal=False):
+    """The three evidence signs partition each margin band before and after E."""
+    bins = section["support_comparison"]["bins"]
+    for group in ("fn_interior", "fp_far"):
+        total = 0
+        for band in ("lt1", "1_to_2", "ge2"):
+            rows = [bins[f"{name}/{group}/{band}"] for name in ("support", "opposite", "zero", "i7")]
+            n = rows[0]["eligible"]
+            remaining = rows[0]["remaining_eligible"]
+            if (any((r["eligible"], r["remaining_eligible"]) != (n, remaining) for r in rows)
+                    or sum(r["positive"] for r in rows[:3]) != n
+                    or sum(r["residual"] for r in rows[:3]) != remaining
+                    or temporal and any(not 0 <= r["corrected"] <= r["residual"] for r in rows)):
+                raise SummaryError(f"inconsistent evidence partition for {group}/{band}")
+            total += n
+        if total != source[group]:
+            raise SummaryError(f"{group} evidence bands do not match reference errors")
+    return bins
 
 
 def read_diagnostic(path, arm, kind, epoch, ref_epoch, e_epoch=None):
@@ -121,16 +150,21 @@ def read_diagnostic(path, arm, kind, epoch, ref_epoch, e_epoch=None):
         raise SummaryError(f"{kind} candidate checkpoint mismatch")
     _check_reference(d["reference_comparison"], f"Run8_B_{arm['label']}_seed42_strict", kind, ref_epoch)
     trans = d["reference_comparison"]["normal_transitions"]["global"]
-    _check_transitions(d["reference_comparison"]["normal_transitions"], d["backbone"])
+    backbone = {k: d["backbone"][k] for k in CONFUSION}
+    groups = {g: d["error_groups"][g] for g in GROUP_NAMES}
+    if (groups["fn_interior"] + groups["fn_edge"] != backbone["fn"]
+            or groups["fp_near"] + groups["fp_far"] != backbone["fp"]):
+        raise SummaryError(f"{kind} error groups differ from candidate counts")
+    sources = {"B": _check_transitions(d["reference_comparison"]["normal_transitions"], backbone)}
     counts = {k: trans[k] for k in TRANSITIONS}
-    extra = {}
+    extra = dict(backbone=backbone, error_groups=groups, reference_counts=sources)
     e = d["e_reference_comparison"]
     if e["available"] != (arm["arm"] == "ALL"):
         raise SummaryError(f"{kind} only ALL must compare against E")
     if e["available"]:
         _check_reference(e, f"Run8_E_{arm['label']}_seed42_strict", kind, e_epoch)
         parts = e["normal_transitions"]
-        _check_transitions(parts, d["backbone"])
+        sources["E"] = _check_transitions(parts, backbone)
         extra["e_reference_epoch"] = e_epoch
         extra["e_transitions"] = {k: parts[k] for k in ("global", *REGIONS)}
     previous = d["cross_epoch"]
@@ -139,7 +173,7 @@ def read_diagnostic(path, arm, kind, epoch, ref_epoch, e_epoch=None):
     if previous["available"]:
         pk = PREVIOUS_KIND[kind]
         _check_reference(previous, arm["run"], pk, int(pk[6:]))
-        _check_transitions(previous["normal_transitions"], d["backbone"])
+        sources["previous"] = _check_transitions(previous["normal_transitions"], backbone)
         extra["previous_epoch"] = int(pk[6:])
     if arm["arm"] == "B" and any(counts.values()):
         raise SummaryError(f"B self-transitions must be zero for {kind}")
@@ -152,12 +186,20 @@ def read_diagnostic(path, arm, kind, epoch, ref_epoch, e_epoch=None):
             raise SummaryError(f"{kind} missing {role} local transitions")
     if not d["error_subtypes"] or not repair["own_selection_coverage"]:
         raise SummaryError(f"{kind} missing error breakdown or coverage")
-    if arm["ecsr_mode"] != "off" and epoch >= 5 and not (repair["available"] and repair["scalars"]):
-        raise SummaryError(f"{kind} missing E8 repair statistics")
+    if arm["ecsr_mode"] != "off" and epoch >= 5:
+        fields = ("e8_boundary_pairs_1px_n", "e8_boundary_pairs_2_4px_n",
+                  "e8_fp_2_4px_sel_n", "e8_fp_2_4px_paired_n",
+                  "e8_interior_1_4_supported_n", "e8_interior_5_8_supported_n")
+        if not repair["available"] or not all(k in repair["scalars"] for k in fields):
+            raise SummaryError(f"{kind} missing E8 repair statistics")
+        extra["structure"] = {k: repair["scalars"][k] for k in fields}
     if arm["ictpd_mode"] != "off" and epoch >= 10:
         strata = d["ictpd_v8"]["evidence_strata"]
         if not (strata["available"] and strata["student_weighting"] and strata["n_background_flip"]):
             raise SummaryError(f"{kind} missing I8 evidence diagnostics")
+        extra["support_bins"] = _support_bins(strata, groups)
+        if previous["available"]:
+            extra["previous_support_bins"] = _support_bins(previous, sources["previous"], temporal=True)
     return dict(epoch=epoch, reference_epoch=ref_epoch, transitions=counts,
                 subset_fingerprint=d["subset"]["fingerprint"],
                 net_fn_repaired=counts["fn_to_tp"] - counts["tp_to_fn"],
@@ -309,6 +351,10 @@ def analyze_run(plan, arm, output_root, histories):
             result["gradients"] = read_gradients(
                 folder, arm, plan["diagnostics"]["grad_epochs"], summary["steps_per_epoch"])
             result["gradient_medians"] = _gradient_medians(result["gradients"])
+            result["gradient_medians_by_epoch"] = {
+                str(e): _gradient_medians([p for p in result["gradients"] if p["epoch"] == e])
+                for e in sorted({p["epoch"] for p in result["gradients"]})
+            }
             result["training_intervals"] = _training_intervals(folder, arm, result["gradients"])
             result["intervals"] = _paired_trajectory(rows, base)
             result["phase_best"] = {
@@ -353,13 +399,19 @@ def build_report(plan, plan_path, output_root, stage="main", dry_run=False):
         ds_arms = [a for a in arms if a["dataset"] == ds]
         runs = {a["arm"]: by_id[a["id"]] for a in ds_arms}
         prefix = prefixes[f"PREFIX_{label}"]
-        if runs["B"]["status"] == "complete":
-            subset = runs["B"]["diagnostics"]["best"]["subset_fingerprint"]
-            for run in runs.values():
-                for kind, diag in run.get("diagnostics", {}).items():
-                    if diag["subset_fingerprint"] != subset:
-                        run["errors"].append(f"{kind} images differ from B validation subset")
+        # Each reference must agree with that model's own measurement on these images.
+        b_best = runs["B"].get("diagnostics", {}).get("best")
+        for run in runs.values():
+            for kind, diag in run.get("diagnostics", {}).items():
+                for role, counts in diag.pop("reference_counts").items():
+                    source, key = (run, PREVIOUS_KIND[kind]) if role == "previous" else (runs[role], kind)
+                    ref = source.get("diagnostics", {}).get(key)
+                    if ref and counts != {**ref["backbone"], **ref["error_groups"]}:
+                        run["errors"].append(f"{kind} {role} counts differ from {source['run']} {key}")
                         run["status"] = "incomplete"
+                if b_best and diag["subset_fingerprint"] != b_best["subset_fingerprint"]:
+                    run["errors"].append(f"{kind} images differ from B validation subset")
+                    run["status"] = "incomplete"
         ready = prefix["status"] == "complete" and all(r["status"] == "complete" for r in runs.values())
         decision = _dataset_gates(plan, ds_arms, by_id, label)
         all_ok = ready and all(decision["verdicts"]["ALL"][k] for k in

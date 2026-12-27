@@ -6,7 +6,7 @@ Triadic Intervention-based Evidence Disentanglement and Repair for Lightweight R
 
 > 本仓库是 TIER-CD 的科研工程仓库。文中所有指标均为**实际实验记录**或明确标注的**研究目标**；未实际运行的结论一律标注为“待验证”。
 >
-> **Run8 主阶段已批准，GPU1 排队**　两库各做 B/I/E/ALL 四组配对消融。ICTPD 监督 ECSR 选窗后剩余的内部漏检与远处误报，ECSR 在正常输出上处理边界和内部缺口。SYSU 四组从 epoch 60 起共用弱光度增强。部署沿用 C1。
+> **Run8 自动排队暂停，主阶段待重新批准**　两库各做 B/I/E/ALL 四组配对消融。ICTPD 对扣重后的剩余证据做质量补偿，ECSR 在 1 和 2–4 像素两层配对，沿前景逐层补齐内部缺口。SYSU 四组从 epoch 60 起共用弱光度增强。部署沿用 C1。
 >
 > [Run8 设计与执行记录](docs/experiments/v1_tier/Run8_设计与执行记录.md) · [预注册计划](docs/experiments/v1_tier/Run8_plan.json) · [启动与恢复](train_scripts/v1_tier/Run8/README.md)
 >
@@ -102,7 +102,7 @@ ECSR：真实误差引导的结构选择 / 反事实修复 / 区域与邻域保�
 | **Run5（E5_REGION/E5/I5）** | 🟡 代码、工具、脚本、plan 与文档就绪（404 tests，本地/服务器 smoke 通过）；**screen（B/P/R）已完成，P/R 未过全部门槛**；module（E5/I5）待审阅批准（[记录](docs/experiments/v1_tier/Run5_设计与执行记录.md)、[plan](docs/experiments/v1_tier/Run5_plan.json)） |
 | **Run6（ICTPD-v6 / ECSR-v6 2×2 消融）** | ✅ 8 臂训练、40 份诊断与汇总全部完成（2026-12-24 08:52 CST）；所有非 B 臂 `performance` 门 fail，`six_metrics_all_positive` 全 false；`module_contribution` 仅按 combined increment 规则 pass（LEVIR single_positive=false），test 未访问（[记录](docs/experiments/v1_tier/Run6_设计与执行记录.md)、[report](docs/experiments/v1_tier/Run6_main_report.json)、[plan](docs/experiments/v1_tier/Run6_plan.json)） |
 | **Run7（配对消融）** | ✅ GPU1 串行完成 [51/51 个任务](outputs/v1_tier/Run7_queue_state.json)，含 2 个前缀、8 组训练、40 份验证诊断和 1 次汇总。双数据集总门未通过，见[正式报告](docs/experiments/v1_tier/Run7_main_report.json)。 |
-| **Run8（证据与结构分工）** | 已通过八组 CPU 和 GPU1 BF16 冒烟测试。等待 QuadTally-CD Run2-A 与 CASA-CD Run9 结束后在 GPU1 串行执行 51 个任务，空闲显存门槛 8,000 MiB。 |
+| **Run8（证据与结构分工）** | `run8-evidence-2` 已通过全量回归和[服务器 CPU 冒烟测试](docs/experiments/v1_tier/Run8_cpu_smoke_v2.json)。新版 GPU1 BF16 待验证。未启动正式训练，计划串行 51 项，空闲显存门槛 8,000 MiB。 |
 | 最终 test（Run2–Run8） | ⏳ 未运行（未产生通过预注册门槛并冻结的候选）；Run1 test 已定稿 |
 
 ### 3.1 Run5 screen 指标（SYSU-CD-256 strict-val，seed 42，200 轮，GPU1）

@@ -13,6 +13,9 @@ from .ecsr_v7 import GROUP_NAMES, REPAIR_GAIN, SLOTS, _top_positive, error_group
 
 MODES = ("v8_full",)
 MIX = 0.25
+BOUNDARY_RADIUS = 4
+INTERIOR_STEPS = (4, 8)
+INTERIOR_OUTER_SCALE = 0.5
 DIRECTIONS = ("fn", "fp")
 FLIP_KEYS = ("flip_any", "flip_positive_u", "flip_safe", "rewarded")
 E8_MODULE_FIELDS = (
@@ -20,6 +23,9 @@ E8_MODULE_FIELDS = (
     "e8_fix_grad_sum", "e8_keep_grad_sum",
     "e8_images_n", "e8_interv_win_n", "e8_reserved_n", "e8_fn_win_n", "e8_fp_win_n",
     "e8_boundary_pairs_n", "e8_boundary_neighbours_n", "e8_interior_supported_n",
+    "e8_boundary_pairs_1px_n", "e8_boundary_pairs_2_4px_n",
+    "e8_fp_2_4px_sel_n", "e8_fp_2_4px_paired_n",
+    "e8_interior_1_4_supported_n", "e8_interior_5_8_supported_n",
 ) + tuple(
     f"e8_{name}_{key}" for name in GROUP_NAMES for key in (
         "px_n", "sel_n", "candidate_win_n", "sqrt_mass_sum", "quota_n", "weight_share",
@@ -32,10 +38,13 @@ E8_MODULE_FIELDS = (
         *(k + "_n" for k in FLIP_KEYS),
     )
 ) + tuple(
-    f"e8_{g}_{view}_{key}_n" for g in DIRECTIONS for view in ("plus", "minus")
-    for key in ("flip", "flip_positive_u", "flip_safe", "rewarded")
+    f"e8_{g}_{view}_{key}" for g in DIRECTIONS for view in ("plus", "minus")
+    for key in ("flip_n", "flip_positive_u_n", "flip_safe_n", "rewarded_n",
+                "harm_n", "vetoed_n", "reward_sum")
 )
-E8_FIELDS = E8_MODULE_FIELDS + ("e8_interior_supported_fraction", "e8_protect_grad_share") + tuple(
+E8_FIELDS = E8_MODULE_FIELDS + (
+    "e8_interior_supported_fraction", "e8_protect_grad_share", "e8_fp_2_4px_paired_fraction",
+) + tuple(
     f"e8_{name}_coverage" for name in GROUP_NAMES
 ) + tuple(
     f"e8_{g}_{key}_fraction" for g in DIRECTIONS for key in FLIP_KEYS
@@ -54,6 +63,8 @@ def summarize_e8_stats(stats):
         keep = out["e8_keep_grad_sum"]
         total = keep + out["e8_fix_grad_sum"]
         out["e8_protect_grad_share"] = keep / total if total else None
+        n = out["e8_fp_2_4px_sel_n"]
+        out["e8_fp_2_4px_paired_fraction"] = out["e8_fp_2_4px_paired_n"] / n if n else None
         n = out.get("e8_fn_interior_sel_n")
         out["e8_interior_supported_fraction"] = out["e8_interior_supported_n"] / n if n else None
         for g in DIRECTIONS:
@@ -102,6 +113,7 @@ def _replay_scores(state, plus, minus):
     tp = (pred & y).sum().float()
     f1 = 2 * tp / (y.sum() + (pred & state["valid"]).sum()).clamp_min(1)
     gh, gw = state["gh"], state["gw"]
+    windows = state["intervention_win"]
     reward = torch.zeros_like(errors, dtype=torch.float)
     protected = torch.zeros_like(good)
     any_flip, positive, safe = (torch.zeros_like(errors) for _ in range(3))
@@ -125,7 +137,13 @@ def _replay_scores(state, plus, minus):
         safe |= safe_flip
         for i, g in enumerate(DIRECTIONS):
             p = f"e8_{g}_{view}_"
-            stats[p + "flip_n"] = repaired[:, i].sum()
+            # Each central window owns its fixes. Overlapping halos each incur
+            # local damage, but the protection objective uses their union.
+            vetoed = (net[:, i] > 0) & (net[:, 1 - i] < 0)
+            stats[p + "flip_n"] = (fixed[:, i] * windows).sum()
+            stats[p + "harm_n"] = (harm[:, i] * windows).sum()
+            stats[p + "vetoed_n"] = (fixed[:, i] * vetoed * windows).sum()
+            stats[p + "reward_sum"] = r[:, i].sum()
             stats[p + "flip_positive_u_n"] = u_flip[:, i].sum()
             stats[p + "flip_safe_n"] = safe_flip[:, i].sum()
             stats[p + "rewarded_n"] = (r[:, i] > 0).sum()
@@ -140,57 +158,89 @@ def _sum_near(x, radius):
     return F.avg_pool2d(x.float(), 2 * radius + 1, stride=1, padding=radius, divisor_override=1)
 
 
-def _structure(m, state, protected):
-    """Mix selected boundary pairs and interior targets into the pointwise budget.
+@torch.no_grad()
+def _interior_targets(m, y, pred, interior):
+    """Propagate clipped interior TP margins on 8-connected foreground only."""
+    reached = interior_mask(y) & pred
+    target = reached * m.clamp(0, 1)
+    for step in range(1, INTERIOR_STEPS[1] + 1):
+        total, count = _sum_near(torch.stack((target, reached), dim=1), 1).unbind(1)
+        # Freeze on first arrival so a more distant TP cannot dilute local support.
+        new = y & ~reached & (count > 0)
+        target = torch.where(new, total / count.clamp_min(1), target)
+        reached |= new
+        if step == INTERIOR_STEPS[0]:
+            local = interior & reached
+    outer = interior & reached & ~local
+    mix = MIX * (local + INTERIOR_OUTER_SCALE * outer)
+    return target, mix, local.sum(), outer.sum()
 
-    The gradient map is absolute dL/dmargin per anchor. A boundary pair contributes
-    to both ends, always in the direction of the corresponding ground truth.
-    """
-    y = state["y"]
+
+@torch.no_grad()
+def _boundary_pairs(m, y, anchor, weak):
+    """Keep all unit-distance pairs and one reliable reference on the nearest outer ring."""
+    r = BOUNDARY_RADIUS
+    size = 2 * r + 1
+    b, row, col = anchor.nonzero(as_tuple=True)
+    # Tensor.unfold creates a strided view. Only selected anchors materialize a patch.
+    padded = F.pad(m.masked_fill(~weak, -1), (r, r, r, r), value=-1)
+    patches = padded.unfold(1, size, 1).unfold(2, size, 1)[b, row, col].flatten(1)
+    opposite = (patches > -1) & ((patches > 0) != y[b, row, col, None])
+    idx = torch.arange(size * size, device=m.device)
+    dy, dx = idx // size - r, idx % size - r
+    distance = torch.maximum(dy.abs(), dx.abs())
+    outer = opposite & (distance >= 2)
+    nearest = distance.expand_as(outer).masked_fill(~outer, r + 1).amin(1, keepdim=True)
+    # argmax breaks equal-margin ties in row-major order within this ring.
+    eligible = outer & (distance == nearest)
+    best = patches.abs().masked_fill(~eligible, -1).argmax(1, keepdim=True)
+    chosen = (opposite & (distance == 1)) | (eligible & (idx == best))
+    a, k = chosen.nonzero(as_tuple=True)
     h, w = y.shape[-2:]
+    i = ((b * h + row) * w + col)[a]
+    j = i + dy[k] * w + dx[k]
+    degree_i = chosen.sum(1)[a]
+    degree_j = torch.zeros(m.numel(), device=m.device, dtype=torch.long)
+    degree_j.scatter_add_(0, j, torch.ones_like(j))
+    alpha = torch.maximum(degree_i, degree_j[j]).float().reciprocal()
+    rings = distance[k]
+    counts = {
+        "e8_boundary_pairs_1px_n": (rings == 1).sum(),
+        "e8_boundary_pairs_2_4px_n": (rings >= 2).sum(),
+        "e8_boundary_neighbours_n": (degree_j > 0).sum(),
+    }
+    counts["e8_boundary_pairs_n"] = counts["e8_boundary_pairs_1px_n"] + counts["e8_boundary_pairs_2_4px_n"]
+    return i, j, alpha, counts
+
+
+def _structure(m, state, protected):
+    """Replace part of each point loss and account for both pair endpoints."""
+    y = state["y"]
     interior, edge, near, _ = state["selected"].unbind(1)
-    with torch.no_grad():
-        tp = interior_mask(y) & state["pred"]
-        target = _sum_near(tp * m.clamp(0, 1), PROTECT_RADIUS)
-        target = target / _sum_near(tp, PROTECT_RADIUS).clamp_min(1)
-        inside = interior & (target > 0)
-        # An FP at distance 2-4 cannot have an 8-connected opposite-class neighbour.
-        weak = state["correct"] & ~protected.any(1) & (m.abs() < 1)
-        anchor = edge | near
-        degree_i = torch.where(y, _sum_near(weak & ~y, 1), _sum_near(weak & y, 1))
-        degree_j = torch.where(y, _sum_near(near, 1), _sum_near(edge, 1))
-        pairs = (degree_i * anchor).sum()
-        neighbours = (weak & (degree_j > 0)).sum()
-        sign = y.float() * 2 - 1
-        weak_sign = F.pad(weak * sign, (1, 1, 1, 1))
-        refs = F.pad(degree_j, (1, 1, 1, 1))
+    target, mix, local, outer = _interior_targets(m, y, state["pred"], interior)
+    weak = state["correct"] & ~protected.any(1) & (m.detach().abs() < 1)
+    i, j, alpha, counts = _boundary_pairs(m, y, edge | near, weak)
+    sign = y.float() * 2 - 1
     base = F.softplus(-sign * m)
-    hole = F.softplus(target - m)
-    pair_loss = torch.zeros_like(m)
-    pair_grad = torch.zeros_like(m)
-    amount = torch.zeros_like(m)
-    padded = F.pad(m, (1, 1, 1, 1))
-    for dy in range(3):
-        for dx in range(3):
-            if (dy, dx) == (1, 1):
-                continue
-            j = (slice(None), slice(dy, dy + h), slice(dx, dx + w))
-            with torch.no_grad():
-                paired = anchor & (weak_sign[j] == -sign)
-                alpha = paired.float() / torch.maximum(degree_i, refs[j]).clamp_min(1)
-                amount += alpha
-            delta = 1 - sign * (m - padded[j])
-            pair_loss = pair_loss + alpha * F.softplus(delta)
-            pair_grad += alpha * delta.detach().sigmoid()
-    point = 1 - MIX * (amount + inside.float())
-    fix = point * base + MIX * (pair_loss + inside * hole)
+    fix = base + mix * (F.softplus(target - m) - base)
+    delta = 1 - sign.flatten()[i] * (m.flatten()[i] - m.flatten()[j])
+    adjustment = MIX * alpha * (F.softplus(delta) - base.flatten()[i])
+    fix = fix.flatten().index_add(0, i, adjustment).view_as(m)
     with torch.no_grad():
         base_grad = torch.sigmoid(-sign * m)
-        fix_grad = point * base_grad + MIX * (2 * pair_grad + inside * torch.sigmoid(target - m))
+        fix_grad = base_grad + mix * (torch.sigmoid(target - m) - base_grad)
+        pair_grad = MIX * alpha * (2 * delta.sigmoid() - base_grad.flatten()[i])
+        fix_grad = fix_grad.flatten().index_add(0, i, pair_grad).view_as(m)
+    # Distance to GT differs from pair length. A 2–4 px FP cannot have
+    # a unit-distance TP, so each matching anchor occurs exactly once in i.
+    band = near & ~dilate(y[:, None], 1)[:, 0]
     stats = {
-        "e8_boundary_pairs_n": pairs,
-        "e8_boundary_neighbours_n": neighbours,
-        "e8_interior_supported_n": inside.sum(),
+        **counts,
+        "e8_fp_2_4px_sel_n": band.sum(),
+        "e8_fp_2_4px_paired_n": band.flatten()[i].sum(),
+        "e8_interior_supported_n": local + outer,
+        "e8_interior_1_4_supported_n": local,
+        "e8_interior_5_8_supported_n": outer,
     }
     return fix, base, fix_grad, base_grad, stats
 
@@ -300,7 +350,6 @@ class ECSRV8(nn.Module):
             for i, g in enumerate(DIRECTIONS):
                 awarded = reward[:, i] > 0
                 stats[f"e8_{g}_empty"] = (fix_mass[i] == 0).float()
-                stats[f"e8_{g}_reward_sum"] = reward[:, i].sum()
                 stats[f"e8_{g}_rewarded_share_before"] = (
                     (awarded * before[:, i]).sum() / before[:, i].sum().clamp_min(1)
                 )
@@ -324,4 +373,7 @@ class ECSRV8(nn.Module):
             "direction_slots": SLOTS, "strength": INTERVENTION_STRENGTH,
             "protect_radius": PROTECT_RADIUS, "protect_weight": PROTECT_WEIGHT,
             "repair_gain": REPAIR_GAIN, "structure_mix": MIX, "replay_grad": False,
+            "boundary_radii": list(range(1, BOUNDARY_RADIUS + 1)), "boundary_outer_max_pairs": 1,
+            "interior_steps": list(INTERIOR_STEPS), "interior_outer_scale": INTERIOR_OUTER_SCALE,
+            "interior_connectivity": 8,
         }

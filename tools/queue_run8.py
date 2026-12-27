@@ -33,8 +33,8 @@ def load_plan(path: Path) -> dict:
         raise QueueError("Run8 requires LEVIR and SYSU, seed 42")
     if type(plan.get("gpu")) is not int or plan["gpu"] < 0:
         raise QueueError("plan requires a physical GPU index")
-    if (plan["impl_version"], plan["min_free_mib"], plan["resume"]) != ("run8-evidence-1", 8000, "none"):
-        raise QueueError("Run8 requires run8-evidence-1 and the initial serial queue settings")
+    if (plan["impl_version"], plan["min_free_mib"], plan["resume"]) != ("run8-evidence-2", 8000, "none"):
+        raise QueueError("Run8 requires run8-evidence-2 and the initial serial queue settings")
     protocol = plan["protocol"]
     expected = dict(impl_version=8, protocol="strict", seed=42, epochs=200, prefix_epochs=5,
                     max_parallel=1, persistent_workers=False, deterministic=True,
@@ -52,6 +52,14 @@ def load_plan(path: Path) -> dict:
     for key, value in expected.items():
         if protocol.get(key) != value:
             raise QueueError(f"Run8 protocol.{key} must be {value}")
+    ictpd, ecsr = plan["modules"]["ictpd"], plan["modules"]["ecsr"]
+    if (ictpd["normalization"] != "max(1, (raw_mass + residual_mass) / 2, mass_floor * remaining_px_n)"
+            or ictpd["mass_floor"] != 0.25 or not ictpd["exclude_selected_errors"]):
+        raise QueueError("Run8 requires residual evidence compensation after ECSR selection")
+    if (ecsr["boundary_radii"] != [1, 2, 3, 4] or ecsr["boundary_outer_max_pairs"] != 1
+            or ecsr["interior_steps"] != [4, 8] or ecsr["interior_outer_scale"] != 0.5
+            or ecsr["interior_connectivity"] != 8 or ecsr["protect_radius"] != 4):
+        raise QueueError("Run8 requires multi-distance pairs and two-stage interior repair")
     for group, names in (("prefixes", ("PREFIX",)), ("arms", ARMS)):
         ids = [f"{name}_{label}" for label in LABELS.values() for name in names]
         if ([a["id"] for a in plan[group]] != ids or plan["stages"]["main"][group] != ids):
@@ -336,7 +344,8 @@ def main(argv=None):
             for t in tasks:
                 print(json.dumps(t, ensure_ascii=False))
             print(f"[Run8] dry-run: {len(tasks)} tasks on GPU{args.gpu}, serial, "
-                  f"min_free_mib={args.min_free_mib}, resume={args.resume}")
+                  f"min_free_mib={args.min_free_mib}, resume={args.resume}, "
+                  f"impl={plan['impl_version']}, approved={plan['stages'][args.stage]['approved']}")
             return 0
         if os.environ.get("APPROVED") != "1":
             raise QueueError("set APPROVED=1 to execute the approved plan")

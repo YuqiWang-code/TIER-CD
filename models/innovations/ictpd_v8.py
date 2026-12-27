@@ -14,8 +14,9 @@ I8_MODULE_FIELDS = tuple(
     "i8_" + key[3:] for key in I7_FIELDS if key.startswith(("i7_teacher", "i7_scale"))
 ) + ("i8_student", "i8_no_reference_n") + tuple(
     f"i8_{g}_{key}" for g in DIRECTIONS for key in (
-        "px_n", "positive_n", "remaining_n", "raw_mass_sum", "residual_mass_sum",
-        "z", "eta", "pre_grad_sum", "margin_grad_sum",
+        "px_n", "positive_n", "remaining_px_n", "remaining_n", "raw_mass_sum", "residual_mass_sum",
+        "empty_batch_fraction", "depleted_batch_fraction",
+        "z_before", "z", "eta", "pre_grad_sum", "uncompensated_margin_grad_sum", "margin_grad_sum",
     )
 ) + tuple(
     f"joint_{g}_{key}" for g in DIRECTIONS for key in ("overlap_n", "remaining_overlap_n")
@@ -83,10 +84,18 @@ class ICTPDV8(ICTPDV7):
             dims = (0, 2, 3)
             count = regions.sum(dims)
             raw_mass = w.sum(dims)
-            z = torch.maximum(raw_mass, MASS_FLOOR * count.float()).clamp_min(1)
+            z_before = torch.maximum(raw_mass, MASS_FLOOR * count.float()).clamp_min(1)
             residual = w.masked_fill(owned, 0)
+            remaining = (regions & ~owned).sum(dims)
+            mass = residual.sum(dims)
+            # Retain half the removed mass in the denominator. The density floor
+            # includes every residual error, even when the teacher has no support.
+            z = torch.maximum((raw_mass + mass) * 0.5, MASS_FLOOR * remaining.float()).clamp_min(1)
             b = residual / (2 * z[None, :, None, None])
             grad = (b * signed_error.sigmoid()[:, None]).sum(dims)
+            # Compare the same residual pixels with and without compensation.
+            before = grad * (z / z_before)
+            before = torch.minimum(before, before.mean())
             # Halve only the excess of the stronger direction. Empty sides stay empty.
             eta = torch.where(grad > 0, grad.mean() / grad.clamp_min(1e-30), 0.).clamp_max(1)
             coeff = (b * eta[None, :, None, None]).sum(1)
@@ -96,12 +105,17 @@ class ICTPDV8(ICTPDV7):
                 stats.update({
                     f"i8_{g}_px_n": count[i],
                     f"i8_{g}_positive_n": active.sum(),
+                    f"i8_{g}_remaining_px_n": remaining[i],
                     f"i8_{g}_remaining_n": kept.sum(),
+                    f"i8_{g}_empty_batch_fraction": (mass[i] == 0).float(),
+                    f"i8_{g}_depleted_batch_fraction": ((raw_mass[i] > 0) & (mass[i] == 0)).float(),
                     f"i8_{g}_raw_mass_sum": raw_mass[i],
-                    f"i8_{g}_residual_mass_sum": residual[:, i].sum(),
+                    f"i8_{g}_residual_mass_sum": mass[i],
+                    f"i8_{g}_z_before": z_before[i],
                     f"i8_{g}_z": z[i],
                     f"i8_{g}_eta": eta[i],
                     f"i8_{g}_pre_grad_sum": grad[i],
+                    f"i8_{g}_uncompensated_margin_grad_sum": before[i],
                     f"i8_{g}_margin_grad_sum": eta[i] * grad[i],
                     f"joint_{g}_overlap_n": (active & owned[:, i]).sum(),
                     f"joint_{g}_remaining_overlap_n": (kept & owned[:, i]).sum(),
@@ -111,5 +125,5 @@ class ICTPDV8(ICTPDV7):
         return loss, stats
 
     def summary(self):
-        return dict(super().summary(), module="ICTPDV8", algorithm_version="ictpd-v8-support-1",
+        return dict(super().summary(), module="ICTPDV8", algorithm_version="ictpd-v8-support-2",
                     mass_floor=MASS_FLOOR)

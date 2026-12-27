@@ -6,7 +6,7 @@
 
 [启动说明](v1_tier/Run8/README.md) · [预注册计划](../docs/experiments/v1_tier/Run8_plan.json) · [正式记录](../docs/experiments/v1_tier/Run8_设计与执行记录.md)
 
-主阶段已批准，等待 GPU1 上的 QuadTally-CD Run2-A 与 CASA-CD Run9 结束。`python tools/queue_run8.py --dry-run` 可预演 51 项任务。每库按 PREFIX → B → I → E → ALL 在物理 GPU1 串行运行。诊断匹配同库同类 B，ALL 还匹配 E。恢复时沿用 Run8 独立队列状态与已完成任务。
+自动排队已暂停，`run8-evidence-2` 主阶段待重新批准。`python tools/queue_run8.py --dry-run` 可预演 51 项任务。先完成两个 PREFIX，再按库运行 B → I → E → ALL，物理 GPU1 串行，空闲显存门槛 8,000 MiB。诊断匹配同库同类 B，ALL 另匹配 E。
 
 ## Run7 配对消融
 

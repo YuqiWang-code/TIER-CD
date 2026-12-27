@@ -8,6 +8,7 @@ import torch
 from PIL import Image
 
 from models.build import build_model
+from models.innovations.ictpd_v8 import ICTPDV8
 from tools import diagnose_v8 as d8
 
 
@@ -107,10 +108,44 @@ def test_origin_error_support_correction_and_neighborhood_damage():
     assert empty["inside"]["pixels"] == 0 and empty["outside"]["pixels"] == y.numel()
 
 
+def test_support_opposite_and_zero_partition_remaining_origin_errors():
+    y = torch.zeros(1, 3, 4, dtype=torch.bool)
+    y[:, 0] = True
+    groups = torch.zeros(1, 4, 3, 4, dtype=torch.bool)
+    groups[:, 0, 0] = groups[:, 3, 2] = True
+    selected = torch.zeros_like(groups)
+    selected[:, 0, 0, 3] = selected[:, 3, 2, 3] = True
+    state = dict(y=y, valid=torch.ones_like(y), pred=~y, groups=groups, selected=selected)
+    main = torch.zeros(1, 2, 3, 4)
+    main[:, 1] = torch.where(y, -0.5, 0.5)
+    v = torch.zeros_like(main[:, :1])
+    c = torch.zeros_like(v)
+    v[:, :, :, 0] = c[:, :, :, 1] = 0.75
+    v[:, :, :, 2] = 0.125  # Neutral under the noise margin.
+    maps = {"scales": [dict(C=c, V=v, N=torch.full_like(v, 0.25), active=True)]}
+    signals = d8._signals(ICTPDV8(), y.long(), maps)
+    nxt = state["pred"].clone()
+    nxt[:, :, 0] = y[:, :, 0]
+    nxt[:, :, 2:] = y[:, :, 2:]
+    for subtract_e in (True, False):
+        tracker = d8.SupportComparison()
+        tracker.add(main, state, signals, subtract_e, nxt)
+        rows = tracker.report()["bins"]
+        assert len(rows) == 24
+        for group, rates in (("fn_interior", [1, 0, 1]), ("fp_far", [0, 1, 1])):
+            bins = [rows[f"{name}/{group}/lt1"] for name in ("support", "opposite", "zero")]
+            assert [row["positive"] for row in bins] == [1, 1, 2]
+            assert [row["residual"] for row in bins] == [1, 1, 1 if subtract_e else 2]
+            assert [row["remaining_eligible"] for row in bins] == [3 if subtract_e else 4] * 3
+            assert sum(row["conditional_coverage"] for row in bins) == pytest.approx(1)
+            assert [row["correction_rate"] for row in bins] == rates
+            assert [row["residual_mass"] for row in bins] == [0.5, 0.5, 0.]
+
+
 def _checkpoint(tmp_path, arm, epoch, name):
     cfg = {
         "dataset": "SYSU-CD-256", "run": f"Run8_{arm}_SYSU_seed42_strict",
-        "impl_version": "run8-evidence-1", "protocol": "strict", "seed": 42,
+        "impl_version": "run8-evidence-2", "protocol": "strict", "seed": 42,
         "tfm_mode": "diff_mean", "router_mode": "off",
         "ictpd_mode": "v8_full" if arm in ("I", "ALL") else "off",
         "ecsr_mode": "v8_full" if arm in ("E", "ALL") else "off",
@@ -161,6 +196,7 @@ def test_run8_end_to_end_all_epoch_030(tmp_path, small_val):
     assert report["reference_comparison"]["reference"]["kind"] == "epoch_030"
     assert report["e_reference_comparison"]["reference"]["arm"] == "E"
     assert report["e_reference_comparison"]["normal_transitions"]["selected_errors"]["pixels"] == 9
+    assert report["e_reference_comparison"]["normal_transitions"]["fn_interior"]["base_fn"] == 1
     assert report["cross_epoch"]["reference"]["kind"] == "epoch_010"
     assert report["cross_epoch"]["support_comparison"]["bins"]["support/fn_interior/lt1"]["eligible"] == 1
     assert report["backbone"]["fn"] == 9
@@ -170,7 +206,8 @@ def test_run8_end_to_end_all_epoch_030(tmp_path, small_val):
     assert evidence["available"] and evidence["regions"]["fn_edge"]["count"] == 8
     assert evidence["student_weighting"]["fn_interior"]["remaining_n"] == 0
     assert "n_background_flip" in evidence and "n_background_flip_same_view" in evidence
-    assert len(evidence["support_comparison"]["bins"]) == 18
+    assert len(evidence["support_comparison"]["bins"]) == 24
+    assert evidence["support_comparison"]["bins"]["zero/fn_interior/lt1"]["conditional_coverage"] is None
     e8 = report["ecsr_v8"]
     assert e8["own_selection_coverage"]["small_objects"]["coverage"] == 1
     assert e8["pixel_quota_coverage"]["small_objects"]["coverage"] == 1
@@ -184,6 +221,13 @@ def test_run8_end_to_end_all_epoch_030(tmp_path, small_val):
     args.previous_checkpoint = candidate
     with pytest.raises(d8.ToolError, match="preceding fixed epoch"):
         d8.run_diagnostics(args)
+
+
+def test_mismatched_algorithm_in_checkpoint_is_rejected():
+    record = dict(config={"impl_version": d8.IMPL_VERSION}, ckpt={}, modes={},
+                  args={"impl_version": "run8-evidence-1"})
+    with pytest.raises(d8.ToolError, match="config and checkpoint"):
+        d8._checkpoint_info(record, "SYSU-CD-256")
 
 
 def test_prefix_best_needs_matching_e_only_for_all(tmp_path, small_val):

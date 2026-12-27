@@ -39,8 +39,8 @@ from models.innovations.ictpd_v8 import summarize_i8_stats
 from models.run7 import deterministic_setup
 
 SCHEMA = "run8-diagnostics-1"
-TOOL_VERSION = "diagnose_v8-1"
-IMPL_VERSION = "run8-evidence-1"
+TOOL_VERSION = "diagnose_v8-2"
+IMPL_VERSION = "run8-evidence-2"
 PREVIOUS = {"epoch_030": "epoch_010", "epoch_059": "epoch_030", "last": "epoch_059"}
 
 
@@ -56,9 +56,9 @@ def build_parser():
 def _checkpoint_info(record, dataset):
     cfg, saved, ckpt = record["config"], record["args"], record["ckpt"]
     modes = record["modes"]
-    version = cfg.get("impl_version", saved.get("impl_version"))
-    if version not in (IMPL_VERSION, 8, "8"):
-        raise ToolError(f"expected a Run8 checkpoint, got {version!r}")
+    for version in (cfg.get("impl_version"), saved.get("impl_version")):
+        if version != IMPL_VERSION:
+            raise ToolError(f"expected {IMPL_VERSION} in config and checkpoint, got {version!r}")
     if modes["router_mode"] != "off" or any(
         modes[k] not in ("off", "v8_full") for k in ("ictpd_mode", "ecsr_mode")
     ):
@@ -239,17 +239,20 @@ class SupportComparison:
             union = torch.zeros_like(valid)
             for idx, g in enumerate((0, 3)):
                 eligible = state["groups"][:, g]
+                remaining = eligible & ~state["selected"][:, g] if subtract_e else eligible
                 raw = eligible & (maps[idx] > 0)
-                residual = raw & ~state["selected"][:, g] if subtract_e else raw
+                residual = raw & remaining
                 union |= residual
                 for label, band in bands.items():
                     key = f"{name}/{GROUP_NAMES[g]}/{label}"
                     row = self.bins.setdefault(key, Counter())
                     support = residual & band
                     row["eligible"] += int((eligible & band).sum())
+                    row["remaining_eligible"] += int((remaining & band).sum())
                     row["positive"] += int((raw & band).sum())
                     row["residual"] += int(support.sum())
-                    row["residual_mass"] += float((maps[idx] * support).sum())
+                    # The zero control has members but no evidence mass.
+                    row["residual_mass"] += 0. if name == "zero" else float((maps[idx] * support).sum())
                     if next_pred is not None:
                         row["corrected"] += int((support & (next_pred == gt)).sum())
                         track_region(key, support)
@@ -263,6 +266,7 @@ class SupportComparison:
             bins[key] = {
                 **row, "raw_coverage": _ratio(row["positive"], row["eligible"]),
                 "residual_coverage": _ratio(row["residual"], row["eligible"]),
+                "conditional_coverage": _ratio(row["residual"], row["remaining_eligible"]),
             }
             if "corrected" in row:
                 bins[key]["correction_rate"] = _ratio(row["corrected"], row["residual"])
@@ -281,7 +285,8 @@ def _teacher(model, clean, t1, t2, photo, mask):
 def _signals(teacher, mask, evidence):
     old = tuple(x[:, 0] for x in teacher.conflict_maps(mask, evidence))
     fn, fp = (x[:, 0] for x in teacher.support_maps(mask, evidence))
-    return {"i7": old, "support": (fn, fp), "opposite": (fp, fn)}
+    zero = (fn == 0) & (fp == 0)
+    return {"i7": old, "support": (fn, fp), "opposite": (fp, fn), "zero": (zero, zero)}
 
 
 class Evidence:
@@ -428,7 +433,8 @@ def run_diagnostics(args):
             if e_model is not None:
                 estate = select(encode_forward(e_model, t1, t2)[-1])
                 epred = estate["pred"].cpu() & valid
-                add_transitions(e_trans, transitions_from_masks(epred, pred, valid, gt, _regions(estate)))
+                groups = {**d7._groups(estate), **_regions(estate)}
+                add_transitions(e_trans, transitions_from_masks(epred, pred, valid, gt, groups))
                 objects_e.add(gt, valid, epred, pred, _reserved(estate), area)
 
             if previous is not None:

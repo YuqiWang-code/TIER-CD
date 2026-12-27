@@ -1,0 +1,209 @@
+{
+  "schema": "run8-smoke-2",
+  "impl_version": "run8-evidence-2",
+  "device": "cpu",
+  "passed": true,
+  "bank_assets": {
+    "LEVIR-CD-256": {
+      "path": "/share_datasets/yqwang/checkpoints/TIER-CD/v1_tier/assets/LEVIR-CD-256/ictpd_bank_k16.pth",
+      "expected_sha": "528fb720446bb9228643f681f8643535803c4a97a899820191081656408858ed",
+      "present": true,
+      "verified": true
+    },
+    "SYSU-CD-256": {
+      "path": "/share_datasets/yqwang/checkpoints/TIER-CD/v1_tier/assets/SYSU-CD-256/ictpd_bank_k16.pth",
+      "expected_sha": "fbe9987cea3f0b8090d93ac1535f98e68e64e19afc9d7dcb6a425ba94b8ec44c",
+      "present": true,
+      "verified": true
+    }
+  },
+  "diagnostic": {
+    "amp": "fp32",
+    "images": 2,
+    "elapsed_seconds": 1.8030426409095526,
+    "evidence_bins": 24,
+    "references": [
+      "B",
+      "E",
+      "epoch_010"
+    ]
+  },
+  "sysu_loader": {
+    "workers": 8,
+    "samples": 32,
+    "changed_pairs": 11,
+    "continuous_vs_restarted": true,
+    "paired_arms": [
+      "B",
+      "I",
+      "E",
+      "ALL"
+    ]
+  },
+  "commands_checked": 10,
+  "deployment": {
+    "params": 2894018,
+    "params_m": 2.894018,
+    "deploy_params": 2894018,
+    "deploy_params_m": 2.894018,
+    "train_params": 2894018,
+    "train_params_m": 2.894018,
+    "input_size": 256,
+    "flops": 1062109184,
+    "flops_g": 1.062109184,
+    "unsupported_ops": [],
+    "median_ms": 45.843543484807014,
+    "batch": 1,
+    "size": 256,
+    "precision": "fp32",
+    "activation_peak_mib": null
+  },
+  "arms_checked": [
+    {
+      "arm_id": "B_LEVIR",
+      "deploy_params": 2894018,
+      "train_params": 2894018,
+      "logits_max_abs": 0,
+      "gradients": {},
+      "peak_alloc_mb": null,
+      "resume_checked": false,
+      "deploy_timing": null
+    },
+    {
+      "arm_id": "I_LEVIR",
+      "deploy_params": 2894018,
+      "train_params": 5124386,
+      "logits_max_abs": 0,
+      "gradients": {
+        "step": 0,
+        "main_grad_norm": 2036.9794921875,
+        "ictpd_grad_norm": 0.04203358292579651,
+        "ictpd_ratio": 0.000020635250621126033,
+        "ictpd_cos": 0.5849345326423645,
+        "joint_fn_overlap_n": 0,
+        "joint_fn_remaining_overlap_n": 0,
+        "joint_fp_overlap_n": 0,
+        "joint_fp_remaining_overlap_n": 0
+      },
+      "peak_alloc_mb": null,
+      "resume_checked": false,
+      "deploy_timing": null
+    },
+    {
+      "arm_id": "E_LEVIR",
+      "deploy_params": 2894018,
+      "train_params": 2894018,
+      "logits_max_abs": 0,
+      "gradients": {
+        "step": 0,
+        "main_grad_norm": 1884.78759765625,
+        "ecsr_grad_norm": 3.553314208984375,
+        "ecsr_ratio": 0.0018852597568184137,
+        "ecsr_cos": 0.3750152885913849
+      },
+      "peak_alloc_mb": null,
+      "resume_checked": false,
+      "deploy_timing": null
+    },
+    {
+      "arm_id": "ALL_LEVIR",
+      "deploy_params": 2894018,
+      "train_params": 5124386,
+      "logits_max_abs": 0,
+      "gradients": {
+        "step": 0,
+        "main_grad_norm": 1884.78759765625,
+        "ictpd_grad_norm": 0.012609698809683323,
+        "ictpd_ratio": 0.0000066902493927045725,
+        "ictpd_cos": -0.22103369235992432,
+        "ecsr_grad_norm": 3.553314208984375,
+        "ecsr_ratio": 0.0018852597568184137,
+        "ecsr_cos": 0.3750152885913849,
+        "ictpd_ecsr_cos": 0.049033135175704956,
+        "joint_fn_overlap_n": 0,
+        "joint_fn_remaining_overlap_n": 0,
+        "joint_fp_overlap_n": 1658,
+        "joint_fp_remaining_overlap_n": 0
+      },
+      "peak_alloc_mb": null,
+      "resume_checked": true,
+      "deploy_timing": null
+    },
+    {
+      "arm_id": "B_SYSU",
+      "deploy_params": 2894018,
+      "train_params": 2894018,
+      "logits_max_abs": 0,
+      "gradients": {},
+      "peak_alloc_mb": null,
+      "resume_checked": false,
+      "deploy_timing": null
+    },
+    {
+      "arm_id": "I_SYSU",
+      "deploy_params": 2894018,
+      "train_params": 5124386,
+      "logits_max_abs": 0,
+      "gradients": {
+        "step": 0,
+        "main_grad_norm": 2036.9794921875,
+        "ictpd_grad_norm": 0.047566626220941544,
+        "ictpd_ratio": 0.000023351549316430464,
+        "ictpd_cos": 0.6172087788581848,
+        "joint_fn_overlap_n": 0,
+        "joint_fn_remaining_overlap_n": 0,
+        "joint_fp_overlap_n": 0,
+        "joint_fp_remaining_overlap_n": 0
+      },
+      "peak_alloc_mb": null,
+      "resume_checked": false,
+      "deploy_timing": null
+    },
+    {
+      "arm_id": "E_SYSU",
+      "deploy_params": 2894018,
+      "train_params": 2894018,
+      "logits_max_abs": 0,
+      "gradients": {
+        "step": 0,
+        "main_grad_norm": 1884.78759765625,
+        "ecsr_grad_norm": 3.553314208984375,
+        "ecsr_ratio": 0.0018852597568184137,
+        "ecsr_cos": 0.3750152885913849
+      },
+      "peak_alloc_mb": null,
+      "resume_checked": false,
+      "deploy_timing": null
+    },
+    {
+      "arm_id": "ALL_SYSU",
+      "deploy_params": 2894018,
+      "train_params": 5124386,
+      "logits_max_abs": 0,
+      "gradients": {
+        "step": 0,
+        "main_grad_norm": 1884.78759765625,
+        "ictpd_grad_norm": 0.012271201238036156,
+        "ictpd_ratio": 0.000006510654657176929,
+        "ictpd_cos": -0.19308297336101532,
+        "ecsr_grad_norm": 3.553314208984375,
+        "ecsr_ratio": 0.0018852597568184137,
+        "ecsr_cos": 0.3750152885913849,
+        "ictpd_ecsr_cos": 0.02177424356341362,
+        "joint_fn_overlap_n": 0,
+        "joint_fn_remaining_overlap_n": 0,
+        "joint_fp_overlap_n": 1658,
+        "joint_fp_remaining_overlap_n": 0
+      },
+      "peak_alloc_mb": null,
+      "resume_checked": true,
+      "deploy_timing": {
+        "median_ms": 37.71272301673889,
+        "batch": 1,
+        "size": 256,
+        "precision": "fp32",
+        "activation_peak_mib": null
+      }
+    }
+  ]
+}
