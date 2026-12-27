@@ -111,7 +111,7 @@
 
 ## 6. 当前状态与下一步（2026-12-28）
 
-**Run8 自动排队暂停。** GPU1 等待进程已停止，`stages.main.approved=false`，无正式队列状态。服务器 CPU 严格冒烟验证了训练集原型、部署与 SYSU 多进程配对。[修订版 CPU 记录](docs/experiments/v1_tier/Run8_cpu_smoke_v2.json)对应 `run8-evidence-2`。GPU 空闲后还需验证新版 BF16、确定性与峰值显存。主阶段须重新批准，仍按 GPU1、8,000 MiB、单卡串行 51 项规划。
+**Run8 自动排队暂停。** GPU1 等待进程已停止，`stages.main.approved=false`，无正式队列状态。`run8-evidence-2` 通过[服务器 CPU](docs/experiments/v1_tier/Run8_cpu_smoke_v2.json) 和 [GPU1 BF16](docs/experiments/v1_tier/Run8_gpu_smoke_v2.json) 严格冒烟，覆盖确定性训练、部署剥离、断点恢复及 SYSU 多进程配对。主阶段须重新批准，仍按 GPU1、8,000 MiB、单卡串行 51 项规划。
 
 Run7 的 2 个前缀、8 组训练、40 份验证诊断和 1 次汇总全部完成。八组配对通过，成果已同步并入表。[正式报告](docs/experiments/v1_tier/Run7_main_report.json)中 `complete=true`、`all_pass_both_datasets=false`。
 
