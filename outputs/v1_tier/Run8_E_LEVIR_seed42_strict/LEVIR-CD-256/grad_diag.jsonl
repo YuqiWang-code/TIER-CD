@@ -1,0 +1,12 @@
+{"epoch": 10, "step": 0, "main_grad_norm": 5.498294830322266, "ecsr_grad_norm": 0.12274336069822311, "ecsr_ratio": 0.02232389524579048, "ecsr_cos": 0.5207339525222778}
+{"epoch": 10, "step": 222, "main_grad_norm": 7.016778945922852, "ecsr_grad_norm": 0.09967824816703796, "ecsr_ratio": 0.014205698855221272, "ecsr_cos": 0.5674824714660645}
+{"epoch": 10, "step": 444, "main_grad_norm": 4.967995643615723, "ecsr_grad_norm": 0.08772983402013779, "ecsr_ratio": 0.01765899918973446, "ecsr_cos": 0.2027168869972229}
+{"epoch": 20, "step": 0, "main_grad_norm": 14.684037208557129, "ecsr_grad_norm": 0.18337321281433105, "ecsr_ratio": 0.012487929314374924, "ecsr_cos": 0.17066612839698792}
+{"epoch": 20, "step": 222, "main_grad_norm": 5.3660478591918945, "ecsr_grad_norm": 0.11255425214767456, "ecsr_ratio": 0.020975260064005852, "ecsr_cos": 0.7778136730194092}
+{"epoch": 20, "step": 444, "main_grad_norm": 1.9751931428909302, "ecsr_grad_norm": 0.1122284010052681, "ecsr_ratio": 0.05681895092129707, "ecsr_cos": 0.37676841020584106}
+{"epoch": 30, "step": 0, "main_grad_norm": 0.7083398699760437, "ecsr_grad_norm": 0.07870085537433624, "ecsr_ratio": 0.11110606789588928, "ecsr_cos": 0.6389290690422058}
+{"epoch": 30, "step": 222, "main_grad_norm": 10.68233585357666, "ecsr_grad_norm": 0.21603497862815857, "ecsr_ratio": 0.020223570987582207, "ecsr_cos": 0.7785251140594482}
+{"epoch": 30, "step": 444, "main_grad_norm": 10.20803451538086, "ecsr_grad_norm": 0.18054941296577454, "ecsr_ratio": 0.017686991021037102, "ecsr_cos": 0.027485910803079605}
+{"epoch": 59, "step": 0, "main_grad_norm": 3.2189090251922607, "ecsr_grad_norm": 0.006056079640984535, "ecsr_ratio": 0.0018814075738191605, "ecsr_cos": 0.8775553107261658}
+{"epoch": 59, "step": 222, "main_grad_norm": 6.542934894561768, "ecsr_grad_norm": 0.010251260362565517, "ecsr_ratio": 0.0015667679253965616, "ecsr_cos": 0.6508809328079224}
+{"epoch": 59, "step": 444, "main_grad_norm": 4.984868049621582, "ecsr_grad_norm": 0.006251579616218805, "ecsr_ratio": 0.0012541112955659628, "ecsr_cos": 0.7654896378517151}

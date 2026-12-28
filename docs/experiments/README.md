@@ -4,7 +4,7 @@
 
 ## 最新实验
 
-[Run8 双时相证据与结构修复分工](v1_tier/Run8_设计与执行记录.md)采用 `run8-evidence-2`，已完成服务器 CPU 与 GPU1 BF16 冒烟、固定样本重算。[主阶段](v1_tier/Run8_plan.json)已批准。GPU1 按空闲显存并行调度两库的 2 个前缀、8 组训练和 40 份验证诊断，完成后汇总。
+[Run8 双时相证据与结构修复分工](v1_tier/Run8_设计与执行记录.md#8-执行结果)于 2026-12-28 完成。两库八组 strict-val 均已写入[指标表](../experiment_metrics.xlsx)，[正式报告](v1_tier/Run8_main_report.json)汇总 40 份诊断。LEVIR-ALL 六项齐升，F1 达 91.0544%（+0.1619 pp）。SYSU-ALL 的 F1 为 81.3084%（+0.1432 pp），Recall 降低 0.1698 pp。两库均未达到[预注册计划](v1_tier/Run8_plan.json)要求的 +0.50 pp，未冻结候选，未访问 test。
 
 [Run7 配对消融](v1_tier/Run7_设计与执行记录.md) 于 2026-12-27 完成。两库八组 strict-val 均已写入[指标表](../experiment_metrics.xlsx)，[正式报告](v1_tier/Run7_main_report.json)收录 40 份诊断的汇总与门控判定。SYSU-ALL 六项齐升，两库 ALL 均未达到 F1 提升 0.50 pp 的要求。
 

@@ -2,11 +2,11 @@
 
 [改进方案](../../../docs/temporary/TIER-CD_Run8_双时相证据与结构修复分工及基线稳定化方案.md) · [预注册计划](../../../docs/experiments/v1_tier/Run8_plan.json) · [设计与执行记录](../../../docs/experiments/v1_tier/Run8_设计与执行记录.md) · [服务器与数据](../../../docs/TIER-CD_服务器环境与数据说明.md)
 
-**主阶段已批准，物理 GPU1 并行调度。** `run8-evidence-2` 沿用 `--impl-version 8`。当前 `stages.main.approved=true`。训练、诊断和单项执行需设置 `APPROVED=1`。
+**主阶段已完成。** 2026-12-28 北京时间 02:58:11 至 14:33:35，物理 GPU1 并行完成[全部 51 项任务](../../../outputs/v1_tier/Run8_queue_state.json)，耗时 11 小时 35 分 24 秒。八组均完成 200 轮 strict-val，40 份诊断齐全。ALL 相对同库 B 的 F1 在 LEVIR 提升 0.1619 pp，在 SYSU 提升 0.1432 pp，双数据集总门未通过。未进入多种子确认，未冻结候选，未访问 test。见[执行结果](../../../docs/experiments/v1_tier/Run8_设计与执行记录.md#8-执行结果)与[正式报告](../../../docs/experiments/v1_tier/Run8_main_report.json)。
 
 ## 本地预演
 
-从项目根目录运行。`--dry-run` 只读，队列末行显示实现版本和审批状态。尚无训练产物时汇总会显示 `complete=false`。
+从项目根目录运行。`--dry-run` 只读，队列末行显示实现版本和审批状态。使用已归档的 Run8 全部产物复核时，汇总应为 `complete=true`、`all_pass_both_datasets=false`、`recommend_seed_confirmation=false`。
 
 ```bash
 python tools/queue_run8.py --dry-run
@@ -31,7 +31,7 @@ bash train_scripts/v1_tier/Run8/queue_gpu1.sh --dry-run
 
 ## 主阶段
 
-先用 `bash train_scripts/v1_tier/Run8/queue_gpu1.sh --status` 查看进度。队列运行中不要重复启动。确认物理卡、`GPU`、`CUDA_VISIBLE_DEVICES` 与计划一致。
+`run8-evidence-2` 使用 `--impl-version 8`，计划中的 `stages.main.approved=true` 对应已完成的主阶段。查看进度用 `bash train_scripts/v1_tier/Run8/queue_gpu1.sh --status`，无需重启队列。原启动命令要求物理卡、`GPU`、`CUDA_VISIBLE_DEVICES` 与计划一致，训练和诊断需设置 `APPROVED=1`。
 
 ```bash
 GPU=1 APPROVED=1 STAGE=main BACKGROUND=1 bash train_scripts/v1_tier/Run8/queue_gpu1.sh

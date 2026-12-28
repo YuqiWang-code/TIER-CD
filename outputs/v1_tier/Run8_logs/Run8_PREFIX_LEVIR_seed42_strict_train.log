@@ -1,0 +1,57 @@
+
+===== 2026-12-27T18:58:11Z /home/yqwang/miniforge3/envs/tiercd/bin/torchrun --nproc_per_node=1 --master_port 29908 -- /home/yqwang/projects/TIER-CD/models/train.py --dataset LEVIR --version v1_tier --run Run8_PREFIX_LEVIR_seed42_strict --master-port 29908 --output-root /home/yqwang/outputs/TIER-CD --data-root /share_datasets/CD --ckpt-root /share_datasets/yqwang/checkpoints/TIER-CD --resume none --save-diagnostic-epochs 10,30,59 --protocol strict --seed 42 --batch-size 16 --epochs 200 --crop-size 256 --workers 8 --eval-workers 4 --eval-batch-size 8 --tfm-mode diff_mean --aug basic --loss-type hinge --lovasz-weight 2 --lr-backbone 0.0001 --lr-head 0.0003 --weight-decay 0.0005 --warmup-epochs 5 --min-lr 1e-06 --clip-grad 1 --impl-version 8 --router-mode off --innovation-policy pulse --innovation-start 5 --innovation-ramp 5 --innovation-decay-start 30 --innovation-end 60 --evidence-start 10 --ictpd-student-start 10 --ecsr-student-start 5 --ictpd-mode off --ecsr-mode off --ictpd-weight 0 --ecsr-weight 0 --run8-prefix =====
+[v1] both innovations off -> B arm (strict baseline)
+/home/yqwang/miniforge3/envs/tiercd/lib/python3.10/site-packages/torch/jit/_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+[model] deploy=2.894M train=2.894M flops=1.062G @ 256
+[epoch 0][step 50/445] loss=4.9715 ce=0.6412 lovasz=2.1651 lr_bb=3.18e-06 lr_head=7.58e-06
+[epoch 0][step 100/445] loss=4.5063 ce=0.6250 lovasz=1.9406 lr_bb=5.40e-06 lr_head=1.43e-05
+[epoch 0][step 150/445] loss=4.2712 ce=0.6059 lovasz=1.8327 lr_bb=7.63e-06 lr_head=2.10e-05
+[epoch 0][step 200/445] loss=4.0559 ce=0.5759 lovasz=1.7400 lr_bb=9.85e-06 lr_head=2.77e-05
+[epoch 0][step 250/445] loss=3.6978 ce=0.5491 lovasz=1.5744 lr_bb=1.21e-05 lr_head=3.45e-05
+[epoch 0][step 300/445] loss=3.5989 ce=0.5133 lovasz=1.5428 lr_bb=1.43e-05 lr_head=4.12e-05
+[epoch 0][step 350/445] loss=3.1889 ce=0.4864 lovasz=1.3512 lr_bb=1.65e-05 lr_head=4.79e-05
+[epoch 0][step 400/445] loss=3.0663 ce=0.4886 lovasz=1.2888 lr_bb=1.88e-05 lr_head=5.46e-05
+[epoch 0] loss=4.0106 F1=0.1393 Rec=0.0937 Pre=0.2718 OA=0.9514 IoU=0.0749 Kappa=0.1204 params=2.894M flops=1.062G time=31s best=0.1393
+[mem] epoch=0 peak_alloc_mb=2029.0 peak_reserved_mb=2082.0
+[epoch 1][step 50/445] loss=2.7356 ce=0.4170 lovasz=1.1593 lr_bb=2.30e-05 lr_head=6.74e-05
+[epoch 1][step 100/445] loss=2.6551 ce=0.3690 lovasz=1.1431 lr_bb=2.52e-05 lr_head=7.41e-05
+[epoch 1][step 150/445] loss=2.0807 ce=0.3250 lovasz=0.8778 lr_bb=2.74e-05 lr_head=8.08e-05
+[epoch 1][step 200/445] loss=2.4480 ce=0.3421 lovasz=1.0529 lr_bb=2.97e-05 lr_head=8.75e-05
+[epoch 1][step 250/445] loss=2.6539 ce=0.2784 lovasz=1.1877 lr_bb=3.19e-05 lr_head=9.43e-05
+[epoch 1][step 300/445] loss=1.2409 ce=0.2586 lovasz=0.4911 lr_bb=3.41e-05 lr_head=1.01e-04
+[epoch 1][step 350/445] loss=2.3352 ce=0.2733 lovasz=1.0310 lr_bb=3.63e-05 lr_head=1.08e-04
+[epoch 1][step 400/445] loss=2.0710 ce=0.2557 lovasz=0.9076 lr_bb=3.86e-05 lr_head=1.14e-04
+[epoch 1] loss=2.1691 F1=0.5676 Rec=0.6479 Pre=0.5050 OA=0.9586 IoU=0.3963 Kappa=0.5462 params=2.894M flops=1.062G time=39s best=0.5676
+[mem] epoch=1 peak_alloc_mb=2029.0 peak_reserved_mb=2082.0
+[epoch 2][step 50/445] loss=1.3212 ce=0.2130 lovasz=0.5541 lr_bb=4.28e-05 lr_head=1.27e-04
+[epoch 2][step 100/445] loss=1.5167 ce=0.1934 lovasz=0.6617 lr_bb=4.50e-05 lr_head=1.34e-04
+[epoch 2][step 150/445] loss=1.5898 ce=0.2039 lovasz=0.6929 lr_bb=4.72e-05 lr_head=1.41e-04
+[epoch 2][step 200/445] loss=1.8737 ce=0.1977 lovasz=0.8380 lr_bb=4.95e-05 lr_head=1.47e-04
+[epoch 2][step 250/445] loss=1.3834 ce=0.1665 lovasz=0.6085 lr_bb=5.17e-05 lr_head=1.54e-04
+[epoch 2][step 300/445] loss=1.1366 ce=0.1731 lovasz=0.4818 lr_bb=5.39e-05 lr_head=1.61e-04
+[epoch 2][step 350/445] loss=1.1458 ce=0.1632 lovasz=0.4913 lr_bb=5.61e-05 lr_head=1.67e-04
+[epoch 2][step 400/445] loss=1.0230 ce=0.1650 lovasz=0.4290 lr_bb=5.84e-05 lr_head=1.74e-04
+[epoch 2] loss=1.5087 F1=0.7313 Rec=0.7945 Pre=0.6775 OA=0.9755 IoU=0.5765 Kappa=0.7186 params=2.894M flops=1.062G time=36s best=0.7313
+[mem] epoch=2 peak_alloc_mb=2029.0 peak_reserved_mb=2082.0
+[epoch 3][step 50/445] loss=1.2133 ce=0.1795 lovasz=0.5169 lr_bb=6.26e-05 lr_head=1.87e-04
+[epoch 3][step 100/445] loss=2.0713 ce=0.1821 lovasz=0.9446 lr_bb=6.48e-05 lr_head=1.94e-04
+[epoch 3][step 150/445] loss=0.8618 ce=0.1267 lovasz=0.3676 lr_bb=6.70e-05 lr_head=2.00e-04
+[epoch 3][step 200/445] loss=0.9533 ce=0.1367 lovasz=0.4083 lr_bb=6.93e-05 lr_head=2.07e-04
+[epoch 3][step 250/445] loss=0.9409 ce=0.1162 lovasz=0.4124 lr_bb=7.15e-05 lr_head=2.14e-04
+[epoch 3][step 300/445] loss=0.8243 ce=0.1192 lovasz=0.3525 lr_bb=7.37e-05 lr_head=2.21e-04
+[epoch 3][step 350/445] loss=0.9249 ce=0.1138 lovasz=0.4056 lr_bb=7.59e-05 lr_head=2.27e-04
+[epoch 3][step 400/445] loss=1.1076 ce=0.1112 lovasz=0.4982 lr_bb=7.82e-05 lr_head=2.34e-04
+[epoch 3] loss=1.2499 F1=0.7854 Rec=0.8520 Pre=0.7284 OA=0.9805 IoU=0.6466 Kappa=0.7752 params=2.894M flops=1.062G time=38s best=0.7854
+[mem] epoch=3 peak_alloc_mb=2029.0 peak_reserved_mb=2082.0
+[epoch 4][step 50/445] loss=1.1343 ce=0.1191 lovasz=0.5076 lr_bb=8.24e-05 lr_head=2.47e-04
+[epoch 4][step 100/445] loss=1.1275 ce=0.0944 lovasz=0.5166 lr_bb=8.46e-05 lr_head=2.54e-04
+[epoch 4][step 150/445] loss=1.4298 ce=0.0960 lovasz=0.6669 lr_bb=8.68e-05 lr_head=2.60e-04
+[epoch 4][step 200/445] loss=1.1086 ce=0.1063 lovasz=0.5011 lr_bb=8.91e-05 lr_head=2.67e-04
+[epoch 4][step 250/445] loss=0.6668 ce=0.0829 lovasz=0.2919 lr_bb=9.13e-05 lr_head=2.74e-04
+[epoch 4][step 300/445] loss=0.8199 ce=0.0839 lovasz=0.3680 lr_bb=9.35e-05 lr_head=2.80e-04
+[epoch 4][step 350/445] loss=1.1831 ce=0.1025 lovasz=0.5403 lr_bb=9.57e-05 lr_head=2.87e-04
+[epoch 4][step 400/445] loss=0.8414 ce=0.0750 lovasz=0.3832 lr_bb=9.80e-05 lr_head=2.94e-04
+[epoch 4] loss=1.0913 F1=0.8147 Rec=0.8856 Pre=0.7542 OA=0.9831 IoU=0.6873 Kappa=0.8059 params=2.894M flops=1.062G time=36s best=0.8147
+[mem] epoch=4 peak_alloc_mb=2029.0 peak_reserved_mb=2082.0
+[done] best_f1=0.8147 -> /home/yqwang/outputs/TIER-CD/v1_tier/Run8_PREFIX_LEVIR_seed42_strict/LEVIR-CD-256

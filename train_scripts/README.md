@@ -4,9 +4,11 @@
 
 ## Run8 双时相证据与结构修复分工
 
-[启动说明](v1_tier/Run8/README.md) · [预注册计划](../docs/experiments/v1_tier/Run8_plan.json) · [正式记录](../docs/experiments/v1_tier/Run8_设计与执行记录.md)
+[启动说明](v1_tier/Run8/README.md) · [预注册计划](../docs/experiments/v1_tier/Run8_plan.json) · [执行结果](../docs/experiments/v1_tier/Run8_设计与执行记录.md#8-执行结果) · [汇总报告](../docs/experiments/v1_tier/Run8_main_report.json)
 
-`run8-evidence-2` 主阶段已批准。`python tools/queue_run8.py --dry-run` 可预演 51 项任务。GPU1 按空闲显存并行调度，默认 `MAX_PARALLEL=8`、`MIN_FREE_MIB=4608`、`POLL_SECONDS=15`。两库可同时训练 PREFIX，分支继承同库前缀，配对参考就绪后优先补入训练。诊断等待本臂和同库 B 完成训练，ALL 另等 E。
+`run8-evidence-2` 主阶段于 2026-12-28 在物理 GPU1 并行完成 51/51 项任务，双数据集总门未通过。查看队列用 `bash train_scripts/v1_tier/Run8/queue_gpu1.sh --status`，预演用 `python tools/queue_run8.py --dry-run`。
+
+GPU1 按空闲显存并行调度，默认 `MAX_PARALLEL=8`、`MIN_FREE_MIB=4608`、`POLL_SECONDS=15`。两库可同时训练 PREFIX，分支继承同库前缀，配对参考就绪后优先补入训练。诊断等待本臂和同库 B 完成训练，ALL 另等 E。
 
 ## Run7 配对消融
 

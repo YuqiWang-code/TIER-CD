@@ -1,6 +1,8 @@
 # TIER-CD Run8 双时相证据与结构修复分工及基线稳定化方案
 
-**状态　[修订版 run8-evidence-2](../experiments/v1_tier/Run8_设计与执行记录.md)，[主阶段已批准，GPU1 并行调度](../experiments/v1_tier/Run8_plan.json)。** Run7 依据为 8 份训练曲线、40 份验证诊断与 54 条分项梯度记录。四库对标使用历史 C1 冻结测试成绩。Run8 尚无正式训练结果。
+**状态　2026-12-28，[Run8 主阶段已完成](../experiments/v1_tier/Run8_设计与执行记录.md#8-执行结果)。** 按[预注册计划](../experiments/v1_tier/Run8_plan.json)完成两库八组训练和 40 份验证诊断。LEVIR、SYSU 联合组相对基线的 F1 分别提高 0.1619 和 0.1432 pp，仅 LEVIR 六项齐升，[双数据集总门未通过](../experiments/v1_tier/Run8_main_report.json)。
+
+方案依据为 Run7 的 8 份训练曲线、40 份验证诊断与 54 条分项梯度记录。四库对标使用历史 C1 冻结测试成绩。
 
 [Run7 正式记录](../experiments/v1_tier/Run7_设计与执行记录.md) · [原始报告](../experiments/v1_tier/Run7_main_report.json) · [预注册计划](../experiments/v1_tier/Run7_plan.json) · [v1.4 快照](../已归档的想法和快照/v1.4_models_metrics_snapshot_20261227.txt) · [诊断逐点对照](#附录-40-份诊断逐点对照) · [公开结果索引](../参考文献/文献索引.md)
 

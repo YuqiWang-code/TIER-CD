@@ -1,0 +1,64 @@
+{
+  "dataset": "SYSU-CD-256",
+  "run": "Run8_E_SYSU_seed42_strict",
+  "protocol": "strict",
+  "eval_split": "val",
+  "best_f1": 0.8133637169155147,
+  "best_epoch": 16,
+  "best_checkpoint": "/share_datasets/yqwang/checkpoints/TIER-CD/v1_tier/Run8_E_SYSU_seed42_strict/SYSU-CD-256/SYSU-CD-256_best_F1=0.8134.pth",
+  "best_checkpoint_sha256": "82e30b9e0fb6c487e7ea18fc97b46893e7bfb627631058ee84cf4361c4891cc2",
+  "seed": 42,
+  "epochs_planned": 200,
+  "impl_version": "run8-evidence-2",
+  "router_mode": "off",
+  "params_m": 2.894018,
+  "train_params_m": 2.894018,
+  "flops_g": 1.062109184,
+  "innovation": {
+    "ictpd_mode": "off",
+    "ecsr_mode": "v8_full",
+    "router_mode": "off",
+    "policy": "pulse",
+    "start": 5,
+    "ramp": 5,
+    "decay_start": 30,
+    "end": 60,
+    "ecsr_student_start": 5,
+    "ictpd_student_start": 10,
+    "evidence_start": 10,
+    "ictpd_weight": 0.0,
+    "ecsr_weight": 0.025
+  },
+  "epochs": 200,
+  "peak_alloc_mb": 2151.70459,
+  "peak_reserved_mb": 2230.0,
+  "csv": "/home/yqwang/outputs/TIER-CD/v1_tier/Run8_E_SYSU_seed42_strict/SYSU-CD-256/train_log.csv",
+  "ictpd_bank": null,
+  "ictpd_v4_center_stats": null,
+  "test_pending": true,
+  "finished": "2026-12-28 13:52:59",
+  "prefix_run": "Run8_PREFIX_SYSU_seed42_strict",
+  "prefix_seconds": 367.3,
+  "branch_seconds": 38753.69999999999,
+  "prefix_best": false,
+  "steps_per_epoch": 750,
+  "pairing_ok": true,
+  "throughput_pairs_s": 60.3813313309439,
+  "phase_costs": {
+    "5_9": {
+      "seconds_per_epoch": 284.32000000000005,
+      "throughput_pairs_s": 42.20596510973551,
+      "peak_alloc_mb": 2151.70459
+    },
+    "10_59": {
+      "seconds_per_epoch": 360.102,
+      "throughput_pairs_s": 33.32389156405685,
+      "peak_alloc_mb": 2151.70459
+    },
+    "60_199": {
+      "seconds_per_epoch": 138.05000000000004,
+      "throughput_pairs_s": 86.92502716407095,
+      "peak_alloc_mb": 2028.994141
+    }
+  }
+}
