@@ -25,7 +25,7 @@
   - **Run7（2026-12-27 完成）**　LEVIR-CD-256 和 SYSU-CD-256 各四组，strict-val、seed 42、batch 16、200 轮，B/I/E/ALL 各自最佳 F1（×100）依次为 LEVIR 90.8925 / 90.8528 / 90.9740 / 90.9441，SYSU 81.1652 / 81.4568 / 81.5413 / 81.4431。只有 SYSU-ALL 六项齐升。六个非基线组均未达到 +0.50 pp 的性能门槛。模块独立及叠加贡献均为正的只有 LEVIR 的 ECSR。完整结果见 [Run7 记录 §7](docs/experiments/v1_tier/Run7_设计与执行记录.md#7-执行结果)。
   - **Run8（`run8-evidence-2`，GPU1 并行）**　同库 PREFIX 后按 B/I/E/ALL 分叉。I8 对剩余内部 FN、远 FP 做证据质量补偿。E8 保留 1 像素配对，增加 2–4 像素外层参考，沿 GT 前景分 1–4、5–8 步补缺，远层权重减半。epoch 60 起 SYSU 四组共用独立弱光度，LEVIR 全程 basic。B/I/E/ALL 的 strict-val 最佳 F1（×100）依次为 LEVIR 90.8925 / 90.9688 / 90.8885 / 91.0544，SYSU 81.1652 / 81.2759 / 81.3364 / 81.3084。详见 [Run8 记录 §8](docs/experiments/v1_tier/Run8_设计与执行记录.md#8-执行结果)。
   - [指标总表](docs/experiment_metrics.xlsx)（2026-12-28）共 64 条，v0_baseline 21 条、v1_tier 43 条。Run8 新增 8 条 strict-val，不计 PREFIX。由 `python tools/collect_metrics.py --version v1_tier` 写入，先用 `--dry-run` 预览。
-  - 最新[代码与指标快照](docs/已归档的想法和快照/v1.4_models_metrics_snapshot_20261227.txt)为 v1.4，来源提交 `80b6a13`，收录 33 份 `models/` 源码及说明、35 条 v1_tier 指标与 Run7 的配置、结果和门控。生成器为 `tools/build_snapshot.py`。
+  - 最新[代码与指标快照](docs/已归档的想法和快照/v1.5_models_metrics_snapshot_20261228.txt)为 v1.5，来源提交 `196dee3`，收录 36 份 `models/` 源码及说明、43 条 v1_tier 指标与 Run8 的配置、结果和门控。生成器为 `tools/build_snapshot.py`。
 
 ## 2. 目录与文件用途
 
@@ -61,7 +61,7 @@
 | `docs/experiments/Run0_baseline.md` | Run0 基线记录。 |
 | `docs/experiments/v1_tier/` | Run1–Run8 正式记录、预注册计划、阶段报告和历史冻结资产。最近一次完成的门控依据为 [Run8_main_report.json](docs/experiments/v1_tier/Run8_main_report.json)，与服务器原件一致。 |
 | `docs/temporary/` | [Run8 方案](docs/temporary/TIER-CD_Run8_双时相证据与结构修复分工及基线稳定化方案.md)、[Run7 基线稳定性与双模块改进方案](docs/temporary/TIER-CD_Run7_基线稳定性与双模块改进方案.md) 及 Run5、Run6 原方案。索引见 [README](docs/temporary/README.md)。 |
-| `docs/已归档的想法和快照/` | 归档区：`README.md`（索引与规则）、`v0_baseline/`、`v1_tier/`（Run1–Run3 历史任务书）、`项目初始化记录.md`、`TIER-CD_Project_Instructions.md`（研究约束原件，已由临时区移入）、`TIER-CD_Run3_训练复盘与轻量化六指标改进方案.md`、以及 `v0.1/v1.0/v1.1/v1.2/v1.3_models_metrics_snapshot_*.txt`。旧任务书不可随意删除/回滚。 |
+| `docs/已归档的想法和快照/` | 归档区：`README.md`（索引与规则）、`v0_baseline/`、`v1_tier/`（Run1–Run3 历史任务书）、`项目初始化记录.md`、`TIER-CD_Project_Instructions.md`（研究约束原件，已由临时区移入）、`TIER-CD_Run3_训练复盘与轻量化六指标改进方案.md`、以及 `v0.1/v1.0/v1.1/v1.2/v1.3/v1.4/v1.5_models_metrics_snapshot_*.txt`。旧任务书不可随意删除/回滚。 |
 | `docs/参考文献/` | 分类 PDF + `文献索引.md`（所有引用统一登记；未核验条目标待核验）。 |
 | `docs/网页版需求/` | 网页版 ChatGPT 项目设置文本。 |
 
