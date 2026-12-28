@@ -53,22 +53,25 @@ E8_FIELDS = E8_MODULE_FIELDS + (
 
 def summarize_e8_stats(stats):
     """Use pooled counts, leaving rates undefined when there is no support."""
-    out = stats.as_dict()
+    return _repair_fractions(stats.as_dict(), "e8")
+
+
+def _repair_fractions(out, version):
     for name in GROUP_NAMES:
-        p = f"e8_{name}_"
+        p = f"{version}_{name}_"
         if p + "px_n" in out:
             n = out[p + "px_n"]
             out[p + "coverage"] = out[p + "sel_n"] / n if n else None
-    if "e8_keep_grad_sum" in out:
-        keep = out["e8_keep_grad_sum"]
-        total = keep + out["e8_fix_grad_sum"]
-        out["e8_protect_grad_share"] = keep / total if total else None
-        n = out["e8_fp_2_4px_sel_n"]
-        out["e8_fp_2_4px_paired_fraction"] = out["e8_fp_2_4px_paired_n"] / n if n else None
-        n = out.get("e8_fn_interior_sel_n")
-        out["e8_interior_supported_fraction"] = out["e8_interior_supported_n"] / n if n else None
+    if f"{version}_keep_grad_sum" in out:
+        keep = out[f"{version}_keep_grad_sum"]
+        total = keep + out[f"{version}_fix_grad_sum"]
+        out[f"{version}_protect_grad_share"] = keep / total if total else None
+        n = out[f"{version}_fp_2_4px_sel_n"]
+        out[f"{version}_fp_2_4px_paired_fraction"] = out[f"{version}_fp_2_4px_paired_n"] / n if n else None
+        n = out.get(f"{version}_fn_interior_sel_n")
+        out[f"{version}_interior_supported_fraction"] = out[f"{version}_interior_supported_n"] / n if n else None
         for g in DIRECTIONS:
-            p = f"e8_{g}_"
+            p = f"{version}_{g}_"
             n = out[p + "n"]
             for key in FLIP_KEYS:
                 out[p + key + "_fraction"] = out[p + key + "_n"] / n if n else None
@@ -213,11 +216,13 @@ def _boundary_pairs(m, y, anchor, weak):
     return i, j, alpha, counts
 
 
-def _structure(m, state, protected):
+def _structure(m, state, protected, interior_targets=None):
     """Replace part of each point loss and account for both pair endpoints."""
     y = state["y"]
     interior, edge, near, _ = state["selected"].unbind(1)
-    target, mix, local, outer = _interior_targets(m, y, state["pred"], interior)
+    if interior_targets is None:
+        interior_targets = _interior_targets(m, y, state["pred"], interior)
+    target, mix, local, outer = interior_targets
     weak = state["correct"] & ~protected.any(1) & (m.detach().abs() < 1)
     i, j, alpha, counts = _boundary_pairs(m, y, edge | near, weak)
     sign = y.float() * 2 - 1
@@ -325,10 +330,15 @@ class ECSRV8(nn.Module):
     def region_loss(self, views, mask, state, mode=None):
         if mode is not None and mode != self.mode:
             raise ValueError(f"unknown ECSR v8 mode: {mode}")
+        loss, stats, *_ = self._region_terms(views, state)
+        return loss, stats
+
+    def _region_terms(self, views, state, interior_targets=None):
+        """Compute replay, structure and protection once for the original windows."""
         normal, plus, minus = views
         m = _margin(normal)[:, 0]
         errors, protected, reward, stats = _replay_scores(state, plus, minus)
-        fix_map, base, fix_grad, base_grad, structure_stats = _structure(m, state, protected)
+        fix_map, base, fix_grad, base_grad, structure_stats = _structure(m, state, protected, interior_targets)
         stats.update(structure_stats)
         dims = (0, 2, 3)
         with torch.no_grad():
@@ -365,7 +375,7 @@ class ECSRV8(nn.Module):
             "e8_fix": fix.detach(), "e8_keep": keep.detach() / PROTECT_WEIGHT, "e8_loss": loss.detach(),
             "e8_protect_share": keep.detach() / loss.detach().clamp_min(1e-12),
         })
-        return loss, stats
+        return loss, stats, base, fix_coef, fix_mass, reward
 
     def summary(self):
         return {

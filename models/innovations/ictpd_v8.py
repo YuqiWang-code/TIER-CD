@@ -30,9 +30,12 @@ I8_FIELDS = I8_MODULE_FIELDS + tuple(
 
 def summarize_i8_stats(stats):
     """Pool counts and evidence mass before computing fractions."""
-    out = stats.as_dict()
+    return _support_fractions(stats.as_dict(), "i8")
+
+
+def _support_fractions(out, version):
     for g in DIRECTIONS:
-        prefix = f"i8_{g}_"
+        prefix = f"{version}_{g}_"
         if prefix + "px_n" not in out:
             continue
         n = out[prefix + "px_n"]
@@ -67,9 +70,8 @@ class ICTPDV8(ICTPDV7):
         u = v - c
         return (u - n).relu(), (-u - n).relu()
 
-    def student_loss(self, main, mask, evidence, mode=None, *, selected=None):
-        if mode is not None and mode != self.mode:
-            raise ValueError(f"unknown ICTPD v8 mode: {mode}")
+    def _student_coefficients(self, main, mask, evidence, selected):
+        """Retain both direction maps until the student applies the point loss."""
         mask = _as_mask(mask)
         m = _margin(main)[:, 0]
         signed_error = torch.where(mask == 1, -m, m)
@@ -98,7 +100,7 @@ class ICTPDV8(ICTPDV7):
             before = torch.minimum(before, before.mean())
             # Halve only the excess of the stronger direction. Empty sides stay empty.
             eta = torch.where(grad > 0, grad.mean() / grad.clamp_min(1e-30), 0.).clamp_max(1)
-            coeff = (b * eta[None, :, None, None]).sum(1)
+            coeff = b * eta[None, :, None, None]
             stats = {"i8_no_reference_n": int(not any(s["active"] for s in evidence["scales"]))}
             for i, g in enumerate(DIRECTIONS):
                 active, kept = w[:, i] > 0, residual[:, i] > 0
@@ -120,7 +122,13 @@ class ICTPDV8(ICTPDV7):
                     f"joint_{g}_overlap_n": (active & owned[:, i]).sum(),
                     f"joint_{g}_remaining_overlap_n": (kept & owned[:, i]).sum(),
                 })
-        loss = (coeff * F.softplus(signed_error)).sum()
+        return signed_error, coeff, residual, stats
+
+    def student_loss(self, main, mask, evidence, mode=None, *, selected=None):
+        if mode is not None and mode != self.mode:
+            raise ValueError(f"unknown ICTPD v8 mode: {mode}")
+        signed_error, coeff, _, stats = self._student_coefficients(main, mask, evidence, selected)
+        loss = (coeff.sum(1) * F.softplus(signed_error)).sum()
         stats["i8_student"] = loss.detach()
         return loss, stats
 

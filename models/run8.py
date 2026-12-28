@@ -1,4 +1,4 @@
-"""Run8 full-validation error partitions and SYSU epoch-59 branch point."""
+"""Run8/Run9 full-validation error partitions and SYSU epoch-59 branch point."""
 
 import json
 import shutil

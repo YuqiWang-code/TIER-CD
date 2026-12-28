@@ -1,5 +1,13 @@
 # tools/ —— 长期使用的工具
 
+## Run9
+
+- [配对队列](queue_run9.py)读取[计划](../docs/experiments/v1_tier/Run9_plan.json)，与 Run8 复用依赖调度。预演 `python tools/queue_run9.py --dry-run` 可查看 2 个前缀、8 次分支训练、40 次诊断和 1 次汇总。
+- [冒烟](smoke_run9.py)检查 10 条训练命令、八组部署、两库 ALL 的 59→60 断点、SYSU 四组跨轮诊断。服务器加 `--strict-assets` 核验原型库和多进程配对。GPU0 下记录五个阶段与 ALL 恢复步的分配、保留显存峰值及本进程步末显存。
+- [近 FP 受压量](run9_fp_pressure.py) 在服务器项目根目录用 `python -m tools.run9_fp_pressure` 复算。读取两库 Run8-ALL 三个固定检查点和 val，按总转移量归一，输出 [A/B/C 结果](../docs/experiments/v1_tier/Run9_fp_pressure.json)。
+- [诊断](diagnose_v9.py)固定起点像素，对照 I/B、E/B、ALL/E 的起点与终点，区分共同错误、原有分歧、弱 TP 损伤和新增修复。仅使用 val。
+- [汇总](summarize_v9_val.py)重算全量六项和预注册门，统计分轮梯度、分区净纠错和 SYSU 相对 Run8 的召回恢复、综合稳定化与同起点对照。先用 `--dry-run` 预览。完成后再通过 [指标收集](collect_metrics.py) 写入正式结果。
+
 ## Run8
 
 - [queue_run8.py](queue_run8.py) 根据[计划](../docs/experiments/v1_tier/Run8_plan.json)编排两库八组、两个公共前缀、40 份诊断和最终汇总。`--dry-run` 可在批准前预演。启动与恢复见[脚本说明](../train_scripts/v1_tier/Run8/README.md)。

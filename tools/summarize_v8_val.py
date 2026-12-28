@@ -67,7 +67,7 @@ def read_summary(plan, arm, path):
     required = dict(run=arm["run"], dataset=arm["dataset"], seed=plan["seed"], protocol="strict",
                     eval_split="val", router_mode="off", test_pending=True, impl_version=plan["impl_version"],
                     epochs=epochs, epochs_planned=proto["epochs"], pairing_ok=True,
-                    prefix_run=f"Run8_PREFIX_{arm['label']}_seed42_strict")
+                    prefix_run=f"{plan['run']}_PREFIX_{arm['label']}_seed42_strict")
     for key, value in required.items():
         if s.get(key) != value:
             raise SummaryError(f"summary {key}={s.get(key)!r}, expected {value!r}")
@@ -140,15 +140,19 @@ def _support_bins(section, source, temporal=False):
 
 def read_diagnostic(path, arm, kind, epoch, ref_epoch, e_epoch=None):
     d = v6.load_json(path / f"diagnostics_val_{kind}.json")
+    return _diagnostic_data(d, arm, kind, epoch, ref_epoch, e_epoch, version=8)
+
+
+def _diagnostic_data(d, arm, kind, epoch, ref_epoch, e_epoch, version):
     if (d["schema"], d["run"], d["dataset"], d["split"]) != (
-            "run8-diagnostics-1", arm["run"], arm["dataset"], "val"):
+            f"run{version}-diagnostics-1", arm["run"], arm["dataset"], "val"):
         raise SummaryError(f"{kind} diagnostic identity mismatch")
     if (d.get("errors") or (d["subset"]["size"], d["subset"]["seed"]) != (256, 42)
             or not d["subset"].get("fingerprint")):
         raise SummaryError(f"{kind} incomplete validation subset")
     if (d["checkpoint"]["kind"], d["checkpoint"]["epoch"]) != (kind, epoch):
         raise SummaryError(f"{kind} candidate checkpoint mismatch")
-    _check_reference(d["reference_comparison"], f"Run8_B_{arm['label']}_seed42_strict", kind, ref_epoch)
+    _check_reference(d["reference_comparison"], f"Run{version}_B_{arm['label']}_seed42_strict", kind, ref_epoch)
     trans = d["reference_comparison"]["normal_transitions"]["global"]
     backbone = {k: d["backbone"][k] for k in CONFUSION}
     groups = {g: d["error_groups"][g] for g in GROUP_NAMES}
@@ -162,7 +166,7 @@ def read_diagnostic(path, arm, kind, epoch, ref_epoch, e_epoch=None):
     if e["available"] != (arm["arm"] == "ALL"):
         raise SummaryError(f"{kind} only ALL must compare against E")
     if e["available"]:
-        _check_reference(e, f"Run8_E_{arm['label']}_seed42_strict", kind, e_epoch)
+        _check_reference(e, f"Run{version}_E_{arm['label']}_seed42_strict", kind, e_epoch)
         parts = e["normal_transitions"]
         sources["E"] = _check_transitions(parts, backbone)
         extra["e_reference_epoch"] = e_epoch
@@ -178,7 +182,7 @@ def read_diagnostic(path, arm, kind, epoch, ref_epoch, e_epoch=None):
     if arm["arm"] == "B" and any(counts.values()):
         raise SummaryError(f"B self-transitions must be zero for {kind}")
     photo = d["photometric_perturbation"]
-    repair = d["ecsr_v8"]
+    repair = d[f"ecsr_v{version}"]
     for role, section in (("candidate", repair), ("reference", d["reference_comparison"])):
         if not photo["available"] or not photo[role]["global"]:
             raise SummaryError(f"{kind} missing {role} photometric transitions")
@@ -187,16 +191,16 @@ def read_diagnostic(path, arm, kind, epoch, ref_epoch, e_epoch=None):
     if not d["error_subtypes"] or not repair["own_selection_coverage"]:
         raise SummaryError(f"{kind} missing error breakdown or coverage")
     if arm["ecsr_mode"] != "off" and epoch >= 5:
-        fields = ("e8_boundary_pairs_1px_n", "e8_boundary_pairs_2_4px_n",
-                  "e8_fp_2_4px_sel_n", "e8_fp_2_4px_paired_n",
-                  "e8_interior_1_4_supported_n", "e8_interior_5_8_supported_n")
+        fields = (f"e{version}_boundary_pairs_1px_n", f"e{version}_boundary_pairs_2_4px_n",
+                  f"e{version}_fp_2_4px_sel_n", f"e{version}_fp_2_4px_paired_n",
+                  f"e{version}_interior_1_4_supported_n", f"e{version}_interior_5_8_supported_n")
         if not repair["available"] or not all(k in repair["scalars"] for k in fields):
-            raise SummaryError(f"{kind} missing E8 repair statistics")
+            raise SummaryError(f"{kind} missing E{version} repair statistics")
         extra["structure"] = {k: repair["scalars"][k] for k in fields}
     if arm["ictpd_mode"] != "off" and epoch >= 10:
-        strata = d["ictpd_v8"]["evidence_strata"]
+        strata = d[f"ictpd_v{version}"]["evidence_strata"]
         if not (strata["available"] and strata["student_weighting"] and strata["n_background_flip"]):
-            raise SummaryError(f"{kind} missing I8 evidence diagnostics")
+            raise SummaryError(f"{kind} missing I{version} evidence diagnostics")
         extra["support_bins"] = _support_bins(strata, groups)
         if previous["available"]:
             extra["previous_support_bins"] = _support_bins(previous, sources["previous"], temporal=True)
@@ -319,7 +323,8 @@ def _paired_trajectory(rows, base, reference="B"):
     return out
 
 
-def analyze_run(plan, arm, output_root, histories):
+def analyze_run(plan, arm, output_root, histories, *, training_stats=_training_intervals,
+                diagnostic=read_diagnostic):
     folder = Path(output_root) / "v1_tier" / arm["run"] / arm["dataset"]
     result = {key: arm[key] for key in ("run", "id", "arm", "label", "dataset")}
     result.update(output_dir=str(folder), status="missing", errors=[])
@@ -355,7 +360,7 @@ def analyze_run(plan, arm, output_root, histories):
                 str(e): _gradient_medians([p for p in result["gradients"] if p["epoch"] == e])
                 for e in sorted({p["epoch"] for p in result["gradients"]})
             }
-            result["training_intervals"] = _training_intervals(folder, arm, result["gradients"])
+            result["training_intervals"] = training_stats(folder, arm, result["gradients"])
             result["intervals"] = _paired_trajectory(rows, base)
             result["phase_best"] = {
                 span: max(part, key=lambda r: r["f1"]) for span, part in
@@ -379,7 +384,7 @@ def analyze_run(plan, arm, output_root, histories):
             result["diagnostics"] = {}
             for kind in DIAG_KINDS:
                 epoch = best["epoch"] if kind == "best" else 199 if kind == "last" else int(kind[6:])
-                result["diagnostics"][kind] = read_diagnostic(
+                result["diagnostics"][kind] = diagnostic(
                     folder, arm, kind, epoch, ref_best if kind == "best" else epoch,
                     e_best if kind == "best" else epoch)
             cost["diagnostic_seconds"] = sum(d["elapsed_seconds"] for d in result["diagnostics"].values())
@@ -389,11 +394,13 @@ def analyze_run(plan, arm, output_root, histories):
     return result
 
 
-def build_report(plan, plan_path, output_root, stage="main", dry_run=False):
+def build_report(plan, plan_path, output_root, stage="main", dry_run=False, *, analyzer=analyze_run,
+                 history=None):
+    version = plan["protocol"]["impl_version"]
     arms = stage_arms(plan, stage, require_approved=False)
     histories = {}
-    prefixes = {p["id"]: analyze_run(plan, p, output_root, histories) for p in plan["prefixes"]}
-    by_id = {a["id"]: analyze_run(plan, a, output_root, histories) for a in arms}
+    prefixes = {p["id"]: analyzer(plan, p, output_root, histories) for p in plan["prefixes"]}
+    by_id = {a["id"]: analyzer(plan, a, output_root, histories) for a in arms}
     datasets = {}
     for ds, label in LABELS.items():
         ds_arms = [a for a in arms if a["dataset"] == ds]
@@ -423,11 +430,14 @@ def build_report(plan, plan_path, output_root, stage="main", dry_run=False):
         diag_time = sum(r["cost"]["diagnostic_seconds"] for r in runs.values()) if ready else None
         datasets[ds] = dict(label=label, complete=ready, arms=runs, prefix_id=prefix["id"],
                             all_performance_and_six_pass=all_ok, both_modules_pass=both_modules,
-                            run7_reference=_historical_reference(output_root, ds, label, runs) if ready else {},
                             actual_training_seconds=total, diagnostic_seconds=diag_time, **decision)
+        if history is None:
+            datasets[ds]["run7_reference"] = _historical_reference(output_root, ds, label, runs) if ready else {}
+        elif ready:
+            datasets[ds].update(history(output_root, ds, label, runs, histories))
     incomplete = [k for k, r in by_id.items() if r["status"] != "complete"]
     missing_prefixes = [k for k, r in prefixes.items() if r["status"] != "complete"]
-    return dict(schema=SCHEMA, tool="tools/summarize_v8_val.py", created_utc=v6._utc_now(),
+    return dict(schema=f"run{version}-report-1", tool=f"tools/summarize_v{version}_val.py", created_utc=v6._utc_now(),
                 dry_run=dry_run, stage=stage, stage_approved=plan["stages"][stage]["approved"],
                 plan=dict(path=str(plan_path), schema=plan["schema"], run=plan["run"]),
                 complete=not (incomplete or missing_prefixes), incomplete_prefixes=missing_prefixes,
@@ -439,8 +449,12 @@ def build_report(plan, plan_path, output_root, stage="main", dry_run=False):
 
 
 def main(argv=None):
-    p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--plan", type=Path, default=PLAN)
+    return summary_main(argv, "Run8", __doc__, PLAN, load_plan, build_report)
+
+
+def summary_main(argv, run, description, plan_path, plan_loader, report_fn):
+    p = argparse.ArgumentParser(description=description)
+    p.add_argument("--plan", type=Path, default=plan_path)
     p.add_argument("--stage", default="main", choices=["main"])
     p.add_argument("--output-root", type=Path, default=Path("outputs"))
     p.add_argument("--report", type=Path)
@@ -448,17 +462,17 @@ def main(argv=None):
     p.add_argument("--emit-stage", action="store_true")
     args = p.parse_args(argv)
     try:
-        plan = load_plan(args.plan)
-        report = build_report(plan, args.plan, args.output_root, args.stage, args.dry_run)
+        plan = plan_loader(args.plan)
+        report = report_fn(plan, args.plan, args.output_root, args.stage, args.dry_run)
         if not args.dry_run:
-            path = args.report or args.output_root / "v1_tier/Run8_main_report.json"
+            path = args.report or args.output_root / f"v1_tier/{run}_main_report.json"
             path.parent.mkdir(parents=True, exist_ok=True)
             tmp = path.with_suffix(".json.tmp")
             tmp.write_text(json.dumps(report, ensure_ascii=False, indent=2, allow_nan=False), encoding="utf-8")
             tmp.replace(path)
-            print(f"[Run8] wrote {path}")
+            print(f"[{run}] wrote {path}")
         if args.emit_stage or args.dry_run:
-            print(json.dumps(dict(schema=SCHEMA, complete=report["complete"],
+            print(json.dumps(dict(schema=report["schema"], complete=report["complete"],
                                   stage_approved=report["stage_approved"],
                                   incomplete_prefixes=report["incomplete_prefixes"],
                                   incomplete_arms=report["incomplete_arms"],
@@ -467,7 +481,7 @@ def main(argv=None):
                                   recommend_seed_confirmation=report["recommend_seed_confirmation"]), indent=2))
         return 0 if args.dry_run or report["complete"] else 2
     except (OSError, KeyError, ValueError, QueueError, SummaryError) as exc:
-        print(f"[Run8] ERROR: {exc}", file=sys.stderr)
+        print(f"[{run}] ERROR: {exc}", file=sys.stderr)
         return 2
 
 

@@ -1,0 +1,179 @@
+{
+  "source": "Run8_ALL",
+  "split": "val",
+  "device": "cpu",
+  "precision": "fp32",
+  "seed": 42,
+  "batch_size": 8,
+  "unweighted": true,
+  "rows": [
+    {
+      "dataset": "LEVIR-CD-256",
+      "epoch": 30,
+      "samples": 256,
+      "variants": {
+        "A": {
+          "q": 1.532825917005539,
+          "weak_pressure": 2.4083219170570374,
+          "critical_net": -2.0237630736082792,
+          "added_n": 25215,
+          "pressure_per_q": 1.5711646641269146
+        },
+        "B": {
+          "q": 1.4140679920092225,
+          "weak_pressure": 1.7307545710355043,
+          "critical_net": -1.5622046682983637,
+          "added_n": 25215,
+          "pressure_per_q": 1.223954280003402
+        },
+        "C": {
+          "q": 0.5890488037839532,
+          "weak_pressure": 0.713977457024157,
+          "critical_net": -0.08146975020645186,
+          "added_n": 25173,
+          "pressure_per_q": 1.2120854035144162
+        }
+      }
+    },
+    {
+      "dataset": "LEVIR-CD-256",
+      "epoch": 10,
+      "samples": 256,
+      "variants": {
+        "A": {
+          "q": 1.3369182236492634,
+          "weak_pressure": 2.4689263496547937,
+          "critical_net": -2.4265724513679743,
+          "added_n": 36228,
+          "pressure_per_q": 1.846729520161369
+        },
+        "B": {
+          "q": 1.255356937122997,
+          "weak_pressure": 1.720097347162664,
+          "critical_net": -1.9074840830871835,
+          "added_n": 36228,
+          "pressure_per_q": 1.370205792708447
+        },
+        "C": {
+          "q": 0.47843810310587287,
+          "weak_pressure": 0.6439621709287167,
+          "critical_net": 0.009829370712395757,
+          "added_n": 36226,
+          "pressure_per_q": 1.3459675697824076
+        }
+      }
+    },
+    {
+      "dataset": "LEVIR-CD-256",
+      "epoch": 59,
+      "samples": 256,
+      "variants": {
+        "A": {
+          "q": 1.5463095474988222,
+          "weak_pressure": 1.8357519414275885,
+          "critical_net": -1.6256122570484877,
+          "added_n": 21747,
+          "pressure_per_q": 1.1871826985721865
+        },
+        "B": {
+          "q": 1.4577712905593216,
+          "weak_pressure": 1.2995305387303233,
+          "critical_net": -1.293839909369126,
+          "added_n": 21747,
+          "pressure_per_q": 0.8914502207213286
+        },
+        "C": {
+          "q": 0.7118943184614182,
+          "weak_pressure": 0.6296854200772941,
+          "critical_net": -0.16228076338302344,
+          "added_n": 21747,
+          "pressure_per_q": 0.8845209236087204
+        }
+      }
+    },
+    {
+      "dataset": "SYSU-CD-256",
+      "epoch": 30,
+      "samples": 256,
+      "variants": {
+        "A": {
+          "q": 0.6227561456616968,
+          "weak_pressure": 0.8901197117520496,
+          "critical_net": 0.303210262558423,
+          "added_n": 47256,
+          "pressure_per_q": 1.4293230471555944
+        },
+        "B": {
+          "q": 0.600471663987264,
+          "weak_pressure": 0.6327237791847438,
+          "critical_net": 0.4075959511101246,
+          "added_n": 47256,
+          "pressure_per_q": 1.0537113025172888
+        },
+        "C": {
+          "q": 0.3958088216604665,
+          "weak_pressure": 0.3746524101588875,
+          "critical_net": 0.9091707146144472,
+          "added_n": 46807,
+          "pressure_per_q": 0.9465489136577976
+        }
+      }
+    },
+    {
+      "dataset": "SYSU-CD-256",
+      "epoch": 10,
+      "samples": 256,
+      "variants": {
+        "A": {
+          "q": 0.6221734557766467,
+          "weak_pressure": 1.4275070521980524,
+          "critical_net": -0.4455656995996833,
+          "added_n": 52404,
+          "pressure_per_q": 2.2943875842728194
+        },
+        "B": {
+          "q": 0.5828381518367678,
+          "weak_pressure": 1.0585562989581376,
+          "critical_net": -0.23021647951100022,
+          "added_n": 52404,
+          "pressure_per_q": 1.8162096898121411
+        },
+        "C": {
+          "q": 0.2501538809738122,
+          "weak_pressure": 0.3641638873377815,
+          "critical_net": 0.6816569064394571,
+          "added_n": 49185,
+          "pressure_per_q": 1.4557594945964665
+        }
+      }
+    },
+    {
+      "dataset": "SYSU-CD-256",
+      "epoch": 59,
+      "samples": 256,
+      "variants": {
+        "A": {
+          "q": 0.6835479179862887,
+          "weak_pressure": 0.6871649635140784,
+          "critical_net": 0.4199144118465483,
+          "added_n": 36724,
+          "pressure_per_q": 1.005291575663701
+        },
+        "B": {
+          "q": 0.654193825321272,
+          "weak_pressure": 0.46475717739667743,
+          "critical_net": 0.5052117953309789,
+          "added_n": 36724,
+          "pressure_per_q": 0.710427337293251
+        },
+        "C": {
+          "q": 0.511273373151198,
+          "weak_pressure": 0.34404363646171987,
+          "critical_net": 0.9130937135778368,
+          "added_n": 36722,
+          "pressure_per_q": 0.6729152240830198
+        }
+      }
+    }
+  ]
+}

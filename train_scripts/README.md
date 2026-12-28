@@ -2,6 +2,12 @@
 
 每个版本、每个 Run 的入口脚本按目录分层存放，不把所有实验塞进一个脚本。
 
+## Run9 同向证据分配与局部结构修复
+
+[运行与恢复](v1_tier/Run9/README.md) · [预注册计划](../docs/experiments/v1_tier/Run9_plan.json) · [执行记录](../docs/experiments/v1_tier/Run9_设计与执行记录.md)
+
+Run9 主阶段已批准，使用物理 GPU0。正式队列加 `--auto-start` 等待显存并按 BF16 冒烟结果分配并发。两个数据集各自共享前五轮，每库 B/I/E/ALL 四组，按依赖和空闲显存调度。预演使用 `bash train_scripts/v1_tier/Run9/queue_gpu0.sh --dry-run`。
+
 ## Run8 双时相证据与结构修复分工
 
 [启动说明](v1_tier/Run8/README.md) · [预注册计划](../docs/experiments/v1_tier/Run8_plan.json) · [执行结果](../docs/experiments/v1_tier/Run8_设计与执行记录.md#8-执行结果) · [汇总报告](../docs/experiments/v1_tier/Run8_main_report.json)
@@ -38,7 +44,8 @@ train_scripts/
    │  └─ README.md              # Run5 运行说明
    ├─ Run6/                     # LEVIR/SYSU 八组消融已完成
    ├─ Run7/                     # 共同前缀、配对分叉、同类检查点诊断与汇总
-   └─ Run8/                     # 分工消融、双参考及跨轮诊断、汇总与并行队列
+   ├─ Run8/                     # 分工消融、双参考及跨轮诊断、汇总与并行队列
+   └─ Run9/                     # 证据分配、固定起点诊断与并行队列
 ```
 
 ## 通用约定
@@ -46,7 +53,7 @@ train_scripts/
 - 服务器项目目录 `/home/yqwang/projects/TIER-CD`，conda 环境 `tiercd`；
 - **所有 v1_tier Run3+ 训练/诊断只用服务器物理 GPU1**（`CUDA_VISIBLE_DEVICES=1`，`common.sh` 强校验；GPU0 不触碰）；
 - 输出：`/home/yqwang/outputs/TIER-CD/<Version>/<Run>/<Dataset>/`；权重：`/share_datasets/yqwang/checkpoints/TIER-CD/<Version>/<Run>/<Dataset>/`；
-  best 文件 `<Dataset>_best_F1=0.xxxx.pth`、`last.pth`，Run5–Run8 另存 `diagnostic_epoch_{010,030,059}.pth`；
+  best 文件 `<Dataset>_best_F1=0.xxxx.pth`、`last.pth`，Run5–Run9 另存 `diagnostic_epoch_{010,030,059}.pth`；
 - `protocol=strict` 时训练只评 val，test 只在候选冻结后由 `models/test.py --split test` 运行一次；`test-as-val` 仅用于 Run0 复现；
 - 每个 Run 的运行前检查 plan 的 `stage.approved`（Run5：`require_arm_stage_approved` 与队列 `requires` 前序审批校验；Run6：`require_stage_approved` 校验 `main.approved=true`）；未批准不得绕过；
 - 训练日志写 `$OUTPUT_ROOT/v1_tier/RunN_logs/<run>_train.log`；队列日志 `.../<stage>_queue.log`；长期进程用 `setsid nohup ... &`；

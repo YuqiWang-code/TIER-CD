@@ -5,7 +5,9 @@ import contextlib
 import json
 import math
 import os
+import subprocess
 import sys
+import time
 import tempfile
 from pathlib import Path
 
@@ -40,7 +42,30 @@ def training_args(plan, arm, ckpt_root):
     return args
 
 
+def _process_mib():
+    """Sample this single-GPU process, excluding other users of the physical card."""
+    rows = subprocess.check_output(
+        ["nvidia-smi", "--query-compute-apps=pid,used_gpu_memory", "--format=csv,noheader,nounits"],
+        text=True)
+    for row in rows.splitlines():
+        pid, used = row.split(",", 1)
+        if int(pid) == os.getpid():
+            return int(used)
+    raise RuntimeError("nvidia-smi did not report memory for the smoke process")
+
+
+def _memory_report(samples):
+    return dict(samples=samples,
+                peak_alloc_mb=max(s["peak_alloc_mb"] for s in samples),
+                peak_reserved_mb=max(s["peak_reserved_mb"] for s in samples),
+                max_sampled_process_mib=max(s["process_mib"] for s in samples))
+
+
 def check_arm(arm, args, device, work, strict, pairs):
+    measure = args.impl_version_num == 9 and device.type == "cuda"
+    samples = []
+    if measure:
+        torch.cuda.empty_cache()
     torch.manual_seed(args.seed)
     model = build_model(vars(args), pretrained=strict).to(device)
     if arm["needs_bank"]:
@@ -63,13 +88,25 @@ def check_arm(arm, args, device, work, strict, pairs):
     loader = [(a, b, mask, [str(i) for i in range(batch)])]
     run7._path(args, work, "B").mkdir(parents=True, exist_ok=True)
 
-    def step(epoch):
+    def step(epoch, *, resumed=False):
+        if measure:
+            torch.cuda.synchronize(device)
+            start = time.perf_counter()
         out = train_one_epoch(model, loader, opt, device, epoch, 1, 200, args)
+        if measure:
+            torch.cuda.synchronize(device)
+            samples.append(dict(epoch=epoch, resumed=resumed, seconds=time.perf_counter() - start,
+                                peak_alloc_mb=out["peak_alloc_mb"], peak_reserved_mb=out["peak_reserved_mb"],
+                                process_mib=_process_mib()))
         if not math.isfinite(out["loss"]):
             raise RuntimeError(f"{arm['id']}: non-finite loss at {epoch}")
         return out
 
+    version = args.impl_version_num
     warm = step(5)
+    if version == 9 and arm["needs_bank"]:
+        if warm["i_teacher_loss"] <= 0 or warm["i_weight_eff"] or warm.get("i9_fn_remaining_n", 0):
+            raise RuntimeError(f"{arm['id']}: I9 must be teacher-only at epoch 5")
     key = (args.dataset, args.ecsr_mode)
     if args.ictpd_mode == "off":
         pairs[key] = (warm["main"], model.head.weight.detach().clone())
@@ -86,17 +123,19 @@ def check_arm(arm, args, device, work, strict, pairs):
     out = step(10)
     probes = out.get("_grad_diag", [{}])[0]
     for name in ("ictpd", "ecsr"):
-        active = arm[name + "_mode"] == "v8_full"
+        active = arm[name + "_mode"] == f"v{version}_full"
         if (name + "_loss" in out) != active:
             raise RuntimeError(f"{arm['id']}: wrong {name} activation")
         if active:
             ratio = probes[name + "_ratio"]
-            supported = name == "ecsr" or out["i8_fn_remaining_n"] + out["i8_fp_remaining_n"] > 0
+            supported = name == "ecsr" or out[f"i{version}_fn_remaining_n"] + out[f"i{version}_fp_remaining_n"] > 0
             if not math.isfinite(ratio) or (supported and ratio <= 0):
                 raise RuntimeError(f"{arm['id']}: invalid {name} gradient")
-    if arm["needs_bank"] and not (out["i_teacher_loss"] > 0 and out["i8_scale0_ref_epoch"] == 9):
+            if version == 9 and not math.isfinite(probes[f"head_{name}_delta_ratio"]):
+                raise RuntimeError(f"{arm['id']}: invalid delta gradient")
+    if arm["needs_bank"] and not (out["i_teacher_loss"] > 0 and out[f"i{version}_scale0_ref_epoch"] == 9):
         raise RuntimeError(f"{arm['id']}: wrong teacher reference")
-    if arm["id"] in ("B_SYSU", "E_SYSU", "ALL_SYSU"):
+    if arm["id"] in ("B_SYSU", "E_SYSU", "ALL_SYSU") or (version == 9 and arm["id"] == "I_SYSU"):
         folder = run7._path(args, work, arm["arm"])
         folder.mkdir(parents=True, exist_ok=True)
         (folder / "config.json").write_text(json.dumps(vars(args)), encoding="utf-8")
@@ -105,25 +144,40 @@ def check_arm(arm, args, device, work, strict, pairs):
             torch.save(dict(model=model.state_dict(), epoch=e, args=vars(args)),
                        folder / f"diagnostic_epoch_{e:03}.pth")
 
-        if arm["arm"] == "ALL":
+        if arm["arm"] == "ALL" or version == 9:
             snapshot(10)
         step(30)
         snapshot(30)
+    elif version == 9:
+        step(30)
+
+    if version == 9 and arm["arm"] != "ALL":
+        step(59)
+        step(60)
 
     if arm["arm"] == "ALL":
         if probes["joint_fn_remaining_overlap_n"] or probes["joint_fp_remaining_overlap_n"]:
-            raise RuntimeError("E8 errors were reused by I8")
+            raise RuntimeError(f"E{version} errors were reused by I{version}")
         step(59)
         path = str(work / "diagnostic_epoch_059.pth")
         save_checkpoint(path, model, opt, 59, 0., args, generator=gen)
         continuous = step(60)
         expected = model.head.weight.detach().clone()
+        backbone = next(model.encoder.parameters()).detach().clone()
         saved = load_checkpoint(path, model, opt, device)
         restore_rng(saved, gen)
-        resumed = step(60)
+        resumed = step(60, resumed=True)
         if (continuous["loss"] != resumed["loss"] or not torch.equal(expected, model.head.weight)
+                or not torch.equal(backbone, next(model.encoder.parameters()))
                 or "ictpd_loss" in resumed or "ecsr_loss" in resumed):
             raise RuntimeError(f"{arm['id']}: 59 to 60 resume or auxiliary shutdown mismatch")
+
+        if version == 9:
+            from models.engine import lr_at
+            raw = lr_at(60, 200, 5, args.lr_backbone, args.min_lr)
+            bb = args.min_lr + 0.5 * (raw - args.min_lr) if arm["label"] == "SYSU" else raw
+            if opt.param_groups[0]["lr"] != bb:
+                raise RuntimeError(f"{arm['id']}: wrong post-resume backbone rate")
 
     deploy = build_deploy_model(vars(args)).to(device).eval()
     deploy.load_state_dict(deploy_state_dict(model.state_dict()), strict=True)
@@ -137,10 +191,28 @@ def check_arm(arm, args, device, work, strict, pairs):
         diff = (model(*pair) - deploy(*pair)).abs().max().item()
     if not diff <= 1e-6:
         raise RuntimeError(f"{arm['id']}: deployment logits drift {diff}")
-    return dict(arm_id=arm["id"], deploy_params=params, train_params=trained, logits_max_abs=diff,
+    result = dict(arm_id=arm["id"], deploy_params=params, train_params=trained, logits_max_abs=diff,
                 gradients=probes, peak_alloc_mb=out.get("peak_alloc_mb"),
                 resume_checked=arm["arm"] == "ALL",
                 deploy_timing=measure_deploy(deploy, device) if arm["id"] == "ALL_SYSU" else None)
+    if samples:
+        result.update(_memory_report(samples))
+    return result
+
+
+def synthetic_val(work):
+    gen = torch.Generator().manual_seed(42)
+    for folder in ("T1", "T2", "GT"):
+        directory = work / "SYSU-CD-256" / "val" / folder
+        directory.mkdir(parents=True)
+        for i in range(2):
+            if folder == "GT":
+                image = torch.zeros(256, 256, dtype=torch.uint8)
+                if i:
+                    image[12:32, 24:50] = 255
+            else:
+                image = torch.randint(256, (256, 256, 3), generator=gen, dtype=torch.uint8)
+            Image.fromarray(image.numpy()).save(directory / f"{i}.png")
 
 
 def check_diagnostic(plan, work, device):
@@ -155,18 +227,7 @@ def check_diagnostic(plan, work, device):
     opts.workers = 0
     opts.device = str(device)
     opts.small_object_threshold_px = 1444
-    gen = torch.Generator().manual_seed(42)
-    for folder in ("T1", "T2", "GT"):
-        directory = work / "SYSU-CD-256" / "val" / folder
-        directory.mkdir(parents=True)
-        for i in range(2):
-            if folder == "GT":
-                image = torch.zeros(256, 256, dtype=torch.uint8)
-                if i:
-                    image[12:32, 24:50] = 255
-            else:
-                image = torch.randint(256, (256, 256, 3), generator=gen, dtype=torch.uint8)
-            Image.fromarray(image.numpy()).save(directory / f"{i}.png")
+    synthetic_val(work)
     report = diagnose_v8.run_diagnostics(opts)
     for name in ("reference_comparison", "e_reference_comparison", "cross_epoch"):
         source = _check_transitions(report[name]["normal_transitions"], report["backbone"])

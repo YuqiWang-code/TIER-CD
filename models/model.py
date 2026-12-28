@@ -13,9 +13,9 @@ Run1 switches (defaults reproduce Run0 exactly):
 
 v1_tier training-only mechanisms (deployment graph unchanged):
     ictpd_mode='off' | 'full' | 'no_pred' | 'no_interv' | v2_* | v3_*
-        | v4_full | v4_no_interv | v4_sign | v5_* | v6_full | v7_full | v8_full
+        | v4_full | v4_no_interv | v4_sign | v5_* | v6_full | v7_full | v8_full | v9_full
     ecsr_mode='off'  | 'full' | 'no_cf'   | 'weight'      | v2_* | v3_*
-        | v4_full | v4_point | v4_pair | v5_* | v6_full | v7_full | v8_full
+        | v4_full | v4_point | v4_pair | v5_* | v6_full | v7_full | v8_full | v9_full
 
 Run3 addition (deployment graph change, explicitly reported):
     router_mode='off' | 'v3'
@@ -61,7 +61,7 @@ ICTPD_MODES = (
     "v3_full", "v3_no_pred", "v3_no_interv", "v3_match",
     "v4_full", "v4_no_interv", "v4_sign",
     "v5_full", "v5_no_interv", "v5_shuffle",
-    "v6_full", "v7_full", "v8_full",
+    "v6_full", "v7_full", "v8_full", "v9_full",
 )
 ECSR_MODES = (
     "off", "full", "no_cf", "weight",
@@ -69,7 +69,7 @@ ECSR_MODES = (
     "v3_full", "v3_weight", "v3_match", "v3_nocf",
     "v4_full", "v4_point", "v4_pair",
     "v5_region", "v5_noprotect", "v5_evidence", "v5_full", "v5_random", "v5_joint",
-    "v6_full", "v7_full", "v8_full",
+    "v6_full", "v7_full", "v8_full", "v9_full",
 )
 ROUTER_MODES = ("off", "v3")
 ROUTER_STAGES = (1, 2)  # feature-map indices -> stage2 (96ch,32x32), stage3 (160ch,16x16)
@@ -164,7 +164,7 @@ class TIERBaseline(nn.Module):
             raise ValueError("ICTPD v3 modes require router_mode='v3'")
         if ictpd_mode.startswith("v4_") and router_mode != "v3":
             raise ValueError("ICTPD v4 modes require router_mode='v3'")
-        for version in (7, 8):
+        for version in (7, 8, 9):
             mode = f"v{version}_full"
             if mode in (ictpd_mode, ecsr_mode):
                 if router_mode != "off" or tfm_mode != "diff_mean":
@@ -222,7 +222,10 @@ class TIERBaseline(nn.Module):
             if router_mode == "v3":
                 self.routers = nn.ModuleList([EvidenceRouter(channels[s]) for s in ROUTER_STAGES])
             if ictpd_mode != "off":
-                if ictpd_mode == "v8_full":
+                if ictpd_mode == "v9_full":
+                    from .innovations.ictpd_v9 import ICTPDV9
+                    self.ictpd = ICTPDV9(scales=(channels[1], channels[2]), k=16, mode=ictpd_mode)
+                elif ictpd_mode == "v8_full":
                     self.ictpd = ICTPDV8(scales=(channels[1], channels[2]), k=16, mode=ictpd_mode)
                 elif ictpd_mode == "v7_full":
                     self.ictpd = ICTPDV7(scales=(channels[1], channels[2]), k=16, mode=ictpd_mode)
@@ -238,7 +241,10 @@ class TIERBaseline(nn.Module):
                     self.ictpd = ICTPDV2(scales=(channels[1], channels[2]), k=16, mode=ictpd_mode)
                 else:
                     self.ictpd = ICTPD(scales=(channels[1], channels[2]))
-            if ecsr_mode == "v8_full":
+            if ecsr_mode == "v9_full":
+                from .innovations.ecsr_v9 import ECSRV9
+                self.ecsr = ECSRV9(mode=ecsr_mode)
+            elif ecsr_mode == "v8_full":
                 self.ecsr = ECSRV8(mode=ecsr_mode)
             elif ecsr_mode == "v7_full":
                 self.ecsr = ECSRV7(mode=ecsr_mode)
@@ -451,8 +457,10 @@ class TIERBaseline(nn.Module):
             evidence = None
             boost = None
             selection = None
-            if self.ecsr_mode == "v8_full" and student_active:
-                # Both losses use this exact draw. Only selected errors leave I8.
+            i_owned = None
+            deltas = {}
+            if self.ecsr_mode in ("v8_full", "v9_full") and student_active:
+                # Both losses use the same original draw, before receiver selection.
                 with torch.no_grad():
                     selection = self.ecsr.select(main, mask, generator=gens.get("ecsr_sel", gens.get("ecsr")))
             if self.ictpd_mode != "off":
@@ -479,7 +487,7 @@ class TIERBaseline(nn.Module):
                         losses["ictpd"] = s_loss
                     teacher_losses["ictpd"] = t_loss
                     stats.update(s)
-                elif self.ictpd_mode in ("v6_full", "v7_full", "v8_full"):
+                elif self.ictpd_mode in ("v6_full", "v7_full", "v8_full", "v9_full"):
                     ev1 = ev2 = g1 = g2 = None
                     with freeze_bn_stats(self.encoder, self.proj):
                         with torch.no_grad():
@@ -494,7 +502,12 @@ class TIERBaseline(nn.Module):
                             mode=self.ictpd_mode, generator=gate_gen, return_evidence=True,
                         )
                         if student_active and evidence_active:
-                            if self.ictpd_mode == "v8_full":
+                            if self.ictpd_mode == "v9_full":
+                                s_loss, s_student, i_owned, deltas["ictpd"] = self.ictpd.student_loss(
+                                    main, mask, evidence,
+                                    selected=None if selection is None else selection["selected"],
+                                )
+                            elif self.ictpd_mode == "v8_full":
                                 s_loss, s_student = self.ictpd.student_loss(
                                     main, mask, evidence,
                                     selected=None if selection is None else selection["selected"],
@@ -589,15 +602,19 @@ class TIERBaseline(nn.Module):
                         )
                     stats.update(s)
             if self.ecsr_mode != "off":
-                if self.ecsr_mode == "v8_full":
+                if self.ecsr_mode in ("v8_full", "v9_full"):
                     if selection is not None:
                         with torch.no_grad():
                             replays = self._v6_replay_logits(p1, p2, feats, mask, selection)
                             stats.update(self.ecsr.select_stats(selection))
                         with torch.autocast(device_type=t1.device.type, enabled=False):
-                            losses["ecsr"], repair = self.ecsr.region_loss(
-                                (main, replays["plus"], replays["minus"]), mask, selection
-                            )
+                            views = main, replays["plus"], replays["minus"]
+                            if self.ecsr_mode == "v9_full":
+                                losses["ecsr"], repair, deltas["ecsr"] = self.ecsr.region_loss(
+                                    views, mask, selection, i_owned=i_owned
+                                )
+                            else:
+                                losses["ecsr"], repair = self.ecsr.region_loss(views, mask, selection)
                         stats.update(repair)
                     teacher_losses["ecsr"] = None
                 elif self.ecsr_mode == "v7_full":
@@ -694,6 +711,7 @@ class TIERBaseline(nn.Module):
                 "innovation_losses": losses,
                 "teacher_losses": teacher_losses,
                 "innovation_stats": stats,
+                **({"innovation_deltas": deltas} if deltas else {}),
             }
         if self.training and self.deep_supervision:
             return main, (self.aux2(d2), self.aux3(d3))

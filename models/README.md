@@ -2,7 +2,7 @@
 
 所有模型、数据、训练、测试代码都放在本目录，每次迭代直接在这里修改（历史版本通过 `docs/已归档的想法和快照/` 的代码快照与 Git 提交回溯）。
 
-## 当前结构（v1_tier，Run8）
+## 当前结构（v1_tier，Run9）
 
 ```text
 models/
@@ -25,16 +25,18 @@ models/
 │  ├─ ictpd_v5.py / ecsr_v5.py  # Run5：E5_REGION/E5（选窗+邻域保护/±20% 双向干预）与 I5（跨时相证据权重）
 │  ├─ ictpd_v6.py / ecsr_v6.py  # Run6 原型证据加权、最差视图局部重放
 │  ├─ ictpd_v7.py / ecsr_v7.py  # Run7 双视图冲突加权、可修复错误和脆弱邻域
-│  └─ ictpd_v8.py / ecsr_v8.py  # Run8 剩余错误证据、结构约束和双侧损伤统计
+│  ├─ ictpd_v8.py / ecsr_v8.py  # Run8 剩余错误证据、结构约束和双侧损伤统计
+│  └─ ictpd_v9.py / ecsr_v9.py  # 同图同向梯度分配、弱 TP 保护与原窗扣重
 ├─ data/
 │  ├─ __init__.py
 │  └─ dataset.py             # A/B/label + list 与 T1/T2/GT 两种布局；basic/strong 增强
 ├─ metrics.py                # 全局混淆矩阵 → Recall/Precision/OA/F1/IoU/Kappa
 ├─ complexity.py             # fvcore Params / FLOPs
 ├─ engine.py                 # DDP、BF16、warmup+cosine、train/eval、pulse、创新统计、checkpoint
-├─ run7.py                   # Run7/8 公共前缀、配对核查、成本与分项梯度
+├─ run7.py                   # Run7/8/9 公共前缀、配对核查、成本与分项梯度
 ├─ run8.py                   # 全量验证错误分区、探针轮次和 SYSU 对照起点
-├─ train.py                  # torchrun 训练入口，impl-version 2–8，strict val 选模
+├─ run9.py                   # 分类头加权梯度差额与余弦
+├─ train.py                  # torchrun 训练入口，impl-version 2–9，strict val 选模
 ├─ test.py                   # 加载 best/last，--split val|test，输出 test_metrics.json 或 val 指标
 └─ README.md
 ```
@@ -42,7 +44,11 @@ models/
 ## 当前入口（训练脚本已固化配方）
 
 `train_scripts/v0_baseline/Run0|Run1`：历史基线（test-as-val / strict C1）。
-`train_scripts/v1_tier/Run1…Run8` 存放各轮入口。当前采用 [Run8 脚本](../train_scripts/v1_tier/Run8/README.md) 和 `--impl-version 8`。每库先用 `--run8-prefix` 完成 C1 的 epoch 0–4，四组分叉后继续到 199。总步数按 200 轮计算。前缀包含历史最佳权重、BN 和主优化器动量。I/ALL 先从预训练编码器初始化原型参考，再载入共同起点。新组从前缀派生，同组断点恢复使用 `--resume auto`。
+`train_scripts/v1_tier/Run1…Run9` 存放各轮入口。当前采用 [Run9 脚本](../train_scripts/v1_tier/Run9/README.md) 和 `--impl-version 9`。每库先用 `--run9-prefix` 完成 C1 的 epoch 0–4，四组分叉后继续到 199。总步数按 200 轮计算。前缀包含历史最佳权重、BN 和主优化器动量。I/ALL 先从预训练编码器初始化原型参考，再载入共同起点。新组从前缀派生，同组断点恢复使用 `--resume auto`。
+
+Run9 使用 `run9-evidence-1` 与 `v9_full`。E 在正常图只选一次原窗。I 按原始选区扣重，按图、按方向调出中档错误的至多 1/4 和深错的至多 1/2，临界正支持最多增加 1/2。E 的新增内部 FN 避开 I 保留的正支持，近 FP 压制按最弱相邻 TP 降权，原窗临界 FP 不调出。新增监督不改变重放或归一化分母。两支均可完整剥离。
+
+四个探针轮保留共享参数梯度，并用同一次前向测量相对 v8 的分类头梯度差。SYSU 四组自 epoch 60 起保留独立弱光度，把骨干学习率超过 1e−6 的部分减半。骨干 BN 的可训练 γ、β 随 encoder 参数组一起降速，BN 继续更新运行统计，更新规则不变。每步由原曲线计算，保留 AdamW 动量和主组顺序。详见 [Run9 记录](../docs/experiments/v1_tier/Run9_设计与执行记录.md)。
 
 Run8 的 `v8_full`（`run8-evidence-2`）在正常分支计算一次 E8 选区。两个模块都从部署图剥离，推理仍为 C1。
 
@@ -78,7 +84,7 @@ python models/test.py --dataset SYSU --version v1_tier --run <RUN> --split test 
 - `train_log.csv` 记录主损失、6 指标、学习率、耗时与各辅助分项；`innovation_stats.jsonl`、`grad_diag.jsonl` 记录分项统计与梯度诊断；`summary.json` 记录 best F1/epoch 与最终 best/last 指标。
 - 协议：`protocol=strict` 时每 epoch 只在 val 上评 6 项指标并按**未舍入 F1** 选 best（同分取更早轮），test 只在冻结后由 `models/test.py --split test` 跑一次；`test-as-val` 仅用于 Run0 复现。每 epoch 每图指标不用于选模。
 - 数据增强只作用于 train；label 二值化：LEVIR/WHU/SYSU `>0`、CDD `>=128`；标签 255 在损失与指标中忽略。
-- checkpoint：best 文件名带 `F1=xxxx` 并保留 `last.pth`（optimizer/epoch/best_f1 用于续训）；Run5–Run8 按 `--save-diagnostic-epochs` 另存 `diagnostic_epoch_XXX.pth`。大文件不下载到本地，只记录 `/share_datasets/yqwang/checkpoints/TIER-CD/` 路径。
+- checkpoint：best 文件名带 `F1=xxxx` 并保留 `last.pth`（optimizer/epoch/best_f1 用于续训）；Run5–Run9 按 `--save-diagnostic-epochs` 另存 `diagnostic_epoch_XXX.pth`。大文件不下载到本地，只记录 `/share_datasets/yqwang/checkpoints/TIER-CD/` 路径。
 - 不在 `models/` 放数据、日志、权重；数据走 `/share_datasets/CD/`，日志走 `/home/yqwang/outputs/TIER-CD/`，权重走 `/share_datasets/yqwang/checkpoints/TIER-CD/`。
 - 已知偏差：Lovász 为 logit 版、HAM-CD 为 softmax 概率版（见 `docs/已归档的想法和快照/v0_baseline/HAM-CD_源码核验.md` §2.1）；做损失消融时单列。
-- 修改模型后本地运行 `python -m pytest tests -q` 和 `python tools/smoke_run8.py --device cpu`，服务器 GPU1 使用 `--device cuda --strict-assets`。
+- 修改模型后本地运行 `python -m pytest tests -q` 和 `python tools/smoke_run9.py --device cpu`，服务器 GPU1 使用 `--device cuda --strict-assets`。

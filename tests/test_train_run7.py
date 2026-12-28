@@ -16,7 +16,10 @@ from tools.smoke_run7 import _synthetic_bank, training_args
 
 
 def _args(tmp_path, arm, version=7):
-    if version == 8:
+    if version == 9:
+        from tools import smoke_run9 as smoke
+        plan, parse = smoke.load_plan(smoke.PLAN), smoke.training_args
+    elif version == 8:
         from tools import smoke_run8 as smoke
         plan, parse = smoke.load_plan(smoke.PLAN), smoke.training_args
     else:
@@ -45,7 +48,7 @@ def _dirs(args):
     return dirs
 
 
-@pytest.mark.parametrize("version", [7, 8])
+@pytest.mark.parametrize("version", [7, 8, 9])
 def test_pair_prefix_includes_best_rng_moments_and_unchanged_teacher(tmp_path, version):
     args = _args(tmp_path, "PREFIX", version)
     src, weights = _dirs(args)

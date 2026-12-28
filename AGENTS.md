@@ -1,7 +1,9 @@
 # AGENTS.md — TIER-CD 新对话交接文档
 
 > 适用于任何接手本仓库的 AI 代理或新对话。**先读本文件 → [README.md](README.md) → [服务器环境与数据说明](docs/TIER-CD_服务器环境与数据说明.md) → 最新 Run 记录/plan/report**，再开始改动。
-> 最后更新于 2026-12-28。Run8 主阶段已完成，GPU1 并行队列 51/51。两库 ALL 的最佳 F1 均超过 B，仅 LEVIR 六项齐升。双数据集总门未通过，未冻结候选，未访问 test。
+> 最后更新于 2026-12-28。Run9 主阶段已批准，使用 GPU0。Run8 主阶段已完成，GPU1 并行队列 51/51。两库 ALL 的最佳 F1 均超过 B，仅 LEVIR 六项齐升。双数据集总门未通过，未冻结候选，未访问 test。
+>
+> Run9 入口为[设计与执行记录](docs/experiments/v1_tier/Run9_设计与执行记录.md)、[预注册计划](docs/experiments/v1_tier/Run9_plan.json)、[启动与恢复](train_scripts/v1_tier/Run9/README.md)和[研究方案](docs/temporary/TIER-CD_Run9_双时相证据分配与局部结构修复及基线稳定化方案.md)。版本 `run9-evidence-1`，GPU0 严格 BF16 冒烟通过后自动排队。
 >
 > Run8 入口为[设计与执行记录](docs/experiments/v1_tier/Run8_设计与执行记录.md)、[最终汇总](docs/experiments/v1_tier/Run8_main_report.json)、[计划](docs/experiments/v1_tier/Run8_plan.json)、[启动与恢复](train_scripts/v1_tier/Run8/README.md)和[研究方案](docs/temporary/TIER-CD_Run8_双时相证据与结构修复分工及基线稳定化方案.md)。配对共用 `models/run7.py`，Run8 的错误分区、探针轮次和 SYSU 对照起点在 `models/run8.py`。
 >
@@ -24,6 +26,7 @@
   - **Run6（2026-12-22 已准备；12-23 审核修复并在 GPU0→GPU1 运行；2026-12-24 08:52 CST 确认全部完成；方案 `docs/temporary/TIER-CD_Run6_双时相证据解耦与结构修复改进方案.md`）**：LEVIR-CD-256 / SYSU-CD-256 × `ALL/E/I/B` 2×2 消融共 8 臂；`ICTPD-v6`（`v6_full`：批次背景 Q50/Q90 证据 + I6 学生最差视图损失；无路由器/无验证中心统计）与 `ECSR-v6`（`v6_full`：四组错误 16×16 选窗，FN 配额 4+4、FP 配额 8 按远背景占比分配 2–6，像素级 normal/±20% worst-view 重放 + 半径 4 保护项；`--ecsr-student-start 5`）。固定协议：impl-version 6（`run6-evidence-1`）、strict、seed 42、batch 16、200 轮、pulse 0.05（start5/ramp5/decay30/end60）、`ictpd_weight`/`ecsr_weight` 有效值均 0.025、router off、部署 C1 2,894,018 参数；`Run6_plan.json` 最终 `gpu=1`、`stages.main.approved=true`。执行：8 臂全部 200/200 轮，队列 completed 49/49（failed 0），40 份诊断齐全；LEVIR K=16 原型库 sha256 `528fb720446bb9228643f681f8643535803c4a97a899820191081656408858ed`。**最终 strict-val 最佳 F1（×100）**：LEVIR B 90.9615@131 / I 90.8904@162 / E 90.8810@127 / ALL 90.8952@143；SYSU B 80.9946@8 / I 81.0945@24 / E 81.1828@23 / ALL 81.3536@27。**预注册门控**：所有非 B 臂 `performance` fail（LEVIR F1 Δ −0.0711/−0.0805/−0.0663pp 且 IoU 下降；SYSU I Δ +0.0998pp、Tail20 −0.4471pp，E Δ +0.1881pp，ALL Δ +0.3589pp）；`six_metrics_all_positive` 全部 false（SYSU I/E/ALL 仅 Recall 为负）；`module_contribution` 按 combined increment 规则两数据集均 pass，但 LEVIR `single_positive=false`、SYSU true（不能单独作为继续依据）；report 无 stop_rule，**无候选冻结、test 未访问**。产物已同步（138/138）；`docs/experiments/v1_tier/Run6_main_report.json` 已归档；记录见 `docs/experiments/v1_tier/Run6_设计与执行记录.md` §5.4。审核修复、427 passed、smoke_run6 8 臂 CPU 通过、queue/summarize/collect_metrics dry-run 均已在 12-23 完成。
   - **Run7（2026-12-27 完成）**　LEVIR-CD-256 和 SYSU-CD-256 各四组，strict-val、seed 42、batch 16、200 轮，B/I/E/ALL 各自最佳 F1（×100）依次为 LEVIR 90.8925 / 90.8528 / 90.9740 / 90.9441，SYSU 81.1652 / 81.4568 / 81.5413 / 81.4431。只有 SYSU-ALL 六项齐升。六个非基线组均未达到 +0.50 pp 的性能门槛。模块独立及叠加贡献均为正的只有 LEVIR 的 ECSR。完整结果见 [Run7 记录 §7](docs/experiments/v1_tier/Run7_设计与执行记录.md#7-执行结果)。
   - **Run8（`run8-evidence-2`，GPU1 并行）**　同库 PREFIX 后按 B/I/E/ALL 分叉。I8 对剩余内部 FN、远 FP 做证据质量补偿。E8 保留 1 像素配对，增加 2–4 像素外层参考，沿 GT 前景分 1–4、5–8 步补缺，远层权重减半。epoch 60 起 SYSU 四组共用独立弱光度，LEVIR 全程 basic。B/I/E/ALL 的 strict-val 最佳 F1（×100）依次为 LEVIR 90.8925 / 90.9688 / 90.8885 / 91.0544，SYSU 81.1652 / 81.2759 / 81.3364 / 81.3084。详见 [Run8 记录 §8](docs/experiments/v1_tier/Run8_设计与执行记录.md#8-执行结果)。
+  - **Run9（`run9-evidence-1`）**　保持 C1、同库 PREFIX 与两库八组。I9 同图同方向按裕量分配，E9 使用原窗外结构参考、保护临界近 FP 和相邻弱 TP。SYSU 四组保留第 60 轮后的独立弱光度，仅将骨干组高于学习率下限的部分减半。`models/run9.py` 测量 I9、E9 相对原式的分类头梯度差额。
   - [指标总表](docs/experiment_metrics.xlsx)（2026-12-28）共 64 条，v0_baseline 21 条、v1_tier 43 条。Run8 新增 8 条 strict-val，不计 PREFIX。由 `python tools/collect_metrics.py --version v1_tier` 写入，先用 `--dry-run` 预览。
   - 最新[代码与指标快照](docs/已归档的想法和快照/v1.5_models_metrics_snapshot_20261228.txt)为 v1.5，来源提交 `196dee3`，收录 36 份 `models/` 源码及说明、43 条 v1_tier 指标与 Run8 的配置、结果和门控。生成器为 `tools/build_snapshot.py`。
 
@@ -34,16 +37,16 @@
 | 路径 | 用途 |
 |---|---|
 | `models/` | 全部模型/数据/损失/训练/测试代码；每次迭代直接修改（历史靠 git + 快照）。结构与约定见 `models/README.md`。 |
-| `models/innovations/` | 训练期辅助模块：`common.py`（wmean/cell_targets/freeze_bn_stats/RNG/InnovationStats）、`ictpd.py`/`ecsr.py`（Run1 基类与 `real_structure`/`pair_errors` 等共用函数）、`*_v2.py`（Run2）、`*_v3.py`（Run3，含 `EvidenceRouter` 依赖的 PredictScaleV3/原型证据）、`*_v4.py`（Run4，中心统计/配对）、`*_v5.py`（Run5：`ecsr_v5.py` 六模式 v5_region/v5_noprotect/v5_evidence/v5_full/v5_random/v5_joint；`ictpd_v5.py` 三模式 v5_full/v5_no_interv/v5_shuffle）、`*_v6.py`（Run6：`ecsr_v6.py` v6_full worst-view 区域重放；`ictpd_v6.py` v6_full 背景分位数证据/I6 学生损失）、`*_v7.py`（冲突加权与选窗修复）、`*_v8.py`（证据扣重与结构修复）。 |
+| `models/innovations/` | 训练期辅助模块：`common.py`（wmean/cell_targets/freeze_bn_stats/RNG/InnovationStats）、`ictpd.py`/`ecsr.py`（Run1 基类与 `real_structure`/`pair_errors` 等共用函数）、`*_v2.py`（Run2）、`*_v3.py`（Run3，含 `EvidenceRouter` 依赖的 PredictScaleV3/原型证据）、`*_v4.py`（Run4，中心统计/配对）、`*_v5.py`（Run5：`ecsr_v5.py` 六模式 v5_region/v5_noprotect/v5_evidence/v5_full/v5_random/v5_joint；`ictpd_v5.py` 三模式 v5_full/v5_no_interv/v5_shuffle）、`*_v6.py`（Run6：`ecsr_v6.py` v6_full worst-view 区域重放；`ictpd_v6.py` v6_full 背景分位数证据/I6 学生损失）、`*_v7.py`（冲突加权与选窗修复）、`*_v8.py`（证据扣重与结构修复）、`*_v9.py`（同向梯度分配和弱 TP 保护）。 |
 | `models/backbones/`、`models/losses/`、`models/data/` | MobileNetV2 骨干；CE/Lovasz hinge；数据集与增强（basic/strong，T1/T2/GT 布局）。 |
 | `models/model.py` | `TIERBaseline`、`TFM`（concat/diff_mean/diff_mean+v3 路由）、`EvidenceRouter`、`FusionBlock`、`TwoInputWrapper`；部署剥离 `AUX_PREFIXES=("aux2.","aux3.","ictpd.","ecsr.")`；v5 E5 双向重放与 I5 教师分支；v6 `_ecsr_v6_e6`（三视图最差重放+保护）与 ICTPD v6 证据分支。 |
 | `models/engine.py` | 训练循环：pulse_schedule、teacher/student 激活、RNG 流（ictpd_view/ictpd_gate/ecsr_cf/ecsr_gate/ecsr_sel/ecsr_rand/ecsr_shuffle）、辅助统计、主/辅梯度裁剪、非有限检查、checkpoint 保存（含 RNG state；Run5 诊断轮）。 |
-| `models/train.py` | torchrun/单进程训练入口；`--impl-version 1–8`（5=`run5-evidence-1`，6=`run6-evidence-1`，7=`run7-evidence-1`，8=`run8-evidence-2`）校验固定协议；`--protocol strict/test-as-val`；写 config/complexity/summary/train_log.csv/innovation_stats.jsonl/grad_diag.jsonl；Run5–Run8 诊断检查点 `--save-diagnostic-epochs 10,30,59`（循环 epoch 为 0-based，文件名 `diagnostic_epoch_010.pth` 等）。 |
+| `models/train.py` | torchrun/单进程训练入口；`--impl-version 2–9`（5=`run5-evidence-1`，6=`run6-evidence-1`，7=`run7-evidence-1`，8=`run8-evidence-2`，9=`run9-evidence-1`）校验固定协议；`--protocol strict/test-as-val`；写 config/complexity/summary/train_log.csv/innovation_stats.jsonl/grad_diag.jsonl；Run5–Run9 诊断检查点 `--save-diagnostic-epochs 10,30,59`（循环 epoch 为 0-based，文件名 `diagnostic_epoch_010.pth` 等）。 |
 | `models/test.py` | 加载冻结 best/last 权重，`--split val|test`，写 `test_metrics.json`/val 指标；`--verify-deploy` 比对部署图与完整模型 logits。 |
 | `models/build.py`、`complexity.py`、`metrics.py` | 由 ckpt 重建/加载部署模型；fvcore Params/FLOPs；全局混淆矩阵→6 指标。 |
-| `train_scripts/` | 每个 Version/Run 的启动脚本（见 `train_scripts/README.md`）。`v0_baseline/Run0|Run1` 历史；`v1_tier/Run1…Run8` 各轮。Run8 见[并行队列说明](train_scripts/v1_tier/Run8/README.md)。Run7 见[配对分叉与诊断](train_scripts/v1_tier/Run7/README.md)。**Run5/**：`common.sh`（GPU1-only、路径、arm 模式与计划审批校验、whole-run 锁）、`prepare_assets.sh`（只校验 bank sha）、`train_one.sh`（`IMPL=5`，组装命令；`RESUME=auto` 续训）、`train_screen.sh`、`diagnose_one.sh`、`summarize.sh`、`queue_gpu1.sh`、`wait_then_queue_gpu1.sh`、`README.md`。**Run6/**：`common.sh`（物理 GPU 可配置且默认 GPU0、8 臂配置、plan 审批校验、按卡锁 `/tmp/tiercd_v1_gpu${GPU}.lock`）、`prepare_assets.sh`、`train_one.sh`（`IMPL=6`；每 arm 固定不同 `MASTER_PORT`，支持并行）、`diagnose_one.sh`（best/last/epoch 10/30/59，自动解析 B 参考）、`summarize.sh`、`train_screen.sh`、`queue_gpu1.sh`（`APPROVED=1`；默认 `MIN_FREE_MIB=20000 PER_TASK_MIB=10000 MAX_PARALLEL=3`）、`README.md`。 |
-| `tools/` | 长期工具：`server_sync.py`（upload/download/exec；upload 默认上传 models tools train_scripts docs tests README.md AGENTS.md 等并写远端 `.commit`）、`remote_run.py`、`collect_metrics.py`、`build_snapshot.py`、`build_ictpd_bank.py`/`build_ictpd_v4_stats.py`、`build_v{1,2,3}_freeze.py`/`build_run1_freeze.py`、`diagnose_v1..v8.py`、`summarize_v{1..8}_val.py`、`smoke_run2..8.py`、`queue_run4/5/6/7/8.py`、`queue_gpu1.py`、`dataset_stats.py`、`smoke_check.py` 等。用途见 `tools/README.md`。 |
-| `tests/` | 本地 CPU pytest 覆盖历代模块、训练和工具。Run8 覆盖模块、配对分叉、光度切换、诊断、汇总队列与指标收集。2026-12-28 全量 **537 passed**。改 `models/`、`tools/`、`train_scripts/` 后必须复跑 `python -m pytest tests -q`。 |
+| `train_scripts/` | 每个 Version/Run 的启动脚本（见 `train_scripts/README.md`）。`v0_baseline/Run0|Run1` 历史；`v1_tier/Run1…Run9` 各轮。Run9 见[配对与恢复](train_scripts/v1_tier/Run9/README.md)。Run8 见[并行队列说明](train_scripts/v1_tier/Run8/README.md)。Run7 见[配对分叉与诊断](train_scripts/v1_tier/Run7/README.md)。**Run5/**：`common.sh`（GPU1-only、路径、arm 模式与计划审批校验、whole-run 锁）、`prepare_assets.sh`（只校验 bank sha）、`train_one.sh`（`IMPL=5`，组装命令；`RESUME=auto` 续训）、`train_screen.sh`、`diagnose_one.sh`、`summarize.sh`、`queue_gpu1.sh`、`wait_then_queue_gpu1.sh`、`README.md`。**Run6/**：`common.sh`（物理 GPU 可配置且默认 GPU0、8 臂配置、plan 审批校验、按卡锁 `/tmp/tiercd_v1_gpu${GPU}.lock`）、`prepare_assets.sh`、`train_one.sh`（`IMPL=6`；每 arm 固定不同 `MASTER_PORT`，支持并行）、`diagnose_one.sh`（best/last/epoch 10/30/59，自动解析 B 参考）、`summarize.sh`、`train_screen.sh`、`queue_gpu1.sh`（`APPROVED=1`；默认 `MIN_FREE_MIB=20000 PER_TASK_MIB=10000 MAX_PARALLEL=3`）、`README.md`。 |
+| `tools/` | 长期工具：`server_sync.py`（upload/download/exec；upload 默认上传 models tools train_scripts docs tests README.md AGENTS.md 等并写远端 `.commit`）、`remote_run.py`、`collect_metrics.py`、`build_snapshot.py`、`build_ictpd_bank.py`/`build_ictpd_v4_stats.py`、`build_v{1,2,3}_freeze.py`/`build_run1_freeze.py`、`diagnose_v1..v9.py`、`summarize_v{1..9}_val.py`、`smoke_run2..9.py`、`queue_run4/5/6/7/8/9.py`、`queue_gpu1.py`、`dataset_stats.py`、`smoke_check.py` 等。用途见 `tools/README.md`。 |
+| `tests/` | 本地 CPU pytest 覆盖历代模块、训练和工具。Run9 覆盖模块、分叉、骨干降速、联合梯度、跨轮诊断、队列、汇总及指标收集。2026-12-28 全量 **595 passed**。改 `models/`、`tools/`、`train_scripts/` 后必须复跑 `python -m pytest tests -q`。 |
 | `outputs/` | 与服务器 `/home/yqwang/outputs/TIER-CD` 同步的运行结果。Run8 的 152 个文件位于 `v1_tier/Run8_*`，含 2 个前缀、8 个正式分支、40 份诊断、51 份任务日志、队列状态和正式报告。SYSU-B 另存截至 epoch 59 的三份记录，已计入总数。权重仅保留在服务器。 |
 | `docs/` | 长期文档区，见下。 |
 | `.tmp/` | 本地一次性脚本/临时文件（不入库、不同步）。 |
@@ -59,8 +62,8 @@
 | `docs/experiment_metrics.xlsx` | **长期维护的指标汇总表**（三 sheet：说明 / 实验指标 / 目标与参考）。写入用 `python tools/collect_metrics.py --version <v>`；不要手工删改行（“说明”页“更新”行可手改日期说明）。 |
 | `docs/experiments/README.md` | 正式实验记录规范与模板（实验记录命名 `RunN_*.md`）。 |
 | `docs/experiments/Run0_baseline.md` | Run0 基线记录。 |
-| `docs/experiments/v1_tier/` | Run1–Run8 正式记录、预注册计划、阶段报告和历史冻结资产。最近一次完成的门控依据为 [Run8_main_report.json](docs/experiments/v1_tier/Run8_main_report.json)，与服务器原件一致。 |
-| `docs/temporary/` | [Run8 方案](docs/temporary/TIER-CD_Run8_双时相证据与结构修复分工及基线稳定化方案.md)、[Run7 基线稳定性与双模块改进方案](docs/temporary/TIER-CD_Run7_基线稳定性与双模块改进方案.md) 及 Run5、Run6 原方案。索引见 [README](docs/temporary/README.md)。 |
+| `docs/experiments/v1_tier/` | Run1–Run9 正式记录、预注册计划、阶段报告和历史冻结资产。最近一次完成的门控依据为 [Run8_main_report.json](docs/experiments/v1_tier/Run8_main_report.json)，与服务器原件一致。 |
+| `docs/temporary/` | [Run9 方案](docs/temporary/TIER-CD_Run9_双时相证据分配与局部结构修复及基线稳定化方案.md)、[Run8 方案](docs/temporary/TIER-CD_Run8_双时相证据与结构修复分工及基线稳定化方案.md)、[Run7 基线稳定性与双模块改进方案](docs/temporary/TIER-CD_Run7_基线稳定性与双模块改进方案.md) 及 Run5、Run6 原方案。索引见 [README](docs/temporary/README.md)。 |
 | `docs/已归档的想法和快照/` | 归档区：`README.md`（索引与规则）、`v0_baseline/`、`v1_tier/`（Run1–Run3 历史任务书）、`项目初始化记录.md`、`TIER-CD_Project_Instructions.md`（研究约束原件，已由临时区移入）、`TIER-CD_Run3_训练复盘与轻量化六指标改进方案.md`、以及 `v0.1/v1.0/v1.1/v1.2/v1.3/v1.4/v1.5_models_metrics_snapshot_*.txt`。旧任务书不可随意删除/回滚。 |
 | `docs/参考文献/` | 分类 PDF + `文献索引.md`（所有引用统一登记；未核验条目标待核验）。 |
 | `docs/网页版需求/` | 网页版 ChatGPT 项目设置文本。 |
@@ -79,7 +82,7 @@
 权威文档：[docs/TIER-CD_服务器环境与数据说明.md](docs/TIER-CD_服务器环境与数据说明.md)。速查：
 
 - 主机：`RSML-3`，SSH `yqwang@172.18.232.202:22`；密钥已配置，密码在本地 `.vscode/sftp.json`。
-- GPU 为 2×RTX 5090 32GB（共享）。Run7 和 Run8 使用物理 GPU1，计划的 `gpu`、`GPU` 与 `CUDA_VISIBLE_DEVICES` 必须一致。新实验启动前重新查看资源。
+- GPU 为 2×RTX 5090 32GB（共享）。Run7、Run8 使用物理 GPU1，Run9 使用物理 GPU0，计划的 `gpu`、`GPU` 与 `CUDA_VISIBLE_DEVICES` 必须一致。新实验启动前重新查看资源。
 - 环境：`/home/yqwang/miniforge3/envs/tiercd/bin/python`（conda env `tiercd`，Python 3.10.21、torch 2.14.0+cu132、torchvision 0.29、timm 1.0.29、fvcore、pytest 等；`source ~/miniforge3/etc/profile.d/conda.sh && conda activate tiercd`）。
 - 路径：项目 `/home/yqwang/projects/TIER-CD`；输出 `/home/yqwang/outputs/TIER-CD`（项目下 `outputs` 软链指向）；权重 `/share_datasets/yqwang/checkpoints/TIER-CD`；数据 `/share_datasets/CD`；预训练 `/share_datasets/yqwang/pretrained_weight/torchvision/mobilenet_v2-b0353104.pth`。
 - 常用命令（本地）：
@@ -104,13 +107,15 @@
 | `docs/experiment_metrics.xlsx` | 每次产出完整 run 后通过 `tools/collect_metrics.py --version v1_tier` 写入；新版本用新 `--version`。 |
 | `docs/experiments/v1_tier/RunN_设计与执行记录.md` | 每轮设计、实现、预注册门、执行中状态、结果/判定/下一步。 |
 | `docs/experiments/v1_tier/RunN_plan.json` | 新轮次预注册（schema、arms/seed/gates/stop_rule/stages approved）；修改 stage/arm 需与脚本/队列/汇总工具一致。 |
-| `docs/experiments/v1_tier/RunN_<stage>_report.json` | 从 `outputs/v1_tier/` 原样归档对应轮次汇总工具的报告。Run8 使用 `tools/summarize_v8_val.py`，本地验证用 `--dry-run`。 |
+| `docs/experiments/v1_tier/RunN_<stage>_report.json` | 从 `outputs/v1_tier/` 原样归档对应轮次汇总工具的报告。Run9 使用 `tools/summarize_v9_val.py`，本地验证用 `--dry-run`。 |
 | `docs/已归档的想法和快照/README.md` | 新增归档文档或快照时；快照 txt 不改旧文件，新迭代生成新版本。 |
 | `docs/temporary/README.md` | 临时文档增删/归档时。 |
 | `models/README.md`、`tools/README.md`、`train_scripts/README.md` | 对应目录的结构/约定/工具/脚本入口变化时。 |
 | `docs/TIER-CD_服务器环境与数据说明.md` | 服务器/环境/数据路径或用法变化时（长期权威）。 |
 
 ## 6. 当前状态与下一步（2026-12-28）
+
+**Run9 主阶段已批准。** 已完成本地全量回归、[服务器 CPU 严格冒烟](docs/experiments/v1_tier/Run9_cpu_smoke.json)、[固定样本重放](docs/experiments/v1_tier/Run9_preflight.json)、[近 FP 单位受压量复算](docs/experiments/v1_tier/Run9_fp_pressure.json)和 51 项队列预演。SYSU-B 的召回恢复与综合稳定化分开报告，控制起点见计划 sysu_stability。GPU0 正式入口为 `GPU=0 APPROVED=1 BACKGROUND=1 bash train_scripts/v1_tier/Run9/queue_gpu0.sh --auto-start`，先检查 `--status` 和 `/tmp/v1_run9_main_queue_gpu0.log`，避免重复启动。等待 GPU0 空闲 4,608 MiB 后运行严格 BF16 冒烟，按实测预算动态并行。授权仅限 main，未冻结、未访问 test。
 
 **Run8 主阶段已完成。** 2026-12-28 02:58:11 至 14:33:35（北京时间），GPU1 以训练版本 `958a1a1` 并行完成 2 个前缀、8 组各 200 轮训练、40 份验证诊断和 1 次汇总。8 组配对通过，72 条梯度记录齐全。原始结果已同步，正式分支已入表。[队列](outputs/v1_tier/Run8_queue_state.json)无失败项，[正式报告](docs/experiments/v1_tier/Run8_main_report.json)为 `complete=true`、`all_pass_both_datasets=false`、`recommend_seed_confirmation=false`。
 
@@ -126,11 +131,12 @@
 - `models/train.py` 的“epoch”在训练循环/checkpoint 文件名是 **0-based**（range(0, epochs)）；诊断检查点 `--save-diagnostic-epochs 10,30,59` 即 epoch 10/30/59 的 0-based 位置，文件名 `diagnostic_epoch_010.pth` 等。`train_log.csv` 的 `epoch` 列也是 0-based。
 - Run5 `region_loss` 方向为空的归一化：空方向计 0，且每组/方向都有固定份额（空组不放大其他组）；保护项/组权重见 `ecsr_v5.py` 与测试 `tests/test_innovations_v5.py`。改公式后必须更新手算测试。
 - `v5_joint`（I5_E5）要求 ECSR v5_joint 与 ICTPD v5_* 配对；`v5_evidence`/`v5_joint` 必须提供教师 evidence；`smoke_run5.py` 覆盖 10 个 arm 配置（含 joint）。
+- Run9 使用 `--impl-version 9` 和 `--run9-prefix`。E 原选窗只生成一次。5–9 轮 I 仅训练教师，E 与 ALL 对齐。10–59 轮 E 新增内部 FN 避开 I 扣重后正支持，禁止回写原选窗。分类头联合差额先加权求和再反传。I/B、E/B、ALL/E 的跨轮诊断还要读取同库对照组在起点的检查点。
 - Run8 使用 `--impl-version 8` 和 `--run8-prefix`。每库各有独立的 PREFIX、B、I、E、ALL。固定 epoch 10、20、30、59 首中末三批各测一次梯度，每个辅助分支 12 条。诊断按相同检查点类型匹配 B，ALL 另读同类型 E，跨轮只比较 10→30、30→59、59→199。SYSU-B 保留 epoch 59 的续训权重及截至该轮的 best 与日志。对照实验单独注册。
 - Run7 使用 `--impl-version 7`。同库 B/I/E/ALL 共享 epoch 0–4 的前缀及历史 best，从 epoch 5 分叉。I7/E7 峰值为 0.008/0.025。诊断按同库同检查点类型匹配 B。模块贡献同时要求独立和叠加 F1 增量为正，与双数据集总门分别判定。
 - Run6 协议：`--impl-version 6` 固定 2×2 消融（`ALL/E/I/B`）与 `v6_full`；`ictpd_weight`/`ecsr_weight` 有效值为 0.025（off 时 0）；`--evidence-start 10`、`--ictpd-student-start 10`、`--ecsr-student-start 5`；8 臂只能用 `Run6_<ARM>_<LEVIR|SYSU>_seed42_strict` 命名；`diagnose_v6.py` 只允许 `--split val`，且 `--reference-checkpoint` 必填（同数据集 B 模型；diagnose_one.sh 自动解析），`diagnose_one.sh` 同时传 `--reference-config`；四组错误、局部重放与光度对照窗口统一由 B 的同一正常预测生成；`summarize_v6_val.py` 完整性缺失时非零退出（`--dry-run` 除外）。v6 分位数：`commit_epoch` 保留原始 `q50/q90`（诊断用），有效下界 `q50_eff=max(0,q50)` 用于 `active=(q90-q50_eff)>gap` 与证据 a/b（Q90 不截断）；`begin_epoch` 把已提交 raw 快照到 `used_*`，教师/学生只读 used（checkpoint 同时保存 raw 与 used）。重放与正常前向同 autocast 精度（BF16 相同 dtype），CPU BF16 零强度重放与正常输出 max diff ≤1e-3。改 v6 公式（配额/最差视图/分位数/保护项）须同步更新 `tests/test_innovations_v6.py` 与记录。队列（`queue_run6.py`）每个 train/diagnose 任务启动前检查目标 GPU 空闲显存（`--min-free-mib` 默认 20000；每任务额外空余 `--per-task-mib` 默认 10000；`--max-parallel` 默认 3），LEVIR 库缺失时自动先跑 `prepare:bank:LEVIR-CD-256`（`build_ictpd_bank.py`，完成回填 plan sha256）；各 arm 有独立 `MASTER_PORT`。
 - PowerShell/Windows：`Set-Content -Encoding utf8` 会写 BOM，bash 脚本用 `[IO.File]::WriteAllText(..., New-Object Text.UTF8Encoding($false))` 或 Python 写；避免 CRLF；PowerShell 传复杂 JSON/多行命令给原生程序易丢引号，用临时文件/base64 或 `server_sync.py exec` 的短命令；`curl` 是 `Invoke-WebRequest` 别名，需用 `curl.exe`/`Invoke-RestMethod`。
-- 本地是 CPU-only（Windows，pytest 可跑），需要 GPU 的验证上服务器 GPU1；本地 `torch.cuda.is_available()` 为 False，smoke 用 `--device cpu`。
+- 本地是 CPU-only（Windows，pytest 可跑），需要 GPU 的验证按当轮计划选物理卡；本地 `torch.cuda.is_available()` 为 False，smoke 用 `--device cpu`。
 - `outputs/` 中 `RunN_logs/`/`queue_logs/` 等为文本日志，允许入库；大文件 `*.pth` 不入库。`docs/experiment_metrics.xlsx` 有 60 个预留空行，`collect_metrics.py` 会复用空行；不要用 NaN/空版本行干扰。
 - `build_snapshot.py` 会读取 `docs/experiment_metrics.xlsx` 该 metrics-version 的全部行并拼 `models/` 全部 `.py/.md`；`--section-file` 自定义第 4 部分（关键配置/脚本要点）。生成快照前确保代码/指标已提交，快照头部记录当前 HEAD。
 - 若发现 `.vscode/sftp.json` 或密钥进入 `git status`，必须从暂存中剔除并检查 `.gitignore`；不要 force-push 改写历史。

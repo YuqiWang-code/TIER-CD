@@ -31,14 +31,21 @@ def load_plan(path: Path) -> dict:
     plan = json.loads(Path(path).read_text(encoding="utf-8"))
     if plan.get("schema") != "run8-plan-1" or plan.get("run") != "Run8" or plan.get("version") != "v1_tier":
         raise QueueError("expected Run8_plan.json (run8-plan-1)")
+    return _validate_grid(plan, 8, "run8-evidence-2")
+
+
+def _validate_grid(plan, version, expected_impl):
+    """Validate the paired two-dataset protocol shared by Runs 8 and 9."""
+    run = plan["run"]
+    mode = f"v{version}_full"
     if plan.get("datasets") != list(LABELS) or plan.get("dataset_labels") != LABELS or plan.get("seed") != 42:
-        raise QueueError("Run8 requires LEVIR and SYSU, seed 42")
+        raise QueueError(f"{run} requires LEVIR and SYSU, seed 42")
     if type(plan.get("gpu")) is not int or plan["gpu"] < 0:
         raise QueueError("plan requires a physical GPU index")
-    if (plan["impl_version"], plan["min_free_mib"], plan["resume"]) != ("run8-evidence-2", 4608, "none"):
-        raise QueueError("Run8 requires run8-evidence-2 and the GPU1 parallel queue settings")
+    if (plan["impl_version"], plan["min_free_mib"], plan["resume"]) != (expected_impl, 4608, "none"):
+        raise QueueError(f"{run} requires {expected_impl} and the GPU{plan['gpu']} parallel queue settings")
     protocol = plan["protocol"]
-    expected = dict(impl_version=8, protocol="strict", seed=42, epochs=200, prefix_epochs=5,
+    expected = dict(impl_version=version, protocol="strict", seed=42, epochs=200, prefix_epochs=5,
                     max_parallel=8, persistent_workers=False, deterministic=True,
                     workers=8, eval_workers=4, eval_batch_size=8, batch_size=16, crop_size=256,
                     aug="basic", tfm_mode="diff_mean", loss_type="hinge", lovasz_weight=2,
@@ -53,31 +60,31 @@ def load_plan(path: Path) -> dict:
                                         contrast=[0.95, 1.05], independent_times=True)
     for key, value in expected.items():
         if protocol.get(key) != value:
-            raise QueueError(f"Run8 protocol.{key} must be {value}")
+            raise QueueError(f"{run} protocol.{key} must be {value}")
     ictpd, ecsr = plan["modules"]["ictpd"], plan["modules"]["ecsr"]
     if (ictpd["normalization"] != "max(1, (raw_mass + residual_mass) / 2, mass_floor * remaining_px_n)"
             or ictpd["mass_floor"] != 0.25 or not ictpd["exclude_selected_errors"]):
-        raise QueueError("Run8 requires residual evidence compensation after ECSR selection")
+        raise QueueError(f"{run} requires residual evidence compensation after ECSR selection")
     if (ecsr["boundary_radii"] != [1, 2, 3, 4] or ecsr["boundary_outer_max_pairs"] != 1
             or ecsr["interior_steps"] != [4, 8] or ecsr["interior_outer_scale"] != 0.5
             or ecsr["interior_connectivity"] != 8 or ecsr["protect_radius"] != 4):
-        raise QueueError("Run8 requires multi-distance pairs and two-stage interior repair")
+        raise QueueError(f"{run} requires multi-distance pairs and two-stage interior repair")
     for group, names in (("prefixes", ("PREFIX",)), ("arms", ARMS)):
         ids = [f"{name}_{label}" for label in LABELS.values() for name in names]
         if ([a["id"] for a in plan[group]] != ids or plan["stages"]["main"][group] != ids):
-            raise QueueError(f"Run8 {group} must be {ids}")
+            raise QueueError(f"{run} {group} must be {ids}")
         for entry in plan[group]:
             aid = entry["id"]
             name, label = aid.split("_")
             use_i, use_e = name in ("I", "ALL"), name in ("E", "ALL")
             identity = dict(arm=name, label=label, dataset=f"{label}-CD-256",
-                            run=f"Run8_{aid}_seed42_strict", needs_bank=use_i,
-                            ictpd_mode="v8_full" if use_i else "off", ecsr_mode="v8_full" if use_e else "off",
+                            run=f"{run}_{aid}_seed42_strict", needs_bank=use_i,
+                            ictpd_mode=mode if use_i else "off", ecsr_mode=mode if use_e else "off",
                             ictpd_weight=0.008 if use_i else 0, ecsr_weight=0.025 if use_e else 0,
                             ictpd_student_start=10, ecsr_student_start=5)
             for k, want in identity.items():
                 if entry.get(k) != want:
-                    raise QueueError(f"Run8 {aid}.{k} must be {want}")
+                    raise QueueError(f"{run} {aid}.{k} must be {want}")
     for dataset in LABELS:
         asset = plan["bank_assets"][dataset]
         if not asset.get("path") or not asset.get("sha256"):
@@ -85,35 +92,36 @@ def load_plan(path: Path) -> dict:
     g = plan["gates"]
     if (g["performance"] != dict(reference_arm="B", f1_gain_pp_min=0.5, iou_delta_positive=True,
                                  tail20_delta_pp_min=-0.30) or not g["six_metrics_all_positive"] or not g["per_dataset"]):
-        raise QueueError("invalid Run8 performance or six-metric gates")
+        raise QueueError(f"invalid {run} performance or six-metric gates")
     for module in ("ictpd", "ecsr"):
         c = g["module_contribution"][module]
         if not c.get("require_single_gain_positive") or not c.get("require_combined_gain_positive"):
-            raise QueueError("Run8 module contribution requires single and combined gains")
+            raise QueueError(f"{run} module contribution requires single and combined gains")
     diag = plan["diagnostics"]
     if (diag["split"], diag["reference_arm"], diag["reference_kind"], diag["subset_images"],
         diag["subset_seed"], tuple(diag["kinds"])) != ("val", "B", "same_as_candidate", 256, 42, DIAG_KINDS):
-        raise QueueError("Run8 requires five val diagnostics with matching B checkpoints")
+        raise QueueError(f"{run} requires five val diagnostics with matching B checkpoints")
     if diag["all_reference_arm"] != "E" or diag["previous_kind"] != PREVIOUS_KIND:
-        raise QueueError("Run8 requires same-kind E references for ALL and previous fixed checkpoints")
+        raise QueueError(f"{run} requires same-kind E references for ALL and previous fixed checkpoints")
     if tuple(diag["val_error_fields"]) != ERROR_FIELDS:
-        raise QueueError("Run8 requires the full validation error partitions")
+        raise QueueError(f"{run} requires the full validation error partitions")
     if diag["grad_epochs"] != [10, 20, 30, 59] or diag["grad_steps"] != ["first", "middle", "last"]:
-        raise QueueError("Run8 requires first/middle/last gradient probes at epochs 10, 20, 30 and 59")
+        raise QueueError(f"{run} requires first/middle/last gradient probes at epochs 10, 20, 30 and 59")
     return plan
 
 
 def stage_arms(plan, stage, require_approved=True):
     if stage != "main":
-        raise QueueError("Run8 stage must be main")
+        raise QueueError(f"{plan['run']} stage must be main")
     if require_approved and plan["stages"][stage]["approved"] is not True:
-        raise QueueError("Run8 main is not approved")
+        raise QueueError(f"{plan['run']} main is not approved")
     return plan["arms"]
 
 
 def train_cmd(plan, arm, root, output, ckpt, data, torchrun, resume):
+    version = plan["protocol"]["impl_version"]
     index = [a["id"] for a in plan["prefixes"] + plan["arms"]].index(arm["id"])
-    port = str(int(os.environ.get("MASTER_PORT", "29908")) + index)
+    port = str(int(os.environ.get("MASTER_PORT", "29908" if version == 8 else "29918")) + index)
     if resume == "auto":
         relative = Path("v1_tier") / arm["run"] / arm["dataset"]
         previous = (output / relative / "config.json", output / relative / "train_log.csv")
@@ -137,7 +145,7 @@ def train_cmd(plan, arm, root, output, ckpt, data, torchrun, resume):
     for key in ("ictpd_mode", "ecsr_mode", "ictpd_weight", "ecsr_weight"):
         args.extend(("--" + key.replace("_", "-"), str(arm[key])))
     if arm["arm"] == "PREFIX":
-        args.append("--run8-prefix")
+        args.append(f"--run{version}-prefix")
     if arm["needs_bank"]:
         ds = arm["dataset"]
         args.extend(("--ictpd-bank", str(resolve_bank_path(plan, ds, ckpt)),
@@ -145,14 +153,14 @@ def train_cmd(plan, arm, root, output, ckpt, data, torchrun, resume):
     return args
 
 
-def diagnostic_cmd(arm, baseline, kind, root, output, ckpt, data, python, *, e_ref=None):
+def diagnostic_cmd(arm, baseline, kind, root, output, ckpt, data, python, *, e_ref=None, version=8):
     def subpath(a):
         return Path("v1_tier") / a["run"] / a["dataset"]
     run_dir, ref_dir = subpath(arm), subpath(baseline)
     # The exact best filename only exists after training. Resolve it at launch.
     filename = ("*_best_F1=*.pth" if kind == "best" else
                 "last.pth" if kind == "last" else f"diagnostic_{kind}.pth")
-    args = [python, str(root / "tools/diagnose_v8.py"),
+    args = [python, str(root / f"tools/diagnose_v{version}.py"),
             "--checkpoint", str(ckpt / run_dir / filename),
             "--reference-checkpoint", str(ckpt / ref_dir / filename),
             "--config", str(output / run_dir / "config.json"),
@@ -175,12 +183,13 @@ def diagnostic_cmd(arm, baseline, kind, root, output, ckpt, data, python, *, e_r
 def build_tasks(plan, plan_path, stage, project_root, output_root, seed=None, require_approved=True,
                 ckpt_root=None, data_root=None, python_exe="python", torchrun_exe="torchrun", resume="none"):
     arms = stage_arms(plan, stage, require_approved)
+    version = plan["protocol"]["impl_version"]
     if seed not in (None, 42) or resume not in ("none", "auto"):
-        raise QueueError("Run8 requires seed 42 and RESUME=none or auto")
+        raise QueueError(f"{plan['run']} requires seed 42 and RESUME=none or auto")
     root, output = Path(project_root), Path(output_root)
     ckpt = Path(ckpt_root or "/share_datasets/yqwang/checkpoints/TIER-CD")
     data = Path(data_root or "/share_datasets/CD")
-    log_dir = output / "v1_tier/Run8_logs"
+    log_dir = output / f"v1_tier/{plan['run']}_logs"
     tasks = []
 
     def add(tid, kind, entry, cmd, log, deps, **extra):
@@ -203,11 +212,12 @@ def build_tasks(plan, plan_path, stage, project_root, output_root, seed=None, re
         refs = {v["arm"]: v for v in arms if v["label"] == label}
         diag_deps = [train_id] + [d for d in deps if not d.startswith("train:PREFIX_")]
         for kind in DIAG_KINDS:
-            cmd = diagnostic_cmd(a, refs["B"], kind, root, output, ckpt, data, python_exe, e_ref=refs["E"])
+            cmd = diagnostic_cmd(a, refs["B"], kind, root, output, ckpt, data, python_exe,
+                                 e_ref=refs["E"], version=version)
             add(f"diagnose:{a['id']}:{kind}", "diagnose", a, cmd, f"{a['run']}_diagnose_{kind}.log",
                 diag_deps, diag_kind=kind)
-    report = output / "v1_tier/Run8_main_report.json"
-    cmd = [python_exe, str(root / "tools/summarize_v8_val.py"), "--plan", str(plan_path),
+    report = output / f"v1_tier/{plan['run']}_main_report.json"
+    cmd = [python_exe, str(root / f"tools/summarize_v{version}_val.py"), "--plan", str(plan_path),
            "--output-root", str(output), "--stage", stage, "--report", str(report), "--emit-stage"]
     add("summarize:main", "summarize", {}, cmd, "main_summarize.log", [t["id"] for t in tasks])
     return tasks
@@ -245,14 +255,14 @@ def dependency_ready(task, reference, args):
         return any(row["epoch"] == str(last) for row in csv.DictReader(fh))
 
 
-def run_queue(args, state_path, tasks):
+def run_queue(args, state_path, tasks, *, run="Run8", schema=SCHEMA):
     env = build_env(args.plan, args.output_root, args.ckpt_root, args.data_root, args.project_root,
                     args.python, args.torchrun, args.stage, args.gpu)
     env.update(CUBLAS_WORKSPACE_CONFIG=":4096:8", PYTHONUNBUFFERED="1",
                OMP_NUM_THREADS="1", MKL_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1")
     previous = {} if args.only else _load_state(state_path) or {}
-    if previous and (previous.get("schema") != SCHEMA or previous.get("gpu") != args.gpu):
-        raise QueueError("use the original Run8 state and physical GPU")
+    if previous and (previous.get("schema") != schema or previous.get("gpu") != args.gpu):
+        raise QueueError(f"use the original {run} state and physical GPU")
     saved = {t["id"]: t for t in previous.get("tasks", [])}
     for task in tasks:
         prev = saved.get(task["id"])
@@ -262,7 +272,7 @@ def run_queue(args, state_path, tasks):
     commit = os.getenv("TIERCD_GIT_COMMIT") or (marker.read_text().strip() if marker.is_file() else None)
     if commit:
         env["TIERCD_GIT_COMMIT"] = commit
-    state = dict(schema=SCHEMA, plan=str(args.plan), stage=args.stage, gpu=args.gpu,
+    state = dict(schema=schema, plan=str(args.plan), stage=args.stage, gpu=args.gpu,
                  git_commit=commit, min_free_mib=args.min_free_mib, resume=args.resume,
                  created_utc=previous.get("created_utc", _utc_now()), max_parallel=args.max_parallel,
                  poll_seconds=args.poll_seconds, pid=os.getpid(), status="running", tasks=tasks)
@@ -280,7 +290,7 @@ def run_queue(args, state_path, tasks):
                     finished_utc=_utc_now())
         if error:
             task["error"] = error
-        print(f"[Run8] {task['status']} {task['id']} {error or ''}", flush=True)
+        print(f"[{run}] {task['status']} {task['id']} {error or ''}", flush=True)
         save()
 
     save()
@@ -313,7 +323,7 @@ def run_queue(args, state_path, tasks):
                 if free is not None and free < args.min_free_mib:
                     if waiting_since is None:
                         waiting_since = time.monotonic()
-                        print(f"[Run8] WAIT GPU{args.gpu} free={free} MiB for {task['id']}", flush=True)
+                        print(f"[{run}] WAIT GPU{args.gpu} free={free} MiB for {task['id']}", flush=True)
                     if args.max_wait_seconds and time.monotonic() - waiting_since >= args.max_wait_seconds:
                         raise QueueError(f"GPU{args.gpu} free memory timeout for {task['id']}")
                 else:
@@ -325,7 +335,7 @@ def run_queue(args, state_path, tasks):
                     running[task["id"]] = proc
                     task.update(started_utc=_utc_now(), status="running", cmd=cmd,
                                 git_commit=commit, pid=proc.pid, free_before_mib=free)
-                    print(f"[Run8] START {task['id']} pid={proc.pid} active={len(running)} "
+                    print(f"[{run}] START {task['id']} pid={proc.pid} active={len(running)} "
                           f"free={free} MiB -> {task['log']}", flush=True)
                     save()
             except (OSError, KeyError, ValueError, QueueError) as exc:
@@ -339,9 +349,9 @@ def run_queue(args, state_path, tasks):
     return 0 if ok else 5
 
 
-def build_parser():
-    p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--plan", type=Path, default=PLAN)
+def build_parser(plan_path=PLAN, description=__doc__):
+    p = argparse.ArgumentParser(description=description)
+    p.add_argument("--plan", type=Path, default=plan_path)
     p.add_argument("--project-root", type=Path, default=ROOT)
     p.add_argument("--output-root", type=Path, default=ROOT / "outputs")
     p.add_argument("--ckpt-root", type=Path, default=Path("/share_datasets/yqwang/checkpoints/TIER-CD"))
@@ -368,16 +378,19 @@ def build_parser():
 
 
 def main(argv=None):
-    args = build_parser().parse_args(argv)
+    return queue_main(build_parser().parse_args(argv), "Run8", SCHEMA, load_plan)
+
+
+def queue_main(args, run, schema, plan_loader, prepare=None):
     args.plan = args.plan.resolve()
     args.project_root = args.project_root.resolve()
     args.output_root = args.output_root.resolve()
-    state_path = args.state or args.output_root / "v1_tier/Run8_queue_state.json"
+    state_path = args.state or args.output_root / f"v1_tier/{run}_queue_state.json"
     try:
         if args.status:
             state = _load_state(state_path)
             if not state:
-                print(f"[Run8] no queue state: {state_path}")
+                print(f"[{run}] no queue state: {state_path}")
                 return 3
             print(json.dumps(dict(status=state["status"], gpu=state["gpu"],
                                   max_parallel=state["max_parallel"], min_free_mib=state["min_free_mib"], resume=state["resume"],
@@ -386,14 +399,14 @@ def main(argv=None):
             return 0
         if args.min_free_mib < 0 or args.poll_seconds <= 0 or args.max_wait_seconds < 0:
             raise QueueError("invalid GPU memory threshold or wait interval")
-        plan = load_plan(args.plan)
+        plan = plan_loader(args.plan)
         gpu_policy_check(args.gpu, plan["gpu"], os.getenv("CUDA_VISIBLE_DEVICES"))
         if args.check_assets:
             for ds in LABELS:
                 bank = resolve_bank_path(plan, ds, args.ckpt_root)
                 if not bank or not bank.is_file():
                     raise QueueError(f"missing frozen bank: {bank}")
-                print(f"[Run8] {ds} {bank}")
+                print(f"[{run}] {ds} {bank}")
             return 0
         tasks = build_tasks(plan, args.plan, args.stage, args.project_root, args.output_root,
                             args.seed, not args.dry_run, args.ckpt_root, args.data_root, args.python,
@@ -406,7 +419,7 @@ def main(argv=None):
         if args.dry_run:
             for t in tasks:
                 print(json.dumps(t, ensure_ascii=False))
-            print(f"[Run8] dry-run: {len(tasks)} tasks on GPU{args.gpu}, max_parallel={args.max_parallel}, "
+            print(f"[{run}] dry-run: {len(tasks)} tasks on GPU{args.gpu}, max_parallel={args.max_parallel}, "
                   f"min_free_mib={args.min_free_mib}, resume={args.resume}, "
                   f"impl={plan['impl_version']}, approved={plan['stages'][args.stage]['approved']}")
             return 0
@@ -418,8 +431,8 @@ def main(argv=None):
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
             if args.reset_failed_only:
                 state = _load_state(state_path)
-                if not state or state["schema"] != SCHEMA or state["gpu"] != args.gpu:
-                    raise QueueError("no matching Run8 state")
+                if not state or state["schema"] != schema or state["gpu"] != args.gpu:
+                    raise QueueError(f"no matching {run} state")
                 for t in state["tasks"]:
                     if t["status"] == "failed":
                         t["status"] = "pending"
@@ -428,9 +441,11 @@ def main(argv=None):
                 state["status"] = "pending"
                 _save_state(state_path, state)
                 return 0
-            return run_queue(args, state_path, tasks)
+            if prepare is not None:
+                prepare(args, plan)
+            return run_queue(args, state_path, tasks, run=run, schema=schema)
     except (OSError, KeyError, ValueError, QueueError) as exc:
-        print(f"[Run8] ERROR: {exc}", file=sys.stderr)
+        print(f"[{run}] ERROR: {exc}", file=sys.stderr)
         return 2
 
 

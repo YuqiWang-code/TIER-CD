@@ -1,4 +1,4 @@
-"""Paired C1 warm-up and branch measurements shared by Run7 and Run8."""
+"""Paired C1 warm-up and branch measurements shared by Run7–Run9."""
 
 import csv
 import json
@@ -163,7 +163,7 @@ def cost_summary(csv_path, args, steps, best_epoch):
                 throughput_pairs_s=len(own) * steps * args.batch_size / max(seconds, 1e-6),
                 peak_alloc_mb=max(float(r["peak_alloc_mb"] or 0) for r in own),
                 peak_reserved_mb=max(float(r["peak_reserved_mb"] or 0) for r in own))
-    if args.impl_version_num == 8:
+    if args.impl_version_num in (8, 9):
         summary["phase_costs"] = {}
         for start, stop in ((5, 10), (10, 60), (60, 200)):
             phase = rows[start:stop]
