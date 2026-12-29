@@ -16,11 +16,12 @@
 | `v1.3_models_metrics_snapshot_20261224.txt` | v1.3（v1_tier / Run6）代码 + 指标快照：27 行 v1_tier strict-val 指标（Run6 新增 8 臂：LEVIR/SYSU × ALL/E/I/B，所有非 B 臂 performance 门 fail、未冻结、未访问 test）、`models/` 全部源码（含 innovations v6、v6 训练/诊断接入）、Run6 固定协议/审核修复/最终结果/门控/产物说明 |
 | [v1.4_models_metrics_snapshot_20261227.txt](v1.4_models_metrics_snapshot_20261227.txt) | v1.4（Run7，提交 `80b6a13`）收录 35 条 v1_tier 指标、33 份模型源码与说明、两库八组配对消融及 40 份诊断的汇总结论。仅 SYSU-ALL 六项齐升，双数据集总门未通过。 |
 | [v1.5_models_metrics_snapshot_20261228.txt](v1.5_models_metrics_snapshot_20261228.txt) | v1.5（Run8，提交 `196dee3`，训练版本 `958a1a1`）收录 43 条 v1_tier 指标、36 份模型源码与说明、两库八组配对消融及 40 份诊断的汇总结论。LEVIR-ALL 六项齐升，SYSU 的 E 组 F1 最高，双数据集总门未通过。 |
+| [v1.6_models_metrics_snapshot_20261229.txt](v1.6_models_metrics_snapshot_20261229.txt) | v1.6（Run9，提交 `386af82`，训练版本 `61c33aa`）收录 51 条 v1_tier 指标、39 份模型源码与说明、两库八组配对消融和 40 份诊断的汇总结论。LEVIR 的 E 组和 SYSU 的 I 组取得各库最高 F1，双数据集总门未通过。 |
 | `项目初始化记录.md` | 项目建立时的目录、环境与数据核验记录 |
 | `TIER-CD_Project_Instructions.md` | 研究约束原件（2026-12-21 自 `docs/temporary/` 归档；长期约束见根目录 README §1） |
 | `TIER-CD_Run3_训练复盘与轻量化六指标改进方案.md` | Run3 后的六指标复盘与改进思路（已归档） |
 | [v0_baseline/](v0_baseline/) | HAM-CD 源码核验、基线任务书、[执行记录](v0_baseline/Run1_执行记录.md)、[冻结清单](v0_baseline/Run1_C1_freeze.json)、[定稿报告](v0_baseline/Run1_定稿报告.md) 与 `v1_tier/` 归档前的基线过程文档 |
-| [v1_tier/](v1_tier/) | ICTPD 与 ECSR 的 Run1–Run3 设计及实施任务书（Run4–Run8 记录在 `docs/experiments/v1_tier/`，Run5–Run8 方案在 `docs/temporary/`） |
+| [v1_tier/](v1_tier/) | ICTPD 与 ECSR 的 Run1–Run3 设计及实施任务书（Run4–Run9 记录在 `docs/experiments/v1_tier/`，Run5–Run9 方案在 `docs/temporary/`） |
 
 ## 阶段文档索引
 
@@ -38,6 +39,7 @@
 | v1 Run6 | 方案在 [临时文档](../temporary/TIER-CD_Run6_双时相证据解耦与结构修复改进方案.md) | [Run6 设计与执行记录](../experiments/v1_tier/Run6_设计与执行记录.md) · [Run6_main_report](../experiments/v1_tier/Run6_main_report.json) |
 | v1 Run7 | [基线稳定性与双模块改进方案](../temporary/TIER-CD_Run7_基线稳定性与双模块改进方案.md) | [Run7 设计与执行记录](../experiments/v1_tier/Run7_设计与执行记录.md) · [Run7_main_report](../experiments/v1_tier/Run7_main_report.json) |
 | v1 Run8 | [双时相证据与结构修复分工及基线稳定化方案](../temporary/TIER-CD_Run8_双时相证据与结构修复分工及基线稳定化方案.md) | [Run8 设计与执行记录](../experiments/v1_tier/Run8_设计与执行记录.md) · [Run8_main_report](../experiments/v1_tier/Run8_main_report.json) |
+| v1 Run9 | [双时相证据分配与局部结构修复及基线稳定化方案](../temporary/TIER-CD_Run9_双时相证据分配与局部结构修复及基线稳定化方案.md) | [Run9 执行结果](../experiments/v1_tier/Run9_设计与执行记录.md#6-执行结果) · [Run9_main_report](../experiments/v1_tier/Run9_main_report.json) |
 
 ## 快照格式
 

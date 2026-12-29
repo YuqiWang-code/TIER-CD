@@ -96,7 +96,7 @@ ECSR：真实误差引导的结构选择 / 反事实修复 / 区域与邻域保�
 | 数据集审计 | ✅ 四数据集完整、互斥、无缺失；变化像素比已实测（见 [服务器环境与数据说明](docs/TIER-CD_服务器环境与数据说明.md)） |
 | 预训练权重 | ✅ MobileNetV2 ImageNet 权重已就位于 `/share_datasets/yqwang/pretrained_weight/torchvision/mobilenet_v2-b0353104.pth` |
 | 指标表 | ✅ [实验指标汇总](docs/experiment_metrics.xlsx) 共 72 条，v0_baseline 21 条、v1_tier 51 条。Run9 新增 8 组 strict-val，两个公共前缀不单独入表。 |
-| 代码/指标快照 | ✅ [v1.5（2026-12-28）](docs/已归档的想法和快照/v1.5_models_metrics_snapshot_20261228.txt) 收录 43 条 v1_tier 指标、36 份模型源码及说明与 Run8 结果。历史版本见[归档索引](docs/已归档的想法和快照/README.md)。 |
+| 代码/指标快照 | ✅ [v1.6（2026-12-29）](docs/已归档的想法和快照/v1.6_models_metrics_snapshot_20261229.txt) 收录 51 条 v1_tier 指标、39 份模型源码及说明与 Run9 结果。历史版本见[归档索引](docs/已归档的想法和快照/README.md)。 |
 | 文献索引 | 🟡 五类目录已建（见 [文献索引](docs/参考文献/文献索引.md)） |
 | v0 Baseline 代码与 Run0 | ✅ `models/` 当前代码；Run0 记录见 [Run0_baseline](docs/experiments/Run0_baseline.md) |
 | Run1（ICTPD/ECSR 原版） | ✅ strict val B/I/E 对照与 C1 定稿 test 完成；未过门，原版停用（[记录](docs/experiments/v1_tier/Run1_设计与执行记录.md)） |
@@ -208,7 +208,7 @@ TIER-CD/
 │  ├─ experiment_metrics.xlsx           # 指标汇总（长期维护；由 collect_metrics.py 写入）
 │  ├─ experiments/                     # 正式实验记录：README + Run0_baseline.md + v1_tier/Run1–Run9 记录/plan/report/冻结资产
 │  ├─ temporary/                       # 当前讨论稿/待验证方案（Run5–Run9 方案和索引）
-│  ├─ 已归档的想法和快照/               # 归档文档 + models/指标 txt 快照（v0.1/v1.0/v1.1/v1.2/v1.3/v1.4/v1.5）+ v0_baseline/、v1_tier/
+│  ├─ 已归档的想法和快照/               # 归档文档 + models/指标 txt 快照（v0.1/v1.0/v1.1/v1.2/v1.3/v1.4/v1.5/v1.6）+ v0_baseline/、v1_tier/
 │  ├─ 参考文献/                         # 分类 PDF + 文献索引.md
 │  └─ 网页版需求/                       # 网页版 ChatGPT 项目设置文本
 ├─ AGENTS.md                    # 新对话交接文档（项目背景/目录职责/长期维护入口/GitHub/服务器）
