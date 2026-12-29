@@ -11,7 +11,7 @@ import torch.distributed as dist
 import torch.nn.functional as F
 from torch.utils.data import DataLoader, DistributedSampler, Subset
 
-from . import run7, run8, run9
+from . import run7, run8, run9, run10
 from .data import ChangeDetectionDataset
 from .innovations.common import InnovationStats, make_generator, pulse_schedule, stream_generator
 from .innovations.ictpd_v7 import summarize_i7_stats
@@ -106,7 +106,7 @@ def build_loaders(args, world_size, generator=None):
         limit=args.limit_train,
         aug=args.aug,
     )
-    if getattr(args, "impl_version_num", None) in (8, 9) and train_set.dataset_dir == "SYSU-CD-256":
+    if getattr(args, "impl_version_num", None) in (8, 9, 10) and train_set.dataset_dir == "SYSU-CD-256":
         train_set.weak_photo_seed = args.seed
     eval_split = "val" if args.protocol == "strict" else "test"
     eval_set = ChangeDetectionDataset(
@@ -131,7 +131,7 @@ def build_loaders(args, world_size, generator=None):
         pin_memory=True,
         drop_last=True,
         worker_init_fn=worker_init_fn,
-        persistent_workers=args.workers > 0 and getattr(args, "impl_version_num", None) not in (7, 8, 9),
+        persistent_workers=args.workers > 0 and getattr(args, "impl_version_num", None) not in (7, 8, 9, 10),
         generator=generator,
     )
     return train_set, eval_set, train_loader, train_sampler, eval_split
@@ -165,19 +165,27 @@ def evaluate(model, dataset, device, batch_size=1, num_workers=4, amp=True, thre
     keys = [0.5] if thresholds is None else list(thresholds)
     cms = {k: ConfusionMatrix(num_classes=2, device=device) for k in keys}
     bins = torch.zeros(len(run8.ERROR_FIELDS), dtype=torch.int64, device=device) if error_partition else None
+    details = None
+    if error_partition and thresholds is None and getattr(raw, "architecture", None) == "C10":
+        details = run10.DetailValidation(dataset.dataset_dir, device)
     total = 0
     for t1, t2, mask, _ in loader:
         t1 = t1.to(device, non_blocking=True)
         t2 = t2.to(device, non_blocking=True)
         mask = mask.to(device, non_blocking=True)
         with torch.autocast(device_type="cuda", dtype=torch.bfloat16, enabled=amp):
-            logits = unwrap_inference(raw(t1, t2))
+            if details is not None:
+                logits, b, r = raw.forward_c10(t1, t2)
+            else:
+                logits = unwrap_inference(raw(t1, t2))
         logits = logits.float()
         if thresholds is None:
             pred = logits.argmax(dim=1)
             cms[0.5].update(pred, mask)
             if bins is not None:
                 bins += run8.error_counts(pred, mask)
+            if details is not None:
+                details.update(b, r, logits, pred, mask)
         else:
             prob = logits.softmax(dim=1)[:, 1]
             for th in keys:
@@ -211,6 +219,8 @@ def evaluate(model, dataset, device, batch_size=1, num_workers=4, amp=True, thre
             if sum(counts[:2]) != metrics["fn"] or sum(counts[2:5]) != metrics["fp"]:
                 raise RuntimeError("Validation error partition differs from confusion matrix")
             metrics.update(zip(run8.ERROR_FIELDS, counts))
+        if details is not None:
+            metrics.update(details.compute(metrics))
         return metrics
     return {float(k): pack(cm) for k, cm in cms.items()}
 
@@ -287,11 +297,16 @@ def _innovation_grad_diag(model, main_loss, innovation_losses, i_weight_eff, e_w
     }
 
 
-def train_one_epoch(model, loader, optimizer, device, epoch, steps_per_epoch, total_steps, args, print_fn=None):
+def train_one_epoch(model, loader, optimizer, device, epoch, steps_per_epoch, total_steps, args, print_fn=None, *, probe_steps=None, ema=None):
     model.train()
     version = getattr(args, "impl_version_num", None)
-    paired = version in (7, 8, 9)
+    paired = version in (7, 8, 9, 10)
     probe_epochs = run8.PROBE_EPOCHS if version in (8, 9) else (10, 30, 59)
+    if probe_steps is None:
+        probe_steps = (0, steps_per_epoch // 2, steps_per_epoch - 1)
+    if version == 10:
+        probe_epochs = run10.PROBE_EPOCHS
+        conf_weight = run10.confidence_weight(args, epoch)
     slow_backbone = version == 9 and args.dataset == "SYSU-CD-256" and epoch >= 60
     if paired and torch.device(device).type == "cuda":
         torch.cuda.reset_peak_memory_stats(device)
@@ -346,6 +361,8 @@ def train_one_epoch(model, loader, optimizer, device, epoch, steps_per_epoch, to
             "i_weight_eff": 0.0, "e_weight_eff": 0.0, "e_teacher_loss": 0.0,
             "i_teacher_loss": 0.0,
             "main_grad_norm": 0.0, "aux_grad_norm": 0.0}
+    if version == 10:
+        sums.update(confidence_weight=0., confidence_loss=0., clip_fraction=0., clipped_grad_norm=0.)
     stats = InnovationStats() if innovation_on else None
     grad_diag = []
     # Per-step generators: seed/epoch/step/rank/stream, independent of the DataLoader RNG and
@@ -380,6 +397,9 @@ def train_one_epoch(model, loader, optimizer, device, epoch, steps_per_epoch, to
                     gens[name] = make_generator(device, value)
 
         optimizer.zero_grad(set_to_none=True)
+        probing = paired and student_active and epoch in probe_epochs and step in probe_steps
+        if probing and version == 10:
+            previous_bn = run10.bn_counts(base_model)
         with torch.autocast(device_type="cuda", dtype=torch.bfloat16, enabled=amp):
             if innovation_on and innovation_active:
                 out = model(t1, t2, mask=mask, aux_generator=gens,
@@ -394,8 +414,6 @@ def train_one_epoch(model, loader, optimizer, device, epoch, steps_per_epoch, to
         else:
             logits, aux = out, None
         logits = logits.float()
-        if paired and epoch == run7.PREFIX_EPOCHS and step == 0:
-            run7.compare_batch(args, names, t1, t2, mask, logits)
         if paired:
             # Avoid the spatial NLL CUDA reduction under strict determinism.
             logp = logits.log_softmax(1)
@@ -408,7 +426,15 @@ def train_one_epoch(model, loader, optimizer, device, epoch, steps_per_epoch, to
         else:
             lov = binary_lovasz_loss(logits, mask, ignore=255)
         main_loss = ce + args.lovasz_weight * lov
+        if paired and epoch == run7.PREFIX_EPOCHS and step == 0:
+            run7.compare_batch(args, names, t1, t2, mask, logits, main_loss)
         loss = main_loss
+        if version == 10:
+            sums["confidence_weight"] += conf_weight
+            if conf_weight:
+                penalty = run10.confidence_loss(logits, mask)
+                loss = loss + conf_weight * penalty
+                sums["confidence_loss"] += penalty.detach().item()
         aux2 = aux3 = logits.sum() * 0.0
         innovation_losses = {}
         i_teacher_term = None
@@ -449,9 +475,13 @@ def train_one_epoch(model, loader, optimizer, device, epoch, steps_per_epoch, to
                 f"innov={ {k: float(v.detach()) for k, v in innovation_losses.items()} }"
             )
 
-        if paired and student_active and epoch in probe_epochs and step in (0, steps_per_epoch // 2, steps_per_epoch - 1):
-            diag = run7.gradient_probe(base_model, main_loss, innovation_losses, i_weight_eff, e_weight_eff, step,
-                                       null_zero_cos=version in (8, 9))
+        if probing:
+            if version == 10:
+                diag = run10.gradient_probe(base_model, main_loss, innovation_losses,
+                                            i_weight_eff, e_weight_eff, step, aux, mask, logits, previous_bn)
+            else:
+                diag = run7.gradient_probe(base_model, main_loss, innovation_losses, i_weight_eff, e_weight_eff,
+                                           step, null_zero_cos=version in (8, 9))
             if version == 9:
                 diag.update(run9.head_delta_probe(
                     base_model.head, main_loss, aux["innovation_deltas"], i_weight_eff, e_weight_eff
@@ -486,14 +516,24 @@ def train_one_epoch(model, loader, optimizer, device, epoch, steps_per_epoch, to
                           if p.requires_grad and name.startswith(("ictpd.", "ecsr."))]
             main_norm = aux_norm = 0.0
             if args.clip_grad > 0 and main_params:
-                main_norm = float(torch.nn.utils.clip_grad_norm_(main_params, args.clip_grad))
+                main_norm = float(torch.nn.utils.clip_grad_norm_(main_params, args.clip_grad,
+                                                                 error_if_nonfinite=version == 10))
             if args.clip_grad > 0 and aux_params:
                 aux_norm = float(torch.nn.utils.clip_grad_norm_(aux_params, args.clip_grad))
             sums["main_grad_norm"] += main_norm
             sums["aux_grad_norm"] += aux_norm
+            if version == 10:
+                clipped = main_norm * min(1., args.clip_grad / (main_norm + 1e-6))
+                sums["clipped_grad_norm"] += clipped
+                sums["clip_fraction"] += float(main_norm > args.clip_grad)
+                if grad_diag and grad_diag[-1]["step"] == step:
+                    grad_diag[-1].update(before_clip=main_norm, after_clip=clipped,
+                                         clipped=main_norm > args.clip_grad)
         elif args.clip_grad > 0:
             torch.nn.utils.clip_grad_norm_(model.parameters(), args.clip_grad)
         optimizer.step()
+        if ema is not None and ((step + 1) % run10.SYSU_EMA['update_every'] == 0 or step + 1 == steps_per_epoch):
+            run10.update_ema(ema, base_model)
 
         sums["loss"] += loss.item()
         sums["ce"] += ce.item()
@@ -553,7 +593,14 @@ def train_one_epoch(model, loader, optimizer, device, epoch, steps_per_epoch, to
         base_model.ictpd.commit_epoch(epoch)
     out = {k: v / max(n, 1) for k, v in sums.items()}
     if stats is not None:
-        if version in (8, 9):
+        if version == 10:
+            from .innovations.ictpd_v10 import summarize_i10_stats
+            from .innovations.ecsr_v10 import summarize_e10_stats
+            if i_weight_eff:
+                out.update(summarize_i10_stats(stats))
+            if e_weight_eff:
+                out.update(summarize_e10_stats(stats))
+        elif version in (8, 9):
             if version == 9:
                 from .innovations.ictpd_v9 import summarize_i9_stats
                 from .innovations.ecsr_v9 import summarize_e9_stats
@@ -582,7 +629,7 @@ def train_one_epoch(model, loader, optimizer, device, epoch, steps_per_epoch, to
     return out
 
 
-def save_checkpoint(path, model, optimizer, epoch, best_f1, args, metrics=None, generator=None):
+def save_checkpoint(path, model, optimizer, epoch, best_f1, args, metrics=None, generator=None, *, ema=None):
     state = {
         "model": unwrap(model).state_dict(),
         "optimizer": optimizer.state_dict(),
@@ -597,6 +644,10 @@ def save_checkpoint(path, model, optimizer, epoch, best_f1, args, metrics=None, 
             "cuda": torch.cuda.get_rng_state_all() if torch.cuda.is_available() else [],
         },
     }
+    if ema is not None:
+        # Diagnostics and deployment consume the exact weights used to select best.
+        state["online_model"] = state["model"]
+        state["model"] = ema.state_dict()
     if generator is not None:
         state["train_generator"] = generator.get_state()
     tmp = path + ".tmp"
@@ -604,11 +655,16 @@ def save_checkpoint(path, model, optimizer, epoch, best_f1, args, metrics=None, 
     os.replace(tmp, path)
 
 
-def load_checkpoint(path, model, optimizer=None, device="cuda", strict=True):
+def load_checkpoint(path, model, optimizer=None, device="cuda", strict=True, *, ema=None):
     # Checkpoints carry numpy/python RNG state and args metadata, which are not
     # weights_only-safe objects; the files are trusted training outputs.
     ckpt = torch.load(path, map_location=device, weights_only=False)
-    unwrap(model).load_state_dict(ckpt["model"], strict=strict)
+    if ema is not None:
+        ema.load_state_dict(ckpt["model"], strict=strict)
+        if ckpt["epoch"] >= run10.SYSU_EMA["start"] and "online_model" not in ckpt:
+            raise RuntimeError("Run10 SYSU resume requires matching online weights")
+    weights = ckpt.get("online_model", ckpt["model"]) if ema is not None else ckpt["model"]
+    unwrap(model).load_state_dict(weights, strict=strict)
     if optimizer is not None and "optimizer" in ckpt:
         optimizer.load_state_dict(ckpt["optimizer"])
     return ckpt

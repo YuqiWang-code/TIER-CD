@@ -41,6 +41,7 @@ def model_complexity(model, input_size=256, device="cuda", verbose=False, deploy
         total = fca.total()
         result["flops"] = int(total)
         result["flops_g"] = total / 1e9
+        result["flops_by_operator"] = {op: int(count) for op, count in fca.by_operator().items()}
         try:
             result["unsupported_ops"] = sorted(fca.unsupported_operations())
         except Exception:

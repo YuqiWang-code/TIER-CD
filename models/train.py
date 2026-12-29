@@ -26,7 +26,7 @@ import torch.nn as nn
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from models import TIERBaseline, run7, run8  # noqa: E402
+from models import TIERBaseline, run7, run8, run10  # noqa: E402
 from models.build import build_deploy_model, build_model  # noqa: E402
 from models.complexity import model_complexity  # noqa: E402
 from models.data import canonical_dataset  # noqa: E402
@@ -49,7 +49,7 @@ IMPL_VERSION = "run2-pulse-1"
 IMPL_VERSIONS = {
     2: "run2-pulse-1", 3: "run3-router-1", 4: "run4-router-1",
     5: "run5-evidence-1", 6: "run6-evidence-1", 7: "run7-evidence-1", 8: "run8-evidence-2",
-    9: "run9-evidence-1",
+    9: "run9-evidence-1", 10: "run10-evidence-2",
 }
 
 
@@ -244,7 +244,7 @@ RUN2_CSV_FIELDS = [
 
 
 def needs_ictpd_bank(mode):
-    return mode not in ("off", "v2_no_pred", "v3_no_pred", "v4_sign")
+    return mode not in ("off", "v2_no_pred", "v3_no_pred", "v4_sign", "v10_full")
 
 
 def needs_ictpd_v4_stats(mode):
@@ -277,6 +277,9 @@ def parse_args(argv=None):
     p.add_argument("--eval-every", type=int, default=1)
     p.add_argument("--eval-batch-size", type=int, default=8)
     p.add_argument("--run7-prefix", action="store_true", help="train Run7 shared C1 epochs 0..4")
+    p.add_argument("--architecture", choices=("C1", "C10"), default="C1")
+    p.add_argument("--run10-prefix", action="store_true", help="train Run10 shared C10 epochs 0..4")
+    p.add_argument("--run10-raw", action="store_true", help="SYSU B control without confidence from epoch 20")
     p.add_argument("--run9-prefix", action="store_true", help="train Run9 shared C1 epochs 0..4")
     p.add_argument("--run8-prefix", action="store_true", help="train Run8 shared C1 epochs 0..4")
     p.add_argument("--resume", default="auto", help="auto | path | none")
@@ -301,7 +304,7 @@ def parse_args(argv=None):
                  "v3_full", "v3_no_pred", "v3_no_interv", "v3_match",
                  "v4_full", "v4_no_interv", "v4_sign",
                  "v5_full", "v5_no_interv", "v5_shuffle",
-                 "v6_full", "v7_full", "v8_full", "v9_full"),
+                 "v6_full", "v7_full", "v8_full", "v9_full", "v10_full"),
         default="off",
     )
     p.add_argument(
@@ -311,13 +314,13 @@ def parse_args(argv=None):
                  "v3_full", "v3_weight", "v3_match", "v3_nocf",
                  "v4_full", "v4_point", "v4_pair",
                  "v5_region", "v5_noprotect", "v5_evidence", "v5_full", "v5_random", "v5_joint",
-                 "v6_full", "v7_full", "v8_full", "v9_full"),
+                 "v6_full", "v7_full", "v8_full", "v9_full", "v10_full"),
         default="off",
     )
-    p.add_argument("--impl-version", dest="impl_version_num", type=int, default=2, choices=(2, 3, 4, 5, 6, 7, 8, 9),
+    p.add_argument("--impl-version", dest="impl_version_num", type=int, default=2, choices=(2, 3, 4, 5, 6, 7, 8, 9, 10),
                    help="implementation version: 2=Run2 pulse (default), 3=Run3 router/ICTPS/ECSR-v3, "
                         "4=Run4 ICTPD/ECSR-v4, 5=Run5 region/evidence/intervention, "
-                        "6=Run6 LEVIR+SYSU 2x2 ablations, 7/8/9=paired C1 prefix and ablations")
+                        "6=Run6 LEVIR+SYSU 2x2 ablations, 7/8/9=paired C1, 10=paired C10")
     p.add_argument("--router-mode", choices=("off", "v3"), default="off",
                    help="Run3 EvidenceRouter in the deployment graph (requires impl-version 3)")
     p.add_argument("--save-diagnostic-epochs", default="",
@@ -347,7 +350,10 @@ def parse_args(argv=None):
 
 def validate_v1(args):
     """Refuse to train a v1_tier run that silently drifts from the frozen C1 recipe."""
-    for version in (7, 8, 9):
+    if impl_version_num(args) != 10 and (getattr(args, "architecture", "C1") == "C10"
+                                         or getattr(args, "run10_raw", False)):
+        raise SystemExit("C10 and --run10-raw require --impl-version 10")
+    for version in (7, 8, 9, 10):
         if impl_version_num(args) != version and (
                 getattr(args, f"run{version}_prefix", False)
                 or f"v{version}_full" in (args.ictpd_mode, args.ecsr_mode)
@@ -357,7 +363,7 @@ def validate_v1(args):
         if (impl_version_num(args) != 2 or getattr(args, "router_mode", "off") != "off"
                 or args.ictpd_mode.startswith(("v2_", "v3_", "v4_", "v5_", "v6_"))
                 or args.ecsr_mode.startswith(("v2_", "v3_", "v4_", "v5_", "v6_"))):
-            raise SystemExit("Run3-Run9 impl-version/router/v2-v9 modes require --version v1_tier")
+            raise SystemExit("Run3-Run10 impl-version/router/v2-v10 modes require --version v1_tier")
         return
     smoke = bool(args.limit_train or args.limit_test)
     for key, want in V1_C1.items():
@@ -384,7 +390,7 @@ def validate_v1(args):
     v1_ictpd = args.ictpd_mode in LEGACY_ICTPD_MODES
     v1_ecsr = args.ecsr_mode in LEGACY_ECSR_MODES
     impl_num = impl_version_num(args)
-    if impl_num in (7, 8, 9):
+    if impl_num in (7, 8, 9, 10):
         run7.validate(args)
     elif impl_num == 6:
         if (v1_ictpd or v1_ecsr or v2_ictpd or v2_ecsr or v3_ictpd or v3_ecsr
@@ -643,10 +649,10 @@ def _sha256(path):
     return h.hexdigest()
 
 
-def split_fingerprints(data_root, dataset):
+def split_fingerprints(data_root, dataset, *, include_test=True):
     list_dir = os.path.join(data_root, dataset, "list")
     out = {}
-    for split in ("train", "val", "test"):
+    for split in (("train", "val", "test") if include_test else ("train", "val")):
         path = os.path.join(list_dir, f"{split}.txt")
         if os.path.isfile(path):
             digest = _sha256(path)
@@ -712,7 +718,7 @@ def core_config(args, world_size=1):
         "data_root": args.data_root,
         "encoder_weights": args.encoder_weights,
         "encoder_weights_sha256": _sha256(args.encoder_weights) if os.path.isfile(args.encoder_weights) else None,
-        "split_fingerprints": split_fingerprints(args.data_root, args.dataset),
+        "split_fingerprints": split_fingerprints(args.data_root, args.dataset, include_test=impl_version_num(args) != 10),
         "lr_backbone": args.lr_backbone,
         "lr_head": args.lr_head,
         "weight_decay": args.weight_decay,
@@ -749,7 +755,9 @@ def core_config(args, world_size=1):
     if (impl_version_num(args) >= 5 or args.ictpd_mode.startswith(("v5_", "v6_"))
             or args.ecsr_mode.startswith(("v5_", "v6_"))):
         cfg["evidence_start"] = int(getattr(args, "evidence_start", 10))
-    if impl_version_num(args) in (7, 8, 9):
+    if impl_version_num(args) == 10:
+        cfg.update(architecture=args.architecture, run10_raw=args.run10_raw, sysu_ema=run10.ema_config(args))
+    if impl_version_num(args) in (7, 8, 9, 10):
         prefix_key = f"run{impl_version_num(args)}_prefix"
         cfg[prefix_key] = getattr(args, prefix_key)
         cfg.update(physical_gpu=args.physical_gpu, workers=args.workers,
@@ -783,7 +791,7 @@ def resolve_resume(args, run_dir, ckpt_dir):
         last = os.path.join(ckpt_dir, "last.pth")
         required = (last, os.path.join(run_dir, "config.json"), os.path.join(run_dir, "train_log.csv"))
         missing = [path for path in required if not os.path.isfile(path)]
-        if (any(getattr(args, f"run{v}_prefix", False) for v in (7, 8, 9))
+        if (any(getattr(args, f"run{v}_prefix", False) for v in (7, 8, 9, 10))
                 and missing == [last] and not _nonempty(ckpt_dir)
                 and set(os.listdir(run_dir)) <= {"config.json", "complexity.json", "train_log.csv"}):
             # A first-batch OOM leaves only metadata and the CSV header.
@@ -843,9 +851,12 @@ def main():
     args.dataset = canonical_dataset(args.dataset)
     args.impl_version = impl_version(args)
     validate_v1(args)
-    paired = args.impl_version_num in (7, 8, 9)
+    paired = args.impl_version_num in (7, 8, 9, 10)
     prefix_run = paired and getattr(args, f"run{args.impl_version_num}_prefix")
-    partitioned = args.impl_version_num in (8, 9)
+    c10 = args.impl_version_num == 10
+    if c10:
+        args.sysu_ema = run10.ema_config(args)
+    partitioned = args.impl_version_num in (8, 9, 10)
     if paired:
         run7.deterministic_setup()
         args.physical_gpu = os.environ.get("CUDA_VISIBLE_DEVICES", "0")
@@ -972,7 +983,9 @@ def main():
             # Measure the deployment operators before CUDA switches training
             # interpolation to its deterministic decomposition.
             torch.use_deterministic_algorithms(True)
-        if args.version == "v1_tier":
+        if c10:
+            run10.check_budget(complexity)
+        elif args.version == "v1_tier":
             got_params, got_flops = complexity["deploy_params_m"], complexity["flops_g"]
             expected_params = V3_DEPLOY_PARAMS_M if args.router_mode == "v3" else V1_DEPLOY_PARAMS_M
             if abs(got_params - expected_params) > 1e-9:
@@ -1055,14 +1068,15 @@ def main():
 
     optimizer = build_optimizer(model, args.lr_backbone, args.lr_head, args.weight_decay)
 
+    ema = run10.make_ema(model, args) if c10 else None
     start_epoch = 0
     best_f1 = -1.0 if paired else 0.0
     if prefix is not None:
         start_epoch, best_f1 = run7.start_branch(
-            prefix, ddp_model, optimizer, args, train_generator, run_dir, ckpt_dir, complexity)
+            prefix, ddp_model, optimizer, args, train_generator, run_dir, ckpt_dir, complexity, ema=ema)
         del prefix
     if resume_path:
-        ckpt = load_checkpoint(resume_path, ddp_model, optimizer, device=device)
+        ckpt = load_checkpoint(resume_path, ddp_model, optimizer, device=device, ema=ema)
         start_epoch = int(ckpt.get("epoch", -1)) + 1
         best_f1 = float(ckpt.get("best_f1", 0.0))
         restore_rng(ckpt, train_generator)
@@ -1115,7 +1129,11 @@ def main():
         + (V6_INNOV_FIELDS if use_v6 else [])
     )
     if partitioned:
-        if args.impl_version_num == 9:
+        if c10:
+            from models.innovations.ictpd_v10 import I10_FIELDS as i_fields
+            from models.innovations.ecsr_v10 import E10_FIELDS as e_fields
+            csv_fields.extend(run10.VAL_FIELDS)
+        elif args.impl_version_num == 9:
             from models.innovations.ictpd_v9 import I9_FIELDS as i_fields
             from models.innovations.ecsr_v9 import E9_FIELDS as e_fields
         else:
@@ -1123,6 +1141,8 @@ def main():
             from models.innovations.ecsr_v8 import E8_FIELDS as e_fields
         csv_fields.extend(run8.ERROR_FIELDS)
         active_innov_fields = ["ictpd_loss", "ecsr_loss", "evidence_active", *i_fields, *e_fields]
+        if c10:
+            active_innov_fields.extend(run10.TRAIN_FIELDS)
     elif paired:
         from models.innovations.ictpd_v7 import I7_FIELDS
         from models.innovations.ecsr_v7 import E7_FIELDS
@@ -1144,6 +1164,9 @@ def main():
                 raise RuntimeError(f"resume: existing CSV header lacks columns: {missing_cols}")
 
     diag_epochs = diagnostic_epochs(args)
+    save_raw_start = c10 and args.dataset == "SYSU-CD-256" and not (innovation_on or prefix_run or args.run10_raw)
+    if save_raw_start:
+        diag_epochs.add(19)
     last_epoch_peak = {}
     for epoch in range(start_epoch, end_epoch):
         t0 = time.time()
@@ -1152,19 +1175,19 @@ def main():
         if partitioned:
             train_set.set_epoch(epoch)
         losses = train_one_epoch(
-            ddp_model, train_loader, optimizer, device, epoch, steps_per_epoch, total_steps, args, print_fn=print
+            ddp_model, train_loader, optimizer, device, epoch, steps_per_epoch, total_steps, args, print_fn=print, ema=ema
         )
         grad_diag = losses.pop("_grad_diag", None)
         metrics = None
         if args.eval_every > 0 and ((epoch + 1) % args.eval_every == 0 or epoch == args.epochs - 1):
             metrics = evaluate(
-                ddp_model, eval_set, device, batch_size=args.eval_batch_size,
+                ema if ema is not None else ddp_model, eval_set, device, batch_size=args.eval_batch_size,
                 num_workers=args.eval_workers, amp=not args.no_amp, error_partition=partitioned
             )
         elapsed = time.time() - t0
 
         if is_main_process():
-            if paired and run7.PREFIX_EPOCHS <= epoch < 10:
+            if paired and not c10 and run7.PREFIX_EPOCHS <= epoch < 10:
                 run7.compare_early_epoch(args, dict(metrics, epoch=epoch, main_loss=f"{losses['main']:.6f}"))
             last_epoch_peak = {
                 "peak_alloc_mb": losses.get("peak_alloc_mb"),
@@ -1175,13 +1198,13 @@ def main():
             if improved:
                 best_f1 = f1
             last_path = os.path.join(ckpt_dir, "last.pth")
-            save_checkpoint(last_path, ddp_model, optimizer, epoch, best_f1, args, metrics, train_generator)
+            save_checkpoint(last_path, ddp_model, optimizer, epoch, best_f1, args, metrics, train_generator, ema=ema)
             if epoch in diag_epochs:
                 diag_path = os.path.join(ckpt_dir, f"diagnostic_epoch_{epoch:03d}.pth")
-                save_checkpoint(diag_path, ddp_model, optimizer, epoch, best_f1, args, metrics, train_generator)
+                save_checkpoint(diag_path, ddp_model, optimizer, epoch, best_f1, args, metrics, train_generator, ema=ema)
             if improved:
                 best_path = os.path.join(ckpt_dir, f"{args.dataset}_best_F1={best_f1:.4f}.pth")
-                save_checkpoint(best_path, ddp_model, optimizer, epoch, best_f1, args, metrics, train_generator)
+                save_checkpoint(best_path, ddp_model, optimizer, epoch, best_f1, args, metrics, train_generator, ema=ema)
                 remove_old_best(ckpt_dir, best_path)
                 with open(os.path.join(run_dir, "summary.json"), "w") as f:
                     json.dump({
@@ -1241,6 +1264,8 @@ def main():
             }
             if partitioned:
                 row.update({key: metrics[key] for key in run8.ERROR_FIELDS})
+                if c10:
+                    row.update({key: metrics[key] for key in run10.VAL_FIELDS})
             for key in RUN2_CSV_FIELDS:
                 if key in ("train_graph_params_m", "trainable_params_m", "frozen_params_m"):
                     row[key] = f"{complexity.get(key, 0):.6f}"
@@ -1269,6 +1294,8 @@ def main():
                     "main_loss": float(losses.get("main", 0.0)),
                     "total_loss": float(losses.get("loss", 0.0)),
                 }
+                if c10:
+                    entry["detail_groups"] = metrics["detail_groups"]
                 if not paired:
                     entry["innovation_ramp"] = float(losses.get("innovation_ramp", 0.0))
                     entry["i2_active"] = entry["i_weight_eff"] > 0
@@ -1286,7 +1313,9 @@ def main():
             elif innovation_keys:
                 with open(os.path.join(run_dir, "innovation_stats.jsonl"), "a") as f:
                     f.write(json.dumps({"epoch": epoch, **{k: losses[k] for k in innovation_keys}}) + "\n")
-            if partitioned and epoch == 59 and args.dataset == "SYSU-CD-256" and not innovation_on:
+            if save_raw_start and epoch == 19:
+                run8.save_photo_control(run_dir, ckpt_dir, epoch=19)
+            if partitioned and not c10 and epoch == 59 and args.dataset == "SYSU-CD-256" and not innovation_on:
                 run8.save_photo_control(run_dir, ckpt_dir)
             if grad_diag:
                 with open(os.path.join(run_dir, "grad_diag.jsonl"), "a") as f:
@@ -1363,6 +1392,9 @@ def main():
         })
         if paired:
             summary.update(run7.cost_summary(csv_path, args, steps_per_epoch, summary["best_epoch"]))
+        if c10:
+            summary.update(architecture=args.architecture, run10_raw=args.run10_raw, sysu_ema=args.sysu_ema,
+                           validation_weights="ema" if ema is not None and summary["best_epoch"] >= 5 else "online")
         with open(summary_path, "w") as f:
             json.dump(summary, f, indent=2)
         print(f"[done] best_f1={best_f1:.4f} -> {run_dir}", flush=True)

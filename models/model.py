@@ -13,9 +13,9 @@ Run1 switches (defaults reproduce Run0 exactly):
 
 v1_tier training-only mechanisms (deployment graph unchanged):
     ictpd_mode='off' | 'full' | 'no_pred' | 'no_interv' | v2_* | v3_*
-        | v4_full | v4_no_interv | v4_sign | v5_* | v6_full | v7_full | v8_full | v9_full
+        | v4_full | v4_no_interv | v4_sign | v5_* | v6_full | v7_full | v8_full | v9_full | v10_full
     ecsr_mode='off'  | 'full' | 'no_cf'   | 'weight'      | v2_* | v3_*
-        | v4_full | v4_point | v4_pair | v5_* | v6_full | v7_full | v8_full | v9_full
+        | v4_full | v4_point | v4_pair | v5_* | v6_full | v7_full | v8_full | v9_full | v10_full
 
 Run3 addition (deployment graph change, explicitly reported):
     router_mode='off' | 'v3'
@@ -24,7 +24,10 @@ Run3 addition (deployment graph change, explicitly reported):
         D = |p1 - p2|, M = (p1 + p2) / 2
         g = tanh(router(cat([D, M])))
         TFM input = [D * (1 + 0.25 * g), M]
-    All other modes keep the exact C1 deployment graph.
+
+Run10 architecture='C10':
+    Bidirectional matching at strides 8 and 16, multiscale context at stride 8
+    and zero-mean detail from strides 2 and 4. I10 and E10 are training losses.
 """
 
 import torch
@@ -61,7 +64,7 @@ ICTPD_MODES = (
     "v3_full", "v3_no_pred", "v3_no_interv", "v3_match",
     "v4_full", "v4_no_interv", "v4_sign",
     "v5_full", "v5_no_interv", "v5_shuffle",
-    "v6_full", "v7_full", "v8_full", "v9_full",
+    "v6_full", "v7_full", "v8_full", "v9_full", "v10_full",
 )
 ECSR_MODES = (
     "off", "full", "no_cf", "weight",
@@ -69,7 +72,7 @@ ECSR_MODES = (
     "v3_full", "v3_weight", "v3_match", "v3_nocf",
     "v4_full", "v4_point", "v4_pair",
     "v5_region", "v5_noprotect", "v5_evidence", "v5_full", "v5_random", "v5_joint",
-    "v6_full", "v7_full", "v8_full", "v9_full",
+    "v6_full", "v7_full", "v8_full", "v9_full", "v10_full",
 )
 ROUTER_MODES = ("off", "v3")
 ROUTER_STAGES = (1, 2)  # feature-map indices -> stage2 (96ch,32x32), stage3 (160ch,16x16)
@@ -139,6 +142,100 @@ class FusionBlock(nn.Module):
         return x
 
 
+def zero_mean_detail(h):
+    """Project each non-overlapping 4x4 detail block onto the zero-mean subspace."""
+    batch, height, width = h.shape
+    blocks = h.float().reshape(batch, height // 4, 4, width // 4, 4)
+    return (blocks - blocks.mean((2, 4), keepdim=True)).reshape_as(h)
+
+
+class LocalCorrespondence(nn.Module):
+    """Add symmetric 3x3 matching evidence to the unmodified diff/mean fusion."""
+
+    def __init__(self, channels, hidden):
+        super().__init__()
+        self.project = nn.Conv2d(channels, hidden, 1, bias=False)
+        self.mix = nn.Sequential(
+            nn.Conv2d(2 * hidden + 4, hidden, 1, bias=False), nn.GroupNorm(4, hidden), nn.SiLU(),
+        )
+        self.out = nn.Conv2d(hidden, channels, 1, bias=False)
+
+    @staticmethod
+    def scores(x, y):
+        """Cosine at the center, mean best match, gain and directional disagreement."""
+        x = F.normalize(x.float(), dim=1, eps=1e-4)
+        y = F.normalize(y.float(), dim=1, eps=1e-4)
+        center = (x * y).sum(1, keepdim=True)
+        forward, reverse = [center], [center]
+        h, w = x.shape[-2:]
+        for dy in (-1, 0, 1):
+            for dx in (-1, 0, 1):
+                if dx == dy == 0:
+                    continue
+                # A single dot product serves both directions. Only valid pairs
+                # compete in the maximum, including when every cosine is negative.
+                top, bottom = max(-dy, 0), max(dy, 0)
+                left, right = max(-dx, 0), max(dx, 0)
+                a = x[:, :, top:h-bottom, left:w-right]
+                b = y[:, :, bottom:h-top, right:w-left]
+                dot = (a * b).sum(1, keepdim=True)
+                forward.append(F.pad(dot, (left, right, top, bottom), value=-2.0))
+                reverse.append(F.pad(dot, (right, left, bottom, top), value=-2.0))
+        xy = torch.cat(forward, dim=1).amax(1, keepdim=True)
+        yx = torch.cat(reverse, dim=1).amax(1, keepdim=True)
+        best = (xy + yx) * 0.5
+        return torch.cat([center, best, best - center, (xy - yx).abs()], dim=1)
+
+    def forward(self, a, b, fused):
+        x, y = self.project(a), self.project(b)
+        scores = self.scores(x, y)
+        evidence = torch.cat([(x - y).abs(), (x + y) * 0.5, scores], dim=1)
+        return fused + self.out(self.mix(evidence))
+
+
+class ResidualContext(nn.Module):
+    """Local, dilated, horizontal, vertical and regional context at stride 8."""
+
+    def __init__(self):
+        super().__init__()
+        self.reduce = nn.Sequential(nn.Conv2d(96, 80, 1, bias=False), nn.GroupNorm(8, 80), nn.SiLU())
+        self.local = nn.Conv2d(16, 16, 3, groups=16, padding=1, bias=False)
+        self.wide = nn.Conv2d(16, 16, 3, groups=16, padding=3, dilation=3, bias=False)
+        self.horizontal = nn.Conv2d(16, 16, (1, 9), groups=16, padding=(0, 4), bias=False)
+        self.vertical = nn.Conv2d(16, 16, (9, 1), groups=16, padding=(4, 0), bias=False)
+        self.region = nn.Conv2d(16, 16, 1, bias=False)
+        self.out = nn.Conv2d(80, 96, 1, bias=False)
+
+    def forward(self, d2):
+        local, wide, horizontal, vertical, region = self.reduce(d2).chunk(5, dim=1)
+        n, c, h, w = region.shape
+        cells = region.float().reshape(n, c, h // 4, 4, w // 4, 4).mean((3, 5))
+        pooled = F.interpolate(self.region(cells), size=(h, w), mode="bilinear", align_corners=False)
+        combined = torch.cat([self.local(local), self.wide(wide), self.horizontal(horizontal),
+                              self.vertical(vertical), pooled], dim=1)
+        return d2 + self.out(combined)
+
+
+class DetailDecoder(nn.Module):
+    """Use detached features to redistribute the margin within each 4x4 block."""
+
+    def __init__(self):
+        super().__init__()
+        self.project = nn.Conv2d(64, 16, 1, bias=False)
+        self.fuse = nn.Sequential(
+            nn.Conv2d(48, 24, 1, bias=False), nn.GroupNorm(6, 24), nn.SiLU(),
+            nn.Conv2d(24, 24, 3, padding=1, groups=24, bias=False), nn.GroupNorm(6, 24), nn.SiLU(),
+        )
+        self.out = nn.Conv2d(24, 4, 1, bias=False)
+        self.shuffle = nn.PixelShuffle(2)
+
+    def forward(self, d1, shallow1, shallow2):
+        a, b = shallow1.detach(), shallow2.detach()
+        p = F.interpolate(self.project(d1.detach()), size=a.shape[-2:], mode="bilinear", align_corners=False)
+        x = self.fuse(torch.cat([(a - b).abs(), (a + b) * 0.5, p], dim=1))
+        return zero_mean_detail(self.shuffle(self.out(x))[:, 0])
+
+
 class TIERBaseline(nn.Module):
     def __init__(
         self,
@@ -146,14 +243,29 @@ class TIERBaseline(nn.Module):
         channels=DEFAULT_CHANNELS,
         num_classes=2,
         pretrained=True,
-        tfm_mode="concat",
+        tfm_mode=None,
         deep_supervision=False,
         joint_encode=False,
         ictpd_mode="off",
         ecsr_mode="off",
         router_mode="off",
+        architecture="C1",
     ):
         super().__init__()
+        self.architecture = architecture
+        if tfm_mode is None:
+            tfm_mode = "diff_mean" if architecture == "C10" else "concat"
+        if architecture not in ("C1", "C10"):
+            raise ValueError(f"unknown architecture: {architecture}")
+        if architecture == "C10":
+            if tfm_mode != "diff_mean" or router_mode != "off" or deep_supervision:
+                raise ValueError("C10 requires diff_mean without routers or deep supervision")
+            if tuple(channels) != DEFAULT_CHANNELS or num_classes != 2:
+                raise ValueError("C10 requires the four standard decoder widths and two classes")
+            if not {ictpd_mode, ecsr_mode} <= {"off", "v10_full"}:
+                raise ValueError("C10 supports only off and v10_full")
+        elif "v10_full" in (ictpd_mode, ecsr_mode):
+            raise ValueError("v10_full requires architecture='C10'")
         if ictpd_mode not in ICTPD_MODES:
             raise ValueError(f"unknown ictpd mode: {ictpd_mode}")
         if ecsr_mode not in ECSR_MODES:
@@ -219,6 +331,18 @@ class TIERBaseline(nn.Module):
         # Auxiliary modules use their own CPU RNG stream so enabling them cannot shift
         # the initialization of the main graph (B/I/E stay weight-identical at epoch 0).
         with torch.random.fork_rng(devices=[]):
+            if architecture == "C10":
+                self.context = ResidualContext()
+                self.detail = DetailDecoder()
+                self.match8 = LocalCorrespondence(96, 16)
+                self.match16 = LocalCorrespondence(160, 24)
+                for branch in (self.context, self.detail, self.match8, self.match16):
+                    for layer in branch.modules():
+                        if layer is branch.out:
+                            nn.init.zeros_(layer.weight)
+                        elif isinstance(layer, nn.Conv2d):
+                            nn.init.kaiming_normal_(layer.weight, nonlinearity="relu")
+                return
             if router_mode == "v3":
                 self.routers = nn.ModuleList([EvidenceRouter(channels[s]) for s in ROUTER_STAGES])
             if ictpd_mode != "off":
@@ -261,12 +385,60 @@ class TIERBaseline(nn.Module):
             elif ecsr_mode in ("full", "no_cf"):
                 self.ecsr = ECSR()
 
-    def encode(self, t1, t2):
+    def encode(self, t1, t2, *, with_shallow=False):
         if self.joint_encode:
             b = t1.shape[0]
-            feats = self.encoder(torch.cat([t1, t2], dim=0))
+            feats = self.encoder(torch.cat([t1, t2], dim=0), with_shallow=with_shallow)
             return [f[:b] for f in feats], [f[b:] for f in feats]
+        if with_shallow:
+            return self.encoder(t1, with_shallow=True), self.encoder(t2, with_shallow=True)
         return self.encoder(t1), self.encoder(t2)
+
+    def decode_c10(self, p1, p2, size):
+        """Decode projected pairs. I10 shares this regional path with the main pair."""
+        f1, f2, f3, f4 = [tfm(a, b) for tfm, a, b in zip(self.tfm, p1, p2)]
+        f2 = self.match8(p1[1], p2[1], f2)
+        f3 = self.match16(p1[2], p2[2], f3)
+        d3 = self.dec3(f4, f3)
+        d2 = self.context(self.dec2(d3, f2))
+        d1 = self.dec1(d2, f1)
+        logits = F.interpolate(self.head(d1), size=size, mode="bilinear", align_corners=False)
+        return logits.float(), d1
+
+    def forward_c10(self, t1, t2):
+        """Return final logits, regional margin b and zero-mean correction r."""
+        f1, f2 = self.encode(t1, t2, with_shallow=True)
+        p1 = [proj(f) for proj, f in zip(self.proj, f1[1:])]
+        p2 = [proj(f) for proj, f in zip(self.proj, f2[1:])]
+        region, d1 = self.decode_c10(p1, p2, t1.shape[-2:])
+        r = self.detail(d1, f1[0], f2[0])
+        half = r * 0.5
+        main = torch.stack([region[:, 0] - half, region[:, 1] + half], dim=1)
+        return main, region[:, 1] - region[:, 0], r
+
+    def _run10(self, t1, t2, mask, aux_generator, innovation_active):
+        main, b, r = self.forward_c10(t1, t2)
+        if not self.training:
+            return main
+        losses, stats = {}, {}
+        if innovation_active and (self.ictpd_mode != "off" or self.ecsr_mode != "off"):
+            if mask is None:
+                raise ValueError("Run10 losses require mask=")
+            if self.ictpd_mode != "off":
+                from .innovations.ictpd_v10 import ictpd_loss
+
+                gen = aux_generator
+                if isinstance(gen, dict):
+                    gen = gen.get("ictpd_view", gen.get("ictpd"))
+                losses["ictpd"], i_stats = ictpd_loss(self, t1, t2, mask, gen)
+                stats.update(i_stats)
+            if self.ecsr_mode != "off":
+                from .innovations.ecsr_v10 import ecsr_loss
+
+                losses["ecsr"], e_stats = ecsr_loss(b, r, mask)
+                stats.update(e_stats)
+        return main, {"b": b, "r": r, "innovation_losses": losses,
+                      "teacher_losses": {}, "innovation_stats": stats}
 
     def project_until3(self, t1, t2):
         """Projected features for stages 1..3 only (Run2 eval views stop before stage 4)."""
@@ -420,6 +592,8 @@ class TIERBaseline(nn.Module):
         self, t1, t2, mask=None, aux_generator=None, innovation_active=True,
         student_active=True, evidence_active=True,
     ):
+        if self.architecture == "C10":
+            return self._run10(t1, t2, mask, aux_generator, innovation_active)
         f1, f2 = self.encode(t1, t2)
         p1 = [proj(f) for proj, f in zip(self.proj, f1)]
         p2 = [proj(f) for proj, f in zip(self.proj, f2)]

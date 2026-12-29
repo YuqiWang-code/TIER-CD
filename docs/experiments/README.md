@@ -4,6 +4,8 @@
 
 ## 最新实验
 
+[Run10 设计与执行记录](v1_tier/Run10_设计与执行记录.md)与[计划](v1_tier/Run10_plan.json)已就绪。主阶段和扩展阶段各 51 项，已批准在 GPU0 依次执行。SYSU 独立对照另计 2 项，未批准。
+
 [Run9 配对消融](v1_tier/Run9_设计与执行记录.md#6-执行结果)于 2026-12-29 完成，两库八组均已写入[指标表](../experiment_metrics.xlsx)。[正式报告](v1_tier/Run9_main_report.json)覆盖 40 份验证诊断。LEVIR 以 E 组 F1 最高（90.9313%），SYSU 以 I 组最高（81.5649%）。ALL 相对本库 B 分别为 −0.0202 和 +0.2821 pp。双数据集总门未通过，未冻结候选，未访问 test。
 
 [Run9 预注册计划](v1_tier/Run9_plan.json) · [服务器 CPU 冒烟](v1_tier/Run9_cpu_smoke.json) · [GPU0 BF16 冒烟](v1_tier/Run9_gpu_smoke.json) · [队列状态](../../outputs/v1_tier/Run9_queue_state.json)

@@ -1,0 +1,725 @@
+{
+  "schema": "run10-plan-2",
+  "run": "Run10",
+  "version": "v1_tier",
+  "created": "2026-12-29",
+  "updated": "2026-12-30",
+  "source_doc": {
+    "path": "docs/temporary/TIER-CD_Run10_双时相反事实证据与零均值结构修复及基线稳定化方案.md"
+  },
+  "gpu": 0,
+  "min_free_mib": 4608,
+  "impl_version": "run10-evidence-2",
+  "resume": "none",
+  "seed": 42,
+  "datasets": [
+    "LEVIR-CD-256",
+    "SYSU-CD-256",
+    "WHU-CD-256",
+    "CDD-CD-256"
+  ],
+  "dataset_labels": {
+    "LEVIR-CD-256": "LEVIR",
+    "SYSU-CD-256": "SYSU",
+    "WHU-CD-256": "WHU",
+    "CDD-CD-256": "CDD"
+  },
+  "target_metric": "strict_test_f1_percent_gt",
+  "targets": {
+    "LEVIR-CD-256": 92,
+    "SYSU-CD-256": 84,
+    "WHU-CD-256": 95,
+    "CDD-CD-256": 98
+  },
+  "stages": {
+    "main": {
+      "approved": true,
+      "prefixes": [
+        "PREFIX_LEVIR",
+        "PREFIX_SYSU"
+      ],
+      "arms": [
+        "B_LEVIR",
+        "I_LEVIR",
+        "E_LEVIR",
+        "ALL_LEVIR",
+        "B_SYSU",
+        "I_SYSU",
+        "E_SYSU",
+        "ALL_SYSU"
+      ]
+    },
+    "extension": {
+      "approved": true,
+      "prefixes": [
+        "PREFIX_WHU",
+        "PREFIX_CDD"
+      ],
+      "arms": [
+        "B_WHU",
+        "I_WHU",
+        "E_WHU",
+        "ALL_WHU",
+        "B_CDD",
+        "I_CDD",
+        "E_CDD",
+        "ALL_CDD"
+      ]
+    },
+    "raw": {
+      "approved": false,
+      "requires": [
+        "main"
+      ],
+      "arms": [
+        "RAW_SYSU"
+      ]
+    },
+    "controls": {
+      "approved": false,
+      "requires": [
+        "main"
+      ],
+      "contrasts": [
+        "B9-59 original backbone LR",
+        "C1 matched retraining",
+        "context only",
+        "detail only",
+        "I10 without L0 and Lgap",
+        "E10 without Lpair",
+        "independent MobileNetV2 pretraining",
+        "SYSU without EMA",
+        "short auxiliary schedule"
+      ]
+    },
+    "seeds": {
+      "approved": false,
+      "requires": [
+        "main"
+      ],
+      "seeds": [
+        43,
+        44
+      ],
+      "requires_recommend_seed_confirmation": true
+    }
+  },
+  "protocol": {
+    "impl_version": 10,
+    "protocol": "strict",
+    "seed": 42,
+    "batch_size": 16,
+    "epochs": 200,
+    "prefix_epochs": 5,
+    "workers": 8,
+    "eval_workers": 4,
+    "eval_batch_size": 8,
+    "persistent_workers": false,
+    "loader_seed": "seed * 1000 + epoch",
+    "deterministic": true,
+    "max_parallel": 8,
+    "crop_size": 256,
+    "tfm_mode": "diff_mean",
+    "aug": "basic",
+    "loss_type": "hinge",
+    "lovasz_weight": 2,
+    "router_mode": "off",
+    "deep_supervision": false,
+    "cutmix": false,
+    "optimizer": "AdamW",
+    "lr_backbone": 0.0001,
+    "lr_head": 0.0003,
+    "weight_decay": 0.0005,
+    "warmup_epochs": 5,
+    "min_lr": 1e-06,
+    "clip_grad": 1,
+    "precision": "bf16",
+    "innovation_policy": "pulse",
+    "innovation_start": 5,
+    "innovation_ramp": 5,
+    "innovation_decay_start": 60,
+    "innovation_end": 120,
+    "evidence_start": 5,
+    "ictpd_max_weight": 0.02,
+    "ecsr_max_weight": 0.02,
+    "ictpd_student_start": 5,
+    "ecsr_student_start": 5,
+    "diagnostic_epochs": [
+      10,
+      30,
+      59
+    ],
+    "selection_metric": "strict_val_f1_unrounded",
+    "sysu_train_photo": {
+      "start": 60,
+      "probability": 0.3,
+      "brightness": [
+        0.95,
+        1.05
+      ],
+      "contrast": [
+        0.95,
+        1.05
+      ],
+      "independent_times": true
+    },
+    "architecture": "C10",
+    "sysu_confidence": {
+      "start": 20,
+      "ramp": 10,
+      "max_weight": 0.01,
+      "margin": "ln19"
+    },
+    "sysu_b_anchor": 19,
+    "sysu_ema": {
+      "start": 5,
+      "update_every": 10,
+      "decay": 0.99,
+      "validation": "ema"
+    }
+  },
+  "modules": {
+    "c10": {
+      "match_strides": [
+        8,
+        16
+      ],
+      "match_channels": [
+        16,
+        24
+      ],
+      "match_kernel": 3,
+      "bidirectional": true,
+      "context_stride": 8,
+      "context_dilations": [
+        1,
+        3
+      ],
+      "strip_kernels": [
+        [
+          1,
+          9
+        ],
+        [
+          9,
+          1
+        ]
+      ],
+      "pool_block": 4
+    },
+    "ictpd": {
+      "mode": "v10_full",
+      "sample_pairs": 4,
+      "gain": [
+        0.9,
+        1.1
+      ],
+      "bias": [
+        -0.04,
+        0.04
+      ],
+      "block_size": 4,
+      "positive_fraction_min": 0.75,
+      "negative_distance_exclusive_min": 4,
+      "absolute_margin": 1,
+      "gap": 2,
+      "loss_weights": [
+        0.25,
+        0.25,
+        0.25,
+        0.25
+      ],
+      "selection": [
+        "random_P",
+        "max_non_P_foreground_fraction",
+        "random",
+        "random"
+      ],
+      "without_replacement": true,
+      "channel_gain": [
+        0.95,
+        1.05
+      ],
+      "shadow": {
+        "probability": 0.5,
+        "amplitude": [
+          0.1,
+          0.3
+        ],
+        "sigma_fraction": [
+          0.1,
+          0.25
+        ]
+      },
+      "q_support": "valid_non_P_block_foreground_pixels",
+      "q_weight": 0.25,
+      "q_same_source_weight": 0.5
+    },
+    "ecsr": {
+      "mode": "v10_full",
+      "block_size": 4,
+      "connectivity": 4,
+      "include_block_seams": true,
+      "protect_radius": 1,
+      "pair_margin": 2,
+      "side_margin": 1,
+      "pair_weight": 0.5,
+      "side_weight": 0.5,
+      "flat_weight": 0.1,
+      "protect_weight": 0.25,
+      "protect_margin_cap": 1,
+      "protect_region": "correct_homogeneous_3x3_in_edge_images"
+    }
+  },
+  "preflight": {
+    "train_batches_per_dataset": 32,
+    "precision": "bf16",
+    "max_deploy_logit_error": 1e-06,
+    "params_exclusive_max": 5000000,
+    "flops_g_max": 1.2
+  },
+  "sysu_stability": {
+    "reference": "RAW_SYSU",
+    "tail": [
+      180,
+      199
+    ],
+    "require_history_and_sampling_match": true,
+    "best_f1_min_delta_pp": 0,
+    "tail_positive_pp": [
+      "f1",
+      "recall"
+    ],
+    "tail_nonnegative_pp": [
+      "precision",
+      "oa",
+      "iou",
+      "kappa"
+    ],
+    "tail_negative_px": [
+      "fn_interior"
+    ],
+    "tail_nonpositive_px": [
+      "fp",
+      "fp_far"
+    ],
+    "affects_main_gate": false
+  },
+  "gates": {
+    "performance": {
+      "reference_arm": "B",
+      "f1_gain_pp_min": 0.5,
+      "iou_delta_positive": true,
+      "tail20_delta_pp_min": -0.3
+    },
+    "six_metrics_all_positive": true,
+    "module_contribution": {
+      "ictpd": {
+        "single": {
+          "arm": "I",
+          "vs": "B",
+          "delta": "I-B"
+        },
+        "with_ecsr": {
+          "arm": "ALL",
+          "vs": "E",
+          "delta": "ALL-E"
+        },
+        "require_single_gain_positive": true,
+        "require_combined_gain_positive": true
+      },
+      "ecsr": {
+        "single": {
+          "arm": "E",
+          "vs": "B",
+          "delta": "E-B"
+        },
+        "with_ictpd": {
+          "arm": "ALL",
+          "vs": "I",
+          "delta": "ALL-I"
+        },
+        "require_single_gain_positive": true,
+        "require_combined_gain_positive": true
+      },
+      "interaction": "F1(ALL) - F1(I) - F1(E) + F1(B)"
+    },
+    "per_dataset": true,
+    "confirmation_requires": [
+      "both_datasets_performance_and_six",
+      "both_datasets_ictpd_and_ecsr_contribution"
+    ]
+  },
+  "diagnostics": {
+    "subset_images": 256,
+    "subset_seed": 42,
+    "split": "val",
+    "reference_arm": "B",
+    "reference_kind": "same_as_candidate",
+    "kinds": [
+      "best",
+      "last",
+      "epoch_010",
+      "epoch_030",
+      "epoch_059"
+    ],
+    "grad_epochs": [
+      10,
+      30,
+      59,
+      100
+    ],
+    "grad_steps": [
+      "first",
+      "middle",
+      "last"
+    ],
+    "previous_kind": {
+      "epoch_030": "epoch_010",
+      "epoch_059": "epoch_030",
+      "last": "epoch_059"
+    },
+    "val_error_fields": [
+      "fn_interior",
+      "fn_edge",
+      "fp_1px",
+      "fp_2_4px",
+      "fp_far",
+      "fp_empty"
+    ],
+    "paired_references": {
+      "I": [
+        "B"
+      ],
+      "E": [
+        "B"
+      ],
+      "ALL": [
+        "B",
+        "I",
+        "E"
+      ]
+    },
+    "all_reference_arms": [
+      "I",
+      "E"
+    ],
+    "views": [
+      "normal",
+      "same_source",
+      "photometric",
+      "shift_1px"
+    ],
+    "late_intervals": [
+      [
+        60,
+        119
+      ],
+      [
+        120,
+        199
+      ]
+    ]
+  },
+  "prefixes": [
+    {
+      "id": "PREFIX_LEVIR",
+      "arm": "PREFIX",
+      "dataset": "LEVIR-CD-256",
+      "label": "LEVIR",
+      "ictpd_mode": "off",
+      "ecsr_mode": "off",
+      "ictpd_weight": 0,
+      "ecsr_weight": 0,
+      "ictpd_student_start": 5,
+      "ecsr_student_start": 5,
+      "needs_bank": false,
+      "run": "Run10_PREFIX_LEVIR_seed42_strict"
+    },
+    {
+      "id": "PREFIX_SYSU",
+      "arm": "PREFIX",
+      "dataset": "SYSU-CD-256",
+      "label": "SYSU",
+      "ictpd_mode": "off",
+      "ecsr_mode": "off",
+      "ictpd_weight": 0,
+      "ecsr_weight": 0,
+      "ictpd_student_start": 5,
+      "ecsr_student_start": 5,
+      "needs_bank": false,
+      "run": "Run10_PREFIX_SYSU_seed42_strict"
+    },
+    {
+      "id": "PREFIX_WHU",
+      "arm": "PREFIX",
+      "dataset": "WHU-CD-256",
+      "label": "WHU",
+      "ictpd_mode": "off",
+      "ecsr_mode": "off",
+      "ictpd_weight": 0,
+      "ecsr_weight": 0,
+      "ictpd_student_start": 5,
+      "ecsr_student_start": 5,
+      "needs_bank": false,
+      "run": "Run10_PREFIX_WHU_seed42_strict"
+    },
+    {
+      "id": "PREFIX_CDD",
+      "arm": "PREFIX",
+      "dataset": "CDD-CD-256",
+      "label": "CDD",
+      "ictpd_mode": "off",
+      "ecsr_mode": "off",
+      "ictpd_weight": 0,
+      "ecsr_weight": 0,
+      "ictpd_student_start": 5,
+      "ecsr_student_start": 5,
+      "needs_bank": false,
+      "run": "Run10_PREFIX_CDD_seed42_strict"
+    }
+  ],
+  "arms": [
+    {
+      "id": "B_LEVIR",
+      "arm": "B",
+      "dataset": "LEVIR-CD-256",
+      "label": "LEVIR",
+      "ictpd_mode": "off",
+      "ecsr_mode": "off",
+      "ictpd_weight": 0,
+      "ecsr_weight": 0,
+      "ictpd_student_start": 5,
+      "ecsr_student_start": 5,
+      "needs_bank": false,
+      "run": "Run10_B_LEVIR_seed42_strict"
+    },
+    {
+      "id": "I_LEVIR",
+      "arm": "I",
+      "dataset": "LEVIR-CD-256",
+      "label": "LEVIR",
+      "ictpd_mode": "v10_full",
+      "ecsr_mode": "off",
+      "ictpd_weight": 0.02,
+      "ecsr_weight": 0,
+      "ictpd_student_start": 5,
+      "ecsr_student_start": 5,
+      "needs_bank": false,
+      "run": "Run10_I_LEVIR_seed42_strict"
+    },
+    {
+      "id": "E_LEVIR",
+      "arm": "E",
+      "dataset": "LEVIR-CD-256",
+      "label": "LEVIR",
+      "ictpd_mode": "off",
+      "ecsr_mode": "v10_full",
+      "ictpd_weight": 0,
+      "ecsr_weight": 0.02,
+      "ictpd_student_start": 5,
+      "ecsr_student_start": 5,
+      "needs_bank": false,
+      "run": "Run10_E_LEVIR_seed42_strict"
+    },
+    {
+      "id": "ALL_LEVIR",
+      "arm": "ALL",
+      "dataset": "LEVIR-CD-256",
+      "label": "LEVIR",
+      "ictpd_mode": "v10_full",
+      "ecsr_mode": "v10_full",
+      "ictpd_weight": 0.02,
+      "ecsr_weight": 0.02,
+      "ictpd_student_start": 5,
+      "ecsr_student_start": 5,
+      "needs_bank": false,
+      "run": "Run10_ALL_LEVIR_seed42_strict"
+    },
+    {
+      "id": "B_SYSU",
+      "arm": "B",
+      "dataset": "SYSU-CD-256",
+      "label": "SYSU",
+      "ictpd_mode": "off",
+      "ecsr_mode": "off",
+      "ictpd_weight": 0,
+      "ecsr_weight": 0,
+      "ictpd_student_start": 5,
+      "ecsr_student_start": 5,
+      "needs_bank": false,
+      "run": "Run10_B_SYSU_seed42_strict"
+    },
+    {
+      "id": "I_SYSU",
+      "arm": "I",
+      "dataset": "SYSU-CD-256",
+      "label": "SYSU",
+      "ictpd_mode": "v10_full",
+      "ecsr_mode": "off",
+      "ictpd_weight": 0.02,
+      "ecsr_weight": 0,
+      "ictpd_student_start": 5,
+      "ecsr_student_start": 5,
+      "needs_bank": false,
+      "run": "Run10_I_SYSU_seed42_strict"
+    },
+    {
+      "id": "E_SYSU",
+      "arm": "E",
+      "dataset": "SYSU-CD-256",
+      "label": "SYSU",
+      "ictpd_mode": "off",
+      "ecsr_mode": "v10_full",
+      "ictpd_weight": 0,
+      "ecsr_weight": 0.02,
+      "ictpd_student_start": 5,
+      "ecsr_student_start": 5,
+      "needs_bank": false,
+      "run": "Run10_E_SYSU_seed42_strict"
+    },
+    {
+      "id": "ALL_SYSU",
+      "arm": "ALL",
+      "dataset": "SYSU-CD-256",
+      "label": "SYSU",
+      "ictpd_mode": "v10_full",
+      "ecsr_mode": "v10_full",
+      "ictpd_weight": 0.02,
+      "ecsr_weight": 0.02,
+      "ictpd_student_start": 5,
+      "ecsr_student_start": 5,
+      "needs_bank": false,
+      "run": "Run10_ALL_SYSU_seed42_strict"
+    },
+    {
+      "id": "B_WHU",
+      "arm": "B",
+      "dataset": "WHU-CD-256",
+      "label": "WHU",
+      "ictpd_mode": "off",
+      "ecsr_mode": "off",
+      "ictpd_weight": 0,
+      "ecsr_weight": 0,
+      "ictpd_student_start": 5,
+      "ecsr_student_start": 5,
+      "needs_bank": false,
+      "run": "Run10_B_WHU_seed42_strict"
+    },
+    {
+      "id": "I_WHU",
+      "arm": "I",
+      "dataset": "WHU-CD-256",
+      "label": "WHU",
+      "ictpd_mode": "v10_full",
+      "ecsr_mode": "off",
+      "ictpd_weight": 0.02,
+      "ecsr_weight": 0,
+      "ictpd_student_start": 5,
+      "ecsr_student_start": 5,
+      "needs_bank": false,
+      "run": "Run10_I_WHU_seed42_strict"
+    },
+    {
+      "id": "E_WHU",
+      "arm": "E",
+      "dataset": "WHU-CD-256",
+      "label": "WHU",
+      "ictpd_mode": "off",
+      "ecsr_mode": "v10_full",
+      "ictpd_weight": 0,
+      "ecsr_weight": 0.02,
+      "ictpd_student_start": 5,
+      "ecsr_student_start": 5,
+      "needs_bank": false,
+      "run": "Run10_E_WHU_seed42_strict"
+    },
+    {
+      "id": "ALL_WHU",
+      "arm": "ALL",
+      "dataset": "WHU-CD-256",
+      "label": "WHU",
+      "ictpd_mode": "v10_full",
+      "ecsr_mode": "v10_full",
+      "ictpd_weight": 0.02,
+      "ecsr_weight": 0.02,
+      "ictpd_student_start": 5,
+      "ecsr_student_start": 5,
+      "needs_bank": false,
+      "run": "Run10_ALL_WHU_seed42_strict"
+    },
+    {
+      "id": "B_CDD",
+      "arm": "B",
+      "dataset": "CDD-CD-256",
+      "label": "CDD",
+      "ictpd_mode": "off",
+      "ecsr_mode": "off",
+      "ictpd_weight": 0,
+      "ecsr_weight": 0,
+      "ictpd_student_start": 5,
+      "ecsr_student_start": 5,
+      "needs_bank": false,
+      "run": "Run10_B_CDD_seed42_strict"
+    },
+    {
+      "id": "I_CDD",
+      "arm": "I",
+      "dataset": "CDD-CD-256",
+      "label": "CDD",
+      "ictpd_mode": "v10_full",
+      "ecsr_mode": "off",
+      "ictpd_weight": 0.02,
+      "ecsr_weight": 0,
+      "ictpd_student_start": 5,
+      "ecsr_student_start": 5,
+      "needs_bank": false,
+      "run": "Run10_I_CDD_seed42_strict"
+    },
+    {
+      "id": "E_CDD",
+      "arm": "E",
+      "dataset": "CDD-CD-256",
+      "label": "CDD",
+      "ictpd_mode": "off",
+      "ecsr_mode": "v10_full",
+      "ictpd_weight": 0,
+      "ecsr_weight": 0.02,
+      "ictpd_student_start": 5,
+      "ecsr_student_start": 5,
+      "needs_bank": false,
+      "run": "Run10_E_CDD_seed42_strict"
+    },
+    {
+      "id": "ALL_CDD",
+      "arm": "ALL",
+      "dataset": "CDD-CD-256",
+      "label": "CDD",
+      "ictpd_mode": "v10_full",
+      "ecsr_mode": "v10_full",
+      "ictpd_weight": 0.02,
+      "ecsr_weight": 0.02,
+      "ictpd_student_start": 5,
+      "ecsr_student_start": 5,
+      "needs_bank": false,
+      "run": "Run10_ALL_CDD_seed42_strict"
+    }
+  ],
+  "raw": {
+    "id": "RAW_SYSU",
+    "arm": "RAW",
+    "dataset": "SYSU-CD-256",
+    "label": "SYSU",
+    "ictpd_mode": "off",
+    "ecsr_mode": "off",
+    "ictpd_weight": 0,
+    "ecsr_weight": 0,
+    "ictpd_student_start": 5,
+    "ecsr_student_start": 5,
+    "needs_bank": false,
+    "run": "Run10_RAW_SYSU_seed42_strict",
+    "source": "B_SYSU",
+    "fork_epoch": 19,
+    "sysu_confidence": false
+  }
+}

@@ -11,9 +11,9 @@
 - strict：日志只用于 val 选模记录；正式 test 指标必须来自同目录 test_metrics.json
   （由 models/test.py 在冻结 checkpoint 上生成）。没有 final test 时写 strict-val 行，
   备注 "final test pending"，不与正式 test 表混淆；
-- v1_tier Run3/Run4/Run5/Run6/Run7/Run8/Run9 的行额外校验运行名、impl_version、协议、种子与模式组合，
+- v1_tier Run3–Run10 的行额外校验运行名、impl_version、协议、种子与模式组合，
   防止把别的 Run 或错误 impl 的输出混进指标表；
-- Run7、Run8、Run9 只收录有完整 200 轮 strict-val 记录且配对通过的实验分支；
+- Run7–Run10 只收录有完整 200 轮 strict-val 记录且配对通过的正式分支；
 - 同一 (Version, Run, Dataset) 重复执行会更新原行；
 - 默认只读本地 outputs/，先执行
   `python tools/server_sync.py download outputs --source-abs //home/yqwang/outputs/TIER-CD`。
@@ -71,7 +71,7 @@ RUN6_RE = re.compile(
     r"^Run6_(?P<arm>ALL|E|I|B)_(?P<label>LEVIR|SYSU)_seed(?P<seed>[0-9]+)_strict$"
 )
 PAIRED_RE = re.compile(
-    r"^Run(?P<generation>[789])_(?P<arm>ALL|E|I|B)_(?P<label>LEVIR|SYSU)_seed(?P<seed>42)_strict$"
+    r"^Run(?P<generation>[789]|10)_(?P<arm>ALL|E|I|B)_(?P<label>LEVIR|SYSU|WHU|CDD)_seed(?P<seed>42)_strict$"
 )
 EXPECTED_RUN6_IMPL = "run6-evidence-1"
 RUN6_LABEL_DATASET = {
@@ -246,15 +246,22 @@ def _check_run5_identity(version: str, run: str, dataset: str, parsed: dict, cfg
 
 
 def _check_run6_identity(version: str, run: str, dataset: str, parsed: dict, cfg: dict, summary: dict) -> None:
-    """Runs 6–9 share the same two-dataset strict-val experiment grid."""
+    """Runs 6–10 use strict validation with dataset-specific control branches."""
     meta = _run6_meta(version, run)
     phase = run.split("_", 1)[0]
-    paired = version == "v1_tier" and phase in ("Run7", "Run8", "Run9")
+    paired = version == "v1_tier" and phase in ("Run7", "Run8", "Run9", "Run10")
+    c10 = phase == "Run10"
     if paired:
         match = PAIRED_RE.fullmatch(run)
         if not match or cfg.get(f"{phase.lower()}_prefix") or parsed.get("eval_split") != "val":
             raise RuntimeError(f"{run}: expected a {phase} strict-val branch")
+        if c10 and (cfg.get("architecture") != "C10" or cfg.get("run10_raw")):
+            raise RuntimeError(f"{run}: expected a C10 main branch")
         meta = match.groupdict()
+        if c10:
+            ema = dict(start=5, update_every=10, decay=0.99, validation="ema") if meta["label"] == "SYSU" else None
+            if cfg.get("sysu_ema") != ema:
+                raise RuntimeError(f"{run}: unexpected SYSU EMA settings")
         if not summary.get("finished") or summary.get("epochs") != 200 or parsed.get("strict_val_epochs") != 200:
             raise RuntimeError(f"{run}: incomplete {phase} strict-val history")
         prefix = f"{phase}_PREFIX_{meta['label']}_seed42_strict"
@@ -263,7 +270,7 @@ def _check_run6_identity(version: str, run: str, dataset: str, parsed: dict, cfg
             raise RuntimeError(f"{run}: inconsistent {phase} pairing or best result")
     if not meta:
         return
-    expected_dataset = RUN6_LABEL_DATASET.get(meta["label"])
+    expected_dataset = f"{meta['label']}-CD-256" if c10 else RUN6_LABEL_DATASET.get(meta["label"])
     if expected_dataset is None or dataset != expected_dataset:
         raise RuntimeError(
             f"{run}: run label {meta['label']} expects dataset {expected_dataset!r}, got {dataset!r}"
@@ -279,8 +286,8 @@ def _check_run6_identity(version: str, run: str, dataset: str, parsed: dict, cfg
     if cfg.get("dataset") != dataset:
         raise RuntimeError(f"{run}: config.dataset={cfg.get('dataset')!r} != {dataset!r}")
     expected_impl = {"Run7": "run7-evidence-1", "Run8": "run8-evidence-2",
-                     "Run9": "run9-evidence-1"}.get(phase, EXPECTED_RUN6_IMPL)
-    if phase in ("Run8", "Run9") and summary.get("impl_version") != expected_impl:
+                     "Run9": "run9-evidence-1", "Run10": "run10-evidence-2"}.get(phase, EXPECTED_RUN6_IMPL)
+    if phase in ("Run8", "Run9", "Run10") and summary.get("impl_version") != expected_impl:
         raise RuntimeError(f"{run}: summary.impl_version must be {expected_impl}")
     if cfg.get("impl_version") != expected_impl:
         raise RuntimeError(
@@ -296,7 +303,10 @@ def _check_run6_identity(version: str, run: str, dataset: str, parsed: dict, cfg
             f"{run}: modes (router, ictpd, ecsr)={actual}, need {expected_modes} for arm {arm}"
         )
     want_i, want_e = RUN6_ARM_WEIGHTS[arm]
-    if paired and want_i:
+    if c10:
+        want_i = 0.02 if want_i else 0.0
+        want_e = 0.02 if want_e else 0.0
+    elif paired and want_i:
         want_i = 0.008
     if abs(float(cfg.get("ictpd_weight", 0.0)) - want_i) > 1e-12:
         raise RuntimeError(f"{run}: config.ictpd_weight={cfg.get('ictpd_weight')!r}, need {want_i} for arm {arm}")
@@ -307,11 +317,11 @@ def _check_run6_identity(version: str, run: str, dataset: str, parsed: dict, cfg
     for key, want in (
         ("innovation_start", 5),
         ("innovation_ramp", 5),
-        ("innovation_decay_start", 30),
-        ("innovation_end", 60),
+        ("innovation_decay_start", 60 if c10 else 30),
+        ("innovation_end", 120 if c10 else 60),
         ("ecsr_student_start", 5),
-        ("ictpd_student_start", 10),
-        ("evidence_start", 10),
+        ("ictpd_student_start", 5 if c10 else 10),
+        ("evidence_start", 5 if c10 else 10),
     ):
         if cfg.get(key) != want:
             raise RuntimeError(f"{run}: config.{key}={cfg.get(key)!r}, need {want} for {expected_impl}")
@@ -414,8 +424,11 @@ def _check_strict_test(ds_dir: Path, test_json: dict, summary: dict, cfg: dict) 
 def _training_date(log: Path) -> str:
     """Use the paired training task's Beijing date, independent of the download time."""
     run = log.parent.parent.name
-    if PAIRED_RE.fullmatch(run):
-        queue = _json(log.parents[2] / f"{run.split('_')[0]}_queue_state.json")
+    if meta := PAIRED_RE.fullmatch(run):
+        phase = run.split("_", 1)[0]
+        if phase == "Run10" and meta["label"] in ("WHU", "CDD"):
+            phase += "_extension"
+        queue = _json(log.parents[2] / f"{phase}_queue_state.json")
         for task in queue.get("tasks", []):
             if task["kind"] == "train" and task["run"] == run and task["status"] == "completed":
                 end = datetime.fromisoformat(task["finished_utc"].replace("Z", "+00:00"))
@@ -489,6 +502,8 @@ def build_record(ds_dir: Path, log: Path, parsed: dict, cfg: dict, comp: dict) -
             f" router={cfg.get('router_mode', '')}"
             f" ictpd={cfg.get('ictpd_mode', '')} ecsr={cfg.get('ecsr_mode', '')}"
         )
+        if run.startswith("Run10_"):
+            note += " architecture=C10"
 
     deploy_m = comp.get("deploy_params_m", comp.get("params_m", ""))
     train_m = comp.get("train_params_m", comp.get("params_m", ""))
@@ -523,7 +538,8 @@ def collect(output_root: Path, version: str | None) -> list[dict]:
         ver_dir = ds_dir.parent.parent
         if version and ver_dir.name != version:
             continue
-        if ver_dir.name == "v1_tier" and ds_dir.parent.name.startswith(("Run7_PREFIX_", "Run8_PREFIX_", "Run9_PREFIX_")):
+        if ver_dir.name == "v1_tier" and ds_dir.parent.name.startswith(
+                ("Run7_PREFIX_", "Run8_PREFIX_", "Run9_PREFIX_", "Run10_PREFIX_", "Run10_RAW_")):
             continue
         parsed = parse_log(log)
         if not parsed:

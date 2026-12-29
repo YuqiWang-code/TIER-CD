@@ -130,7 +130,7 @@ def main():
     complexity = model_complexity(model, input_size=args.crop_size, device=device, deploy_model=deploy)
 
     ckpt_args_early = ckpt.get("args", {})
-    if ckpt_args_early.get("impl_version_num") in (7, 8, 9):
+    if ckpt_args_early.get("impl_version_num") in (7, 8, 9, 10):
         from models import run7
         run7.deterministic_setup()
         torch.use_deterministic_algorithms(True)
@@ -153,7 +153,7 @@ def main():
             )
     innovation_on = ckpt_args_early.get("ictpd_mode", "off") != "off" or ckpt_args_early.get("ecsr_mode", "off") != "off"
     router_mode = ckpt_args_early.get("router_mode", "off")
-    graph_changed = router_mode != "off"
+    graph_changed = router_mode != "off" or model.architecture == "C10"
     deploy_verify = None
     if (args.verify_deploy or innovation_on or graph_changed) and is_main_process():
         tolerance = 1e-6
@@ -246,6 +246,7 @@ def main():
         "seed": ckpt_args.get("seed"),
         "epoch": ckpt.get("epoch"),
         "best_f1_in_ckpt": ckpt.get("best_f1"),
+        "architecture": model.architecture,
         "tfm_mode": ckpt_args.get("tfm_mode", "concat"),
         "deep_supervision": bool(ckpt_args.get("deep_supervision", False)),
         "joint_encode": bool(ckpt_args.get("joint_encode", False)),
@@ -255,7 +256,7 @@ def main():
         "innovation_policy": ckpt_args.get("innovation_policy", "legacy"),
         "impl_version": ckpt_args.get("impl_version"),
         "git_commit": ckpt_args.get("git_commit"),
-        "eval_split": "test",
+        "eval_split": args.split,
         "num_images": int(metrics["num_images"]) if metrics else int(next(iter(per_threshold.values()))["num_images"]),
         "total_pixels": int(metrics["total_pixels"]) if metrics else int(next(iter(per_threshold.values()))["total_pixels"]),
         "params_m": complexity["deploy_params_m"],

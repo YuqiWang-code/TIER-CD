@@ -1,5 +1,12 @@
 # tools/ —— 长期使用的工具
 
+## Run10
+
+- [计划](../docs/experiments/v1_tier/Run10_plan.json)和[队列](queue_run10.py)区分 main、extension 与 raw，预演为 51、51 和 2 项。按[运行说明](../train_scripts/v1_tier/Run10/README.md)启动。
+- [训练前验证](smoke_run10.py)检查 C10 部署、16 组分支、SYSU EMA、断点恢复与诊断。GPU 严格模式使用四库各 32 个训练批次测梯度与显存。
+- [诊断](diagnose_v10.py)使用同库固定的 256 对 val，ALL 同时匹配 B/I/E，覆盖 4 个视图、对象和跨轮净纠错。[汇总](summarize_v10_val.py)从全量逐轮计数恢复六项和门控，单列四库目标差、主阶段历史对比与独立的 raw 判定。
+- [指标收集](collect_metrics.py)仅接收两阶段配对通过且完成 200 轮的正式组，排除 PREFIX 与 RAW。
+
 ## Run9
 
 - [配对队列](queue_run9.py)读取[计划](../docs/experiments/v1_tier/Run9_plan.json)，与 Run8 复用依赖调度。预演 `python tools/queue_run9.py --dry-run` 可查看 2 个前缀、8 次分支训练、40 次诊断和 1 次汇总。

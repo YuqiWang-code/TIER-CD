@@ -8,8 +8,10 @@ from .model import TIERBaseline, deploy_state_dict
 
 def model_config(args_dict):
     """Extract architecture switches; old Run0 checkpoints lack them and get Run0 defaults."""
+    architecture = args_dict.get("architecture", "C1")
     return {
-        "tfm_mode": args_dict.get("tfm_mode", "concat"),
+        "architecture": architecture,
+        "tfm_mode": args_dict.get("tfm_mode", "diff_mean" if architecture == "C10" else "concat"),
         "deep_supervision": bool(args_dict.get("deep_supervision", False)),
         "joint_encode": bool(args_dict.get("joint_encode", False)),
         # v1 innovations: training-only, not part of the deployment graph.
@@ -25,8 +27,7 @@ def build_model(args_dict, encoder_weights=DEFAULT_WEIGHTS, pretrained=True):
 
 
 def build_deploy_model(args_dict):
-    """Deployment graph: the exact C1 network (plus the Run3 router when enabled),
-    all training-only heads removed."""
+    """Rebuild the recorded deployment graph, including C10 context and detail."""
     cfg = model_config(args_dict)
     cfg["deep_supervision"] = False
     cfg["ictpd_mode"] = "off"

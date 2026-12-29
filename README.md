@@ -6,6 +6,10 @@ Triadic Intervention-based Evidence Disentanglement and Repair for Lightweight R
 
 > 本仓库是 TIER-CD 的科研工程仓库。文中所有指标均为**实际实验记录**或明确标注的**研究目标**；未实际运行的结论一律标注为“待验证”。
 >
+> **Run10 四库已批准**　预训练 C10 在两级融合中比较双向局部对应，区域分支引入多尺度和条带上下文。ICTPD-v10 补充稀疏前景证据，ECSR-v10 约束零均值修复并保护正确内部像素。SYSU 用 EMA 验证，保留第 19 轮末的置信约束对照起点。GPU0 按 LEVIR/SYSU → WHU/CDD 顺序执行。先做同卡 BF16 严格冒烟，再按实测显存调度。
+>
+> [设计与执行记录](docs/experiments/v1_tier/Run10_设计与执行记录.md) · [预注册计划](docs/experiments/v1_tier/Run10_plan.json) · [启动与恢复](train_scripts/v1_tier/Run10/README.md) · [研究方案](docs/temporary/TIER-CD_Run10_双时相反事实证据与零均值结构修复及基线稳定化方案.md)
+>
 > **Run9 已完成（2026-12-29）**　LEVIR-CD 以 ECSR 单模块 F1 最高（**90.9313%**），SYSU-CD 以 ICTPD 单模块最高（**81.5649%**）。联合组相对同库基线分别为 −0.0202 和 +0.2821 pp。双数据集总门未通过，未冻结候选，未访问 test。
 >
 > [Run9 结果](#35-run9-配对消融) · [设计与执行记录](docs/experiments/v1_tier/Run9_设计与执行记录.md#6-执行结果) · [正式报告](docs/experiments/v1_tier/Run9_main_report.json) · [预注册计划](docs/experiments/v1_tier/Run9_plan.json)
@@ -39,8 +43,8 @@ Triadic Intervention-based Evidence Disentanglement and Repair for Lightweight R
 | 输入 | 配准后的 RGB 双时相图像 `T1, T2 ∈ R^{B×3×256×256}` |
 | 输出 | `256×256` 单通道二值变化图（或双类别 logits） |
 | 骨干 | 预训练、T1/T2 共享权重、默认全量微调；冻结仅作对照 |
-| 部署参数量 | **严格 < 5M（硬约束）**，当前固定 C1 为 2.894018M |
-| 部署计算量 | C1 实测 1.062109184G FLOPs（fvcore 原始计数，一次融合乘加计作一次操作，双输入 256×256） |
+| 部署参数量 | **严格 < 5M（硬约束）**，Run10 的 C10 为 2.925610M，C1 为 2.894018M |
+| 部署计算量 | C10 实测 1.120770048G、C1 实测 1.062109184G FLOPs（fvcore 原始计数，一次融合乘加计作一次操作，双输入 256×256） |
 | 训练期机制 | ICTPD / ECSR 等辅助模块只在训练期生效，部署时完全移除；筛选焦点是**召回与误检同时改善** |
 | 数据集 | LEVIR-CD、SYSU-CD、WHU-CD、CDD-CD（256×256 版本；本仓库目录名 LEVIR-CD-256 等） |
 
@@ -48,13 +52,13 @@ Triadic Intervention-based Evidence Disentanglement and Repair for Lightweight R
 
 | 数据集 | 变化类 F1 目标 (%) | 关注重点 |
 |---|---:|---|
-| LEVIR-CD | ≥ 92.00 | 建筑小目标、边界、误检 |
-| SYSU-CD | ≥ 84.00 | 复杂场景、伪变化、区域完整性 |
-| WHU-CD | ≥ 95.00 | 建筑边界、区域完整性、严重类别不平衡 |
-| CDD-CD | ≥ 97.00 | 外观变化鲁棒性、跨域泛化 |
-| Macro F1 | ≥ 92.00 | 四数据集 F1 的算术平均 |
+| LEVIR-CD | > 92.00 | 建筑小目标、边界、误检 |
+| SYSU-CD | > 84.00 | 复杂场景、伪变化、区域完整性 |
+| WHU-CD | > 95.00 | 建筑边界、区域完整性、严重类别不平衡 |
+| CDD-CD | > 98.00 | 外观变化鲁棒性、跨域泛化 |
+| Macro F1 | > 92.25 | 四库逐一达标时的算术平均下界，仍需逐库判定 |
 
-以上为研究目标；需在相同数据划分、评价协议和复杂度口径下持续核查公开工作，不得写成已证明的 SOTA。
+使用未舍入的变化类 F1，在候选冻结后以一次 strict-test 判定。与预训练编码器方法比较时，分别列明预训练来源、数据划分、评价协议及复杂度口径。达到预设目标与公开排名分开报告。
 
 ### 1.2 指标口径与协议
 
@@ -107,6 +111,7 @@ ECSR：真实误差引导的结构选择 / 反事实修复 / 区域与邻域保�
 | **Run6（ICTPD-v6 / ECSR-v6 2×2 消融）** | ✅ 8 臂训练、40 份诊断与汇总全部完成（2026-12-24 08:52 CST）；所有非 B 臂 `performance` 门 fail，`six_metrics_all_positive` 全 false；`module_contribution` 仅按 combined increment 规则 pass（LEVIR single_positive=false），test 未访问（[记录](docs/experiments/v1_tier/Run6_设计与执行记录.md)、[report](docs/experiments/v1_tier/Run6_main_report.json)、[plan](docs/experiments/v1_tier/Run6_plan.json)） |
 | **Run7（配对消融）** | ✅ GPU1 串行完成 [51/51 个任务](outputs/v1_tier/Run7_queue_state.json)，含 2 个前缀、8 组训练、40 份验证诊断和 1 次汇总。双数据集总门未通过，见[正式报告](docs/experiments/v1_tier/Run7_main_report.json)。 |
 | **Run8（证据与结构分工）** | ✅ GPU1 并行队列 [51/51 项完成](outputs/v1_tier/Run8_queue_state.json)，耗时 11 小时 35 分 24 秒。含 2 个前缀、8 组训练、40 份验证诊断及 1 次汇总。[服务器 CPU](docs/experiments/v1_tier/Run8_cpu_smoke_v2.json) 和 [GPU1 BF16](docs/experiments/v1_tier/Run8_gpu_smoke_v2.json) 冒烟测试通过。 |
+| **Run10（双时相反事实证据与零均值结构修复）** | [四库计划](docs/experiments/v1_tier/Run10_plan.json) 已批准 main 和 extension 各 51 项，独立 raw 2 项未批准。[训练前验证](docs/experiments/v1_tier/Run10_设计与执行记录.md#5-训练前验证) |
 | **Run9（同向证据分配与局部结构修复）** | ✅ GPU0 并行队列 [51/51 项完成](outputs/v1_tier/Run9_queue_state.json)，耗时 14 小时 34 分 19 秒。含 2 个前缀、8 组训练、40 份验证诊断和 1 次汇总。[服务器 CPU](docs/experiments/v1_tier/Run9_cpu_smoke.json) 和 [GPU0 BF16](docs/experiments/v1_tier/Run9_gpu_smoke.json) 严格冒烟通过。 |
 | 最终 test（Run2–Run9） | ⏳ 未运行（未产生通过预注册门槛并冻结的候选）；Run1 test 已定稿 |
 
@@ -199,15 +204,15 @@ TIER-CD/
 ├─ models/                     # 模型、数据、训练/测试入口（每次迭代在此修改；见 models/README.md）
 ├─ train_scripts/              # 训练/诊断/汇总/队列/测试启动脚本（README + <Version>/<Run>/）
 │  ├─ v0_baseline/Run0|Run1/   # Run0 test-as-val 四数据集；Run1 strict C1 定稿
-│  └─ v1_tier/Run1…Run9/       # 每轮的训练、诊断、汇总和队列入口
+│  └─ v1_tier/Run1…Run10/       # 每轮的训练、诊断、汇总和队列入口
 ├─ tools/                      # 服务器同步、指标、快照、原型库、诊断、队列与 smoke
 ├─ tests/                      # 本地 CPU 测试（pytest）
 ├─ outputs/                    # 与服务器 /home/yqwang/outputs/TIER-CD 同步的运行日志/配置/诊断（Git 跟踪）
 ├─ docs/
 │  ├─ TIER-CD_服务器环境与数据说明.md   # 服务器、环境、数据、路径（长期维护，先读）
 │  ├─ experiment_metrics.xlsx           # 指标汇总（长期维护；由 collect_metrics.py 写入）
-│  ├─ experiments/                     # 正式实验记录：README + Run0_baseline.md + v1_tier/Run1–Run9 记录/plan/report/冻结资产
-│  ├─ temporary/                       # 当前讨论稿/待验证方案（Run5–Run9 方案和索引）
+│  ├─ experiments/                     # 正式实验记录：README + Run0_baseline.md + v1_tier/Run1–Run10 记录、计划及已完成轮次的报告
+│  ├─ temporary/                       # 当前讨论稿/待验证方案（Run5–Run10 方案和索引）
 │  ├─ 已归档的想法和快照/               # 归档文档 + models/指标 txt 快照（v0.1/v1.0/v1.1/v1.2/v1.3/v1.4/v1.5/v1.6）+ v0_baseline/、v1_tier/
 │  ├─ 参考文献/                         # 分类 PDF + 文献索引.md
 │  └─ 网页版需求/                       # 网页版 ChatGPT 项目设置文本
@@ -261,7 +266,7 @@ Run9 示例为 `Run9_ALL_SYSU_seed42_strict`。SYSU-B 另存截至 epoch 59 的 
 
 1. 在 `models/` 修改/新增代码；结构或模式变化同步更新 `models/README.md`、tests 与对应 Run 文档。
 2. 在 `train_scripts/v1_tier/RunN/` 固化脚本与预注册 plan（`docs/experiments/v1_tier/RunN_plan.json`），先本地 pytest+smoke，再同步服务器做 smoke。
-3. 按 plan 阶段审批（`stage.approved=true`）后，用对应物理卡的队列脚本调度。Run9 入口为 `queue_gpu0.sh`，训练日志写入 `$OUTPUT_ROOT/v1_tier/RunN_logs/`。
+3. 按 plan 阶段审批（`stage.approved=true`）后，用对应物理卡的队列脚本调度。Run10 入口为 [queue_gpu0.sh](train_scripts/v1_tier/Run10/queue_gpu0.sh)，训练日志写入 `$OUTPUT_ROOT/v1_tier/RunN_logs/`。
 4. 训练结束先 `diagnose_one`，再 `summarize` 生成 `RunN_<stage>_report.json`，检查 gates / stop-rule / 六项差值；不通过不进入下一阶段，不接触 test。
 5. 将输出同步回本地（`server_sync download`），运行 `python tools/collect_metrics.py --version v1_tier` 写入 [指标表](docs/experiment_metrics.xlsx)（Run3–Run9 行会校验 run 名、impl_version/协议/种子/模式）。
 6. 把结论、失败原因、下一阶段决定写入 Run 记录；需要归档时用 `tools/build_snapshot.py` 生成 `v<X.Y>_models_metrics_snapshot_YYYYMMDD.txt` 放入 [归档区](docs/已归档的想法和快照/)。

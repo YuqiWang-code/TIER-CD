@@ -1,6 +1,7 @@
 """Shared frozen-architecture MobileNetV2 encoder (pretrained, fully fine-tuned).
 
 Feature taps (torchvision ``mobilenet_v2().features``):
+    features[:2]   -> stride 2,  16 channels (C10 detail tap)
     features[:4]   -> stride 4,  24 channels
     features[4:7]  -> stride 8,  32 channels
     features[7:14] -> stride 16, 96 channels
@@ -55,9 +56,13 @@ class MobileNetV2Encoder(nn.Module):
             if len(missing) > 0:
                 raise RuntimeError(f"MobileNetV2 weights incomplete, missing keys: {missing[:5]}")
 
-    def forward(self, x):
+    def forward(self, x, *, with_shallow=False):
         feats = []
         for start, end in TAPS:
+            if with_shallow and start == 0:
+                x = self.features[:2](x)
+                feats.append(x)
+                start = 2
             x = self.features[start:end](x)
             feats.append(x)
         return feats

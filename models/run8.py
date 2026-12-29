@@ -1,4 +1,4 @@
-"""Run8/Run9 full-validation error partitions and SYSU epoch-59 branch point."""
+"""Full-validation error partitions and SYSU baseline continuation snapshots."""
 
 import json
 import shutil
@@ -27,14 +27,17 @@ def error_counts(pred, mask):
                         (fp & ~near).sum(), (fp & empty).sum()])
 
 
-def save_photo_control(run_dir, ckpt_dir):
-    """Keep the best up to epoch 59 alongside the resumable diagnostic checkpoint."""
+def save_photo_control(run_dir, ckpt_dir, epoch=59):
+    """Keep the best and history up to the baseline continuation point."""
+    suffix = f"_through_{epoch:03d}"
     run_dir, ckpt_dir = Path(run_dir), Path(ckpt_dir)
     summary = json.loads((run_dir / "summary.json").read_text(encoding="utf-8"))
     # The ordinary best file can be replaced, even at the same rounded F1.
-    target = ckpt_dir / "best_through_059.pth"
+    target = ckpt_dir / f"best{suffix}.pth"
     shutil.copyfile(summary["best_checkpoint"], target)
     summary["best_checkpoint"] = str(target)
-    (run_dir / "summary_through_059.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
+    if epoch == 19:
+        summary["epochs"] = epoch + 1
+    (run_dir / f"summary{suffix}.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
     for name in ("train_log.csv", "innovation_stats.jsonl"):
-        shutil.copyfile(run_dir / name, run_dir / name.replace(".", "_through_059."))
+        shutil.copyfile(run_dir / name, run_dir / name.replace(".", suffix + "."))

@@ -2,6 +2,12 @@
 
 每个版本、每个 Run 的入口脚本按目录分层存放，不把所有实验塞进一个脚本。
 
+## Run10 反事实证据与零均值结构修复
+
+[运行与恢复](v1_tier/Run10/README.md) · [计划](../docs/experiments/v1_tier/Run10_plan.json) · [执行记录](../docs/experiments/v1_tier/Run10_设计与执行记录.md)
+
+`queue_gpu0.sh` 管理 C10 的四库 16 组。主阶段 LEVIR/SYSU 和扩展阶段 WHU/CDD 分别审批、预演各 51 项，批准后用 `--auto-start` 在目标物理卡执行 BF16 预检并确定并发。SYSU 同起点对照另用 `train_raw.sh`，独立批准和汇总。
+
 ## Run9 同向证据分配与局部结构修复
 
 [运行与恢复](v1_tier/Run9/README.md) · [预注册计划](../docs/experiments/v1_tier/Run9_plan.json) · [执行记录](../docs/experiments/v1_tier/Run9_设计与执行记录.md)

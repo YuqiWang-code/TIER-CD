@@ -111,17 +111,27 @@ def _validate_grid(plan, version, expected_impl):
 
 
 def stage_arms(plan, stage, require_approved=True):
-    if stage != "main":
-        raise QueueError(f"{plan['run']} stage must be main")
+    if stage == "raw" and plan["run"] == "Run10":
+        if require_approved and not all(plan["stages"][s]["approved"] is True for s in ("main", "raw")):
+            raise QueueError("Run10 raw requires approved main and raw stages")
+        return [plan["raw"]]
+    if stage != "main" and not (stage == "extension" and plan["run"] == "Run10"):
+        raise QueueError(f"unknown {plan['run']} stage {stage}")
     if require_approved and plan["stages"][stage]["approved"] is not True:
-        raise QueueError(f"{plan['run']} main is not approved")
-    return plan["arms"]
+        raise QueueError(f"{plan['run']} {stage} is not approved")
+    return [arm for arm in plan["arms"] if arm["id"] in plan["stages"][stage]["arms"]]
 
 
 def train_cmd(plan, arm, root, output, ckpt, data, torchrun, resume):
     version = plan["protocol"]["impl_version"]
-    index = [a["id"] for a in plan["prefixes"] + plan["arms"]].index(arm["id"])
-    port = str(int(os.environ.get("MASTER_PORT", "29908" if version == 8 else "29918")) + index)
+    if version == 10:
+        entries = [entry for stage in ("main", "extension") for group in ("prefixes", "arms")
+                   for entry in plan[group] if entry["id"] in plan["stages"][stage][group]]
+        entries.append(plan["raw"])
+    else:
+        entries = plan["prefixes"] + plan["arms"]
+    index = [a["id"] for a in entries].index(arm["id"])
+    port = str(int(os.environ.get("MASTER_PORT", 29908 + (version - 8) * 10)) + index)
     if resume == "auto":
         relative = Path("v1_tier") / arm["run"] / arm["dataset"]
         previous = (output / relative / "config.json", output / relative / "train_log.csv")
@@ -146,6 +156,10 @@ def train_cmd(plan, arm, root, output, ckpt, data, torchrun, resume):
         args.extend(("--" + key.replace("_", "-"), str(arm[key])))
     if arm["arm"] == "PREFIX":
         args.append(f"--run{version}-prefix")
+    if version == 10:
+        args.extend(("--architecture", plan["protocol"]["architecture"]))
+        if arm["arm"] == "RAW":
+            args.append("--run10-raw")
     if arm["needs_bank"]:
         ds = arm["dataset"]
         args.extend(("--ictpd-bank", str(resolve_bank_path(plan, ds, ckpt)),
@@ -153,7 +167,7 @@ def train_cmd(plan, arm, root, output, ckpt, data, torchrun, resume):
     return args
 
 
-def diagnostic_cmd(arm, baseline, kind, root, output, ckpt, data, python, *, e_ref=None, version=8):
+def diagnostic_cmd(arm, baseline, kind, root, output, ckpt, data, python, *, i_ref=None, e_ref=None, version=8):
     def subpath(a):
         return Path("v1_tier") / a["run"] / a["dataset"]
     run_dir, ref_dir = subpath(arm), subpath(baseline)
@@ -171,6 +185,10 @@ def diagnostic_cmd(arm, baseline, kind, root, output, ckpt, data, python, *, e_r
             "--project-root", str(root), "--batch-size", "8", "--workers", "4",
             "--seed", "42", "--num-images", "256"]
     if arm["arm"] == "ALL":
+        if version == 10:
+            i_dir = subpath(i_ref)
+            args.extend(("--i-reference-checkpoint", str(ckpt / i_dir / filename),
+                         "--i-reference-config", str(output / i_dir / "config.json")))
         e_dir = subpath(e_ref)
         args.extend(("--e-reference-checkpoint", str(ckpt / e_dir / filename),
                      "--e-reference-config", str(output / e_dir / "config.json")))
@@ -197,36 +215,39 @@ def build_tasks(plan, plan_path, stage, project_root, output_root, seed=None, re
                           arm=entry.get("arm"), dataset=entry.get("dataset"), seed=42,
                           cmd=cmd, log=str(log_dir / log), status="pending", depends_on=deps, **extra))
 
-    for a in [*plan["prefixes"], *arms]:
+    prefixes = [a for a in plan["prefixes"] if a["id"] in plan["stages"][stage].get("prefixes", ())]
+    for a in [*prefixes, *arms]:
         name, label = a["arm"], a["label"]
-        deps = [] if name == "PREFIX" else [f"train:PREFIX_{label}"]
+        deps = [] if name in ("PREFIX", "RAW") else [f"train:PREFIX_{label}"]
         if name in ("I", "E", "ALL"):
             deps.append(f"train:B_{label}")
-        if name == "ALL":
+        if name == "ALL" and version < 10:
             deps.append(f"train:E_{label}")
         train_id = f"train:{a['id']}"
         cmd = train_cmd(plan, a, root, output, ckpt, data, torchrun_exe, resume)
         add(train_id, "prefix" if name == "PREFIX" else "train", a, cmd, f"{a['run']}_train.log", deps)
-        if name == "PREFIX":
+        if name in ("PREFIX", "RAW"):
             continue
         refs = {v["arm"]: v for v in arms if v["label"] == label}
         diag_deps = [train_id] + [d for d in deps if not d.startswith("train:PREFIX_")]
+        if name == "ALL" and version == 10:
+            diag_deps.extend((f"train:I_{label}", f"train:E_{label}"))
         for kind in DIAG_KINDS:
             cmd = diagnostic_cmd(a, refs["B"], kind, root, output, ckpt, data, python_exe,
-                                 e_ref=refs["E"], version=version)
+                                 i_ref=refs["I"], e_ref=refs["E"], version=version)
             add(f"diagnose:{a['id']}:{kind}", "diagnose", a, cmd, f"{a['run']}_diagnose_{kind}.log",
                 diag_deps, diag_kind=kind)
-    report = output / f"v1_tier/{plan['run']}_main_report.json"
+    report = output / f"v1_tier/{plan['run']}_{stage}_report.json"
     cmd = [python_exe, str(root / f"tools/summarize_v{version}_val.py"), "--plan", str(plan_path),
            "--output-root", str(output), "--stage", stage, "--report", str(report), "--emit-stage"]
-    add("summarize:main", "summarize", {}, cmd, "main_summarize.log", [t["id"] for t in tasks])
+    add(f"summarize:{stage}", "summarize", {}, cmd, f"{stage}_summarize.log", [t["id"] for t in tasks])
     return tasks
 
 
 def resolve_command(task):
     cmd = list(task["cmd"])
     if task.get("diag_kind") == "best":
-        for side in ("", "reference-", "e-reference-"):
+        for side in ("", "reference-", "i-reference-", "e-reference-"):
             if f"--{side}config" not in cmd:
                 continue
             summary_path = Path(cmd[cmd.index(f"--{side}config") + 1]).with_name("summary.json")
@@ -246,8 +267,8 @@ def dependency_ready(task, reference, args):
     relative = Path("v1_tier") / reference["run"] / reference["dataset"]
     if reference["arm"] == "B" and not (args.ckpt_root / relative / "first_batch.pth").is_file():
         return False
-    # E only reads B's first batch. I and ALL compare every warm-up row with B and E.
-    last = 5 if task["arm"] == "E" else 9
+    # Both Run10 losses start at epoch 5. Earlier I/ALL also compare warm-up rows.
+    last = 5 if task["arm"] == "E" or reference["run"].startswith("Run10_") else 9
     path = args.output_root / relative / "train_log.csv"
     if not path.is_file():
         return False
@@ -261,7 +282,8 @@ def run_queue(args, state_path, tasks, *, run="Run8", schema=SCHEMA):
     env.update(CUBLAS_WORKSPACE_CONFIG=":4096:8", PYTHONUNBUFFERED="1",
                OMP_NUM_THREADS="1", MKL_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1")
     previous = {} if args.only else _load_state(state_path) or {}
-    if previous and (previous.get("schema") != schema or previous.get("gpu") != args.gpu):
+    if previous and (previous.get("schema") != schema or previous.get("gpu") != args.gpu
+                     or previous.get("stage", "main") != args.stage):
         raise QueueError(f"use the original {run} state and physical GPU")
     saved = {t["id"]: t for t in previous.get("tasks", [])}
     for task in tasks:
@@ -349,7 +371,7 @@ def run_queue(args, state_path, tasks, *, run="Run8", schema=SCHEMA):
     return 0 if ok else 5
 
 
-def build_parser(plan_path=PLAN, description=__doc__):
+def build_parser(plan_path=PLAN, description=__doc__, *, stages=("main",)):
     p = argparse.ArgumentParser(description=description)
     p.add_argument("--plan", type=Path, default=plan_path)
     p.add_argument("--project-root", type=Path, default=ROOT)
@@ -358,7 +380,7 @@ def build_parser(plan_path=PLAN, description=__doc__):
     p.add_argument("--data-root", type=Path, default=Path("/share_datasets/CD"))
     p.add_argument("--python", default=sys.executable)
     p.add_argument("--torchrun", default="torchrun")
-    p.add_argument("--stage", default="main", choices=["main"])
+    p.add_argument("--stage", default="main", choices=stages)
     p.add_argument("--gpu", type=int, default=1)
     p.add_argument("--seed", type=int, default=42, choices=[42])
     p.add_argument("--max-parallel", type=int, default=8, choices=range(1, 9))
@@ -385,7 +407,8 @@ def queue_main(args, run, schema, plan_loader, prepare=None):
     args.plan = args.plan.resolve()
     args.project_root = args.project_root.resolve()
     args.output_root = args.output_root.resolve()
-    state_path = args.state or args.output_root / f"v1_tier/{run}_queue_state.json"
+    state_name = run if args.stage == "main" else f"{run}_{args.stage}"
+    state_path = args.state or args.output_root / f"v1_tier/{state_name}_queue_state.json"
     try:
         if args.status:
             state = _load_state(state_path)
@@ -402,7 +425,14 @@ def queue_main(args, run, schema, plan_loader, prepare=None):
         plan = plan_loader(args.plan)
         gpu_policy_check(args.gpu, plan["gpu"], os.getenv("CUDA_VISIBLE_DEVICES"))
         if args.check_assets:
-            for ds in LABELS:
+            for ds in plan["datasets"]:
+                if run == "Run10":
+                    for split in ("train", "val"):
+                        path = args.data_root / ds / "list" / f"{split}.txt"
+                        if not path.is_file():
+                            raise QueueError(f"missing {split} list: {path}")
+                        print(f"[{run}] {ds} {path}")
+                    continue
                 bank = resolve_bank_path(plan, ds, args.ckpt_root)
                 if not bank or not bank.is_file():
                     raise QueueError(f"missing frozen bank: {bank}")
@@ -419,8 +449,9 @@ def queue_main(args, run, schema, plan_loader, prepare=None):
         if args.dry_run:
             for t in tasks:
                 print(json.dumps(t, ensure_ascii=False))
+            threshold = "auto" if run == "Run10" and not args.min_free_mib else args.min_free_mib
             print(f"[{run}] dry-run: {len(tasks)} tasks on GPU{args.gpu}, max_parallel={args.max_parallel}, "
-                  f"min_free_mib={args.min_free_mib}, resume={args.resume}, "
+                  f"min_free_mib={threshold}, resume={args.resume}, "
                   f"impl={plan['impl_version']}, approved={plan['stages'][args.stage]['approved']}")
             return 0
         if os.environ.get("APPROVED") != "1":
@@ -431,7 +462,8 @@ def queue_main(args, run, schema, plan_loader, prepare=None):
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
             if args.reset_failed_only:
                 state = _load_state(state_path)
-                if not state or state["schema"] != schema or state["gpu"] != args.gpu:
+                if (not state or state["schema"] != schema or state["gpu"] != args.gpu
+                        or state.get("stage", "main") != args.stage):
                     raise QueueError(f"no matching {run} state")
                 for t in state["tasks"]:
                     if t["status"] == "failed":
