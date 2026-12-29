@@ -6,7 +6,7 @@
 - [冒烟](smoke_run9.py)检查 10 条训练命令、八组部署、两库 ALL 的 59→60 断点、SYSU 四组跨轮诊断。服务器加 `--strict-assets` 核验原型库和多进程配对。GPU0 下记录五个阶段与 ALL 恢复步的分配、保留显存峰值及本进程步末显存。
 - [近 FP 受压量](run9_fp_pressure.py) 在服务器项目根目录用 `python -m tools.run9_fp_pressure` 复算。读取两库 Run8-ALL 三个固定检查点和 val，按总转移量归一，输出 [A/B/C 结果](../docs/experiments/v1_tier/Run9_fp_pressure.json)。
 - [诊断](diagnose_v9.py)固定起点像素，对照 I/B、E/B、ALL/E 的起点与终点，区分共同错误、原有分歧、弱 TP 损伤和新增修复。仅使用 val。
-- [汇总](summarize_v9_val.py)重算全量六项和预注册门，统计分轮梯度、分区净纠错和 SYSU 相对 Run8 的召回恢复、综合稳定化与同起点对照。先用 `--dry-run` 预览。完成后再通过 [指标收集](collect_metrics.py) 写入正式结果。
+- [汇总](summarize_v9_val.py)重算全量六项和预注册门，统计分轮梯度、分区净纠错和 SYSU 相对 Run8 的召回恢复、综合稳定化与同起点对照。先用 `--dry-run` 预览。完成后再通过 [指标收集](collect_metrics.py) 写入正式结果。Run7–Run9 的日期取队列中各训练任务完成的北京时间，缺少队列记录时沿用训练日志的修改日期。
 
 ## Run8
 

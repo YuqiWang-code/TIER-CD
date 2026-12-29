@@ -6,7 +6,7 @@
 
 [运行与恢复](v1_tier/Run9/README.md) · [预注册计划](../docs/experiments/v1_tier/Run9_plan.json) · [执行记录](../docs/experiments/v1_tier/Run9_设计与执行记录.md)
 
-Run9 主阶段已批准，使用物理 GPU0。正式队列加 `--auto-start` 等待显存并按 BF16 冒烟结果分配并发。两个数据集各自共享前五轮，每库 B/I/E/ALL 四组，按依赖和空闲显存调度。预演使用 `bash train_scripts/v1_tier/Run9/queue_gpu0.sh --dry-run`。
+`run9-evidence-1` 主阶段于 2026-12-29 在物理 GPU0 完成 51/51 项。严格 BF16 冒烟后，单任务显存门槛为 3,584 MiB，最多 8 项并发。查看队列用 `bash train_scripts/v1_tier/Run9/queue_gpu0.sh --status`，本地复核用 `python tools/summarize_v9_val.py --dry-run`。见[正式结果](../docs/experiments/v1_tier/Run9_设计与执行记录.md#6-执行结果)和[汇总报告](../docs/experiments/v1_tier/Run9_main_report.json)。
 
 ## Run8 双时相证据与结构修复分工
 

@@ -6,7 +6,9 @@ Triadic Intervention-based Evidence Disentanglement and Repair for Lightweight R
 
 > 本仓库是 TIER-CD 的科研工程仓库。文中所有指标均为**实际实验记录**或明确标注的**研究目标**；未实际运行的结论一律标注为“待验证”。
 >
-> **Run9 主阶段已批准，使用 GPU0。** 两库各四组，保留 C1 部署图。ICTPD 在同图同方向分配证据，ECSR 补缺并保护弱前景，SYSU 从 epoch 60 起仅降低骨干学习率。见 [设计与验证](docs/experiments/v1_tier/Run9_设计与执行记录.md) 和 [运行说明](train_scripts/v1_tier/Run9/README.md)。
+> **Run9 已完成（2026-12-29）**　LEVIR-CD 以 ECSR 单模块 F1 最高（**90.9313%**），SYSU-CD 以 ICTPD 单模块最高（**81.5649%**）。联合组相对同库基线分别为 −0.0202 和 +0.2821 pp。双数据集总门未通过，未冻结候选，未访问 test。
+>
+> [Run9 结果](#35-run9-配对消融) · [设计与执行记录](docs/experiments/v1_tier/Run9_设计与执行记录.md#6-执行结果) · [正式报告](docs/experiments/v1_tier/Run9_main_report.json) · [预注册计划](docs/experiments/v1_tier/Run9_plan.json)
 >
 > **Run8 已完成（2026-12-28）**　LEVIR-CD 联合组 ALL 六项齐升，最佳验证 F1 为 **91.0544%**，比基线高 0.1619 pp。SYSU-CD 单独使用 ECSR 的 E 组最高（**81.3364%**），ALL 为 **81.3084%**，比基线高 0.1432 pp。两库均未达到 +0.50 pp 的 F1 门槛，未冻结候选，未访问 test。
 >
@@ -90,10 +92,10 @@ ECSR：真实误差引导的结构选择 / 反事实修复 / 区域与邻域保�
 |---|---|
 | 本地仓库 / GitHub 远端 | ✅ 已初始化并推送（main） |
 | 目录结构与职责 | ✅ 已建立（见 [AGENTS.md](AGENTS.md) 与 §4） |
-| 服务器环境 | ✅ `tiercd` conda（Python 3.10.21，torch 2.14.0+cu132），2×RTX 5090，BF16 通过；**仅使用物理 GPU1** |
+| 服务器环境 | ✅ `tiercd` conda（Python 3.10.21，torch 2.14.0+cu132），2×RTX 5090，BF16 通过；Run7、Run8 使用 GPU1，Run9 使用 GPU0 |
 | 数据集审计 | ✅ 四数据集完整、互斥、无缺失；变化像素比已实测（见 [服务器环境与数据说明](docs/TIER-CD_服务器环境与数据说明.md)） |
 | 预训练权重 | ✅ MobileNetV2 ImageNet 权重已就位于 `/share_datasets/yqwang/pretrained_weight/torchvision/mobilenet_v2-b0353104.pth` |
-| 指标表 | ✅ [实验指标汇总](docs/experiment_metrics.xlsx) 共 64 条，v0_baseline 21 条、v1_tier 43 条。Run8 新增 8 组 strict-val，两个公共前缀不单独入表。 |
+| 指标表 | ✅ [实验指标汇总](docs/experiment_metrics.xlsx) 共 72 条，v0_baseline 21 条、v1_tier 51 条。Run9 新增 8 组 strict-val，两个公共前缀不单独入表。 |
 | 代码/指标快照 | ✅ [v1.5（2026-12-28）](docs/已归档的想法和快照/v1.5_models_metrics_snapshot_20261228.txt) 收录 43 条 v1_tier 指标、36 份模型源码及说明与 Run8 结果。历史版本见[归档索引](docs/已归档的想法和快照/README.md)。 |
 | 文献索引 | 🟡 五类目录已建（见 [文献索引](docs/参考文献/文献索引.md)） |
 | v0 Baseline 代码与 Run0 | ✅ `models/` 当前代码；Run0 记录见 [Run0_baseline](docs/experiments/Run0_baseline.md) |
@@ -105,7 +107,7 @@ ECSR：真实误差引导的结构选择 / 反事实修复 / 区域与邻域保�
 | **Run6（ICTPD-v6 / ECSR-v6 2×2 消融）** | ✅ 8 臂训练、40 份诊断与汇总全部完成（2026-12-24 08:52 CST）；所有非 B 臂 `performance` 门 fail，`six_metrics_all_positive` 全 false；`module_contribution` 仅按 combined increment 规则 pass（LEVIR single_positive=false），test 未访问（[记录](docs/experiments/v1_tier/Run6_设计与执行记录.md)、[report](docs/experiments/v1_tier/Run6_main_report.json)、[plan](docs/experiments/v1_tier/Run6_plan.json)） |
 | **Run7（配对消融）** | ✅ GPU1 串行完成 [51/51 个任务](outputs/v1_tier/Run7_queue_state.json)，含 2 个前缀、8 组训练、40 份验证诊断和 1 次汇总。双数据集总门未通过，见[正式报告](docs/experiments/v1_tier/Run7_main_report.json)。 |
 | **Run8（证据与结构分工）** | ✅ GPU1 并行队列 [51/51 项完成](outputs/v1_tier/Run8_queue_state.json)，耗时 11 小时 35 分 24 秒。含 2 个前缀、8 组训练、40 份验证诊断及 1 次汇总。[服务器 CPU](docs/experiments/v1_tier/Run8_cpu_smoke_v2.json) 和 [GPU1 BF16](docs/experiments/v1_tier/Run8_gpu_smoke_v2.json) 冒烟测试通过。 |
-| **Run9（同向证据分配与结构修复）** | [预注册计划](docs/experiments/v1_tier/Run9_plan.json) 共 51 项任务。八组服务器 CPU 严格冒烟通过，部署参数 2,894,018。GPU0 严格 BF16 冒烟通过后按实测显存自动并行。 |
+| **Run9（同向证据分配与局部结构修复）** | ✅ GPU0 并行队列 [51/51 项完成](outputs/v1_tier/Run9_queue_state.json)，耗时 14 小时 34 分 19 秒。含 2 个前缀、8 组训练、40 份验证诊断和 1 次汇总。[服务器 CPU](docs/experiments/v1_tier/Run9_cpu_smoke.json) 和 [GPU0 BF16](docs/experiments/v1_tier/Run9_gpu_smoke.json) 严格冒烟通过。 |
 | 最终 test（Run2–Run9） | ⏳ 未运行（未产生通过预注册门槛并冻结的候选）；Run1 test 已定稿 |
 
 ### 3.1 Run5 screen 指标（SYSU-CD-256 strict-val，seed 42，200 轮，GPU1）
@@ -171,6 +173,25 @@ LEVIR 的 ALL 比 E 高 0.1660 pp，比 I 高 0.0857 pp。SYSU 的 ALL 比 E 低
 
 [预注册计划](docs/experiments/v1_tier/Run8_plan.json) · [诊断与判定](docs/experiments/v1_tier/Run8_设计与执行记录.md#8-执行结果) · [训练脚本](train_scripts/v1_tier/Run8/README.md)
 
+### 3.5 Run9 配对消融
+
+每库共用 epoch 0–4 的 C1 前缀，seed 42，batch 16，共 200 轮。I 表示 ICTPD-v9，E 表示 ECSR-v9。SYSU 四组自 epoch 60 保留独立弱光度增强，将骨干学习率高于下限的部分减半。六项指标均来自全量 strict-val 最佳 F1 所在轮（×100）。Epoch 从 0 开始，ΔF1 由未舍入值减去同库 B 得到。
+
+| 数据集 | 组别 | Epoch | Recall | Precision | OA | F1 | IoU | Kappa | ΔF1 (pp) |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| LEVIR | B | 137 | 90.5354 | 91.2524 | 99.2386 | 90.8925 | 83.3055 | 90.4952 | — |
+| LEVIR | I | 160 | 90.2325 | 91.4877 | 99.2378 | 90.8557 | 83.2437 | 90.4581 | −0.0368 |
+| LEVIR | E | 106 | 90.9668 | 90.8958 | 99.2386 | **90.9313** | 83.3706 | 90.5339 | +0.0388 |
+| LEVIR | ALL | 180 | 90.2757 | 91.4769 | 99.2389 | 90.8723 | 83.2716 | 90.4753 | −0.0202 |
+| SYSU | B | 30 | 77.8045 | 84.8294 | 92.2258 | 81.1652 | 68.3009 | 76.2788 | — |
+| SYSU | I | 16 | 81.7375 | 81.3931 | 92.0453 | **81.5649** | 68.8689 | 76.4934 | +0.3997 |
+| SYSU | E | 53 | 77.5585 | 85.1839 | 92.2642 | 81.1926 | 68.3396 | 76.3368 | +0.0274 |
+| SYSU | ALL | 30 | 78.4116 | 84.7275 | 92.3092 | 81.4473 | 68.7014 | 76.6057 | +0.2821 |
+
+LEVIR 的 ALL 比 E 低 0.0589 pp，SYSU 的 ALL 比 I 低 0.1176 pp。仅 LEVIR 的 ECSR 和 SYSU 的 ICTPD 通过各自的贡献门。两库 ALL 均未达到 +0.50 pp 的增益要求。SYSU 基线末 20 轮平均 F1 为 79.5550%，较 Run8 低 0.0805 pp，未观察到预期的后期稳定化。
+
+[正式报告](docs/experiments/v1_tier/Run9_main_report.json) · [配对诊断与门控](docs/experiments/v1_tier/Run9_设计与执行记录.md#6-执行结果) · [训练脚本](train_scripts/v1_tier/Run9/README.md)
+
 ## 4. 目录结构
 
 ```text
@@ -209,7 +230,7 @@ TIER-CD/
 | 预训练权重 | `/share_datasets/yqwang/pretrained_weight/torchvision/mobilenet_v2-b0353104.pth` |
 | 数据集 | `/share_datasets/CD/<LEVIR-CD|WHU-CD|SYSU-CD|CDD>-256/` |
 
-连接：`ssh yqwang@172.18.232.202`（RSML-3；密钥/密码见本地 `.vscode/sftp.json`，禁止提交）。环境：`/home/yqwang/miniforge3/envs/tiercd/bin/python`。**训练/诊断只使用物理 GPU1（`CUDA_VISIBLE_DEVICES=1`）**，GPU0 有他人任务，不得占用。
+连接：`ssh yqwang@172.18.232.202`（RSML-3；密钥/密码见本地 `.vscode/sftp.json`，禁止提交）。环境：`/home/yqwang/miniforge3/envs/tiercd/bin/python`。共享 GPU 按当轮计划分配。Run9 的训练和诊断使用物理 GPU0（`CUDA_VISIBLE_DEVICES=0`）。
 
 同步（本地执行）：
 
@@ -234,13 +255,13 @@ python tools/server_sync.py exec "source ~/miniforge3/etc/profile.d/conda.sh && 
 └─ diagnostic_epoch_XXX.pth (Run5–Run9 指定)
 ```
 
-Run8 示例为 `Run8_ALL_SYSU_seed42_strict`。SYSU-B 另存截至 epoch 59 的 `summary_through_059.json`、`train_log_through_059.csv` 和 `innovation_stats_through_059.jsonl`。本地保留 CSV、JSON、JSONL 与任务文本日志，权重仅留在服务器。
+Run9 示例为 `Run9_ALL_SYSU_seed42_strict`。SYSU-B 另存截至 epoch 59 的 `summary_through_059.json`、`train_log_through_059.csv` 和 `innovation_stats_through_059.jsonl`。本地保留 CSV、JSON、JSONL 与任务文本日志，权重仅留在服务器。
 
 ## 6. 实验工作流
 
 1. 在 `models/` 修改/新增代码；结构或模式变化同步更新 `models/README.md`、tests 与对应 Run 文档。
 2. 在 `train_scripts/v1_tier/RunN/` 固化脚本与预注册 plan（`docs/experiments/v1_tier/RunN_plan.json`），先本地 pytest+smoke，再同步服务器做 smoke。
-3. 按 plan 阶段审批（`stage.approved=true`）后，用 `queue_gpu1.sh`/`queue_runN.py` 在 GPU1 串行/并行调度；训练日志写 `$OUTPUT_ROOT/v1_tier/RunN_logs/`。
+3. 按 plan 阶段审批（`stage.approved=true`）后，用对应物理卡的队列脚本调度。Run9 入口为 `queue_gpu0.sh`，训练日志写入 `$OUTPUT_ROOT/v1_tier/RunN_logs/`。
 4. 训练结束先 `diagnose_one`，再 `summarize` 生成 `RunN_<stage>_report.json`，检查 gates / stop-rule / 六项差值；不通过不进入下一阶段，不接触 test。
 5. 将输出同步回本地（`server_sync download`），运行 `python tools/collect_metrics.py --version v1_tier` 写入 [指标表](docs/experiment_metrics.xlsx)（Run3–Run9 行会校验 run 名、impl_version/协议/种子/模式）。
 6. 把结论、失败原因、下一阶段决定写入 Run 记录；需要归档时用 `tools/build_snapshot.py` 生成 `v<X.Y>_models_metrics_snapshot_YYYYMMDD.txt` 放入 [归档区](docs/已归档的想法和快照/)。
@@ -250,7 +271,7 @@ Run8 示例为 `Run8_ALL_SYSU_seed42_strict`。SYSU-B 另存截至 epoch 59 的 
 
 - 代码只在 `models/` 修改；`train_scripts/` 只放启动/调度脚本，不复制模型代码；一次性脚本放 `.tmp/`（不入库）。
 - 每次迭代改 `models/` 后必须跑 `python -m pytest tests -q`。Run9 自检使用 `python tools/smoke_run9.py --device cpu`。
-- 训练脚本固定：GPU1-only、`--protocol strict`、单卡全局 batch 16、200 轮、seed 42（主）；Run5 的完整固定项见 [Run5 设计与执行记录](docs/experiments/v1_tier/Run5_设计与执行记录.md) §2。
+- 训练脚本使用计划指定的物理卡，固定 `--protocol strict`、单卡全局 batch 16、200 轮、seed 42（主）；Run5 的完整固定项见 [Run5 设计与执行记录](docs/experiments/v1_tier/Run5_设计与执行记录.md) §2。
 - 临时文档放 `docs/temporary/`；阶段结束后按 `docs/temporary/README.md` 移入 `docs/已归档的想法和快照/` 并在文件头注明归档日期/替代文档。
 - checkpoint、预训练权重、大型数据集只留服务器；`.vscode/sftp.json` 含密码，禁止提交（仓库只保留 `sftp.example.json`）。
 - 任何“零额外部署开销”“参数 <5M”“FLOPs 下降”等结论都必须有 `model_complexity()` 实测记录；未运行写“未验证”。

@@ -37,3 +37,17 @@ def test_prefix_is_not_an_arm(tmp_path):
     assert "Run7 arm=ALL" in rows[0]["备注"] and rows[0]["Best Epoch"] == 1
     with pytest.raises(RuntimeError, match="ictpd_weight"):
         metrics.build_record(ds, log, metrics.parse_log(log), {**cfg, "ictpd_weight": 0.025}, {})
+
+
+def test_paired_date_uses_training_completion_in_beijing(tmp_path):
+    run = "Run7_B_LEVIR_seed42_strict"
+    root = tmp_path / "v1_tier"
+    log = root / run / "LEVIR-CD-256" / "train_log.csv"
+    log.parent.mkdir(parents=True)
+    log.touch()
+    tasks = [
+        dict(kind="diagnose", run=run, status="completed", finished_utc="2026-12-27T01:00:00Z"),
+        dict(kind="train", run=run, status="completed", finished_utc="2026-12-25T23:30:00Z"),
+    ]
+    (root / "Run7_queue_state.json").write_text(json.dumps(dict(tasks=tasks)))
+    assert metrics._training_date(log) == "2026-12-26"

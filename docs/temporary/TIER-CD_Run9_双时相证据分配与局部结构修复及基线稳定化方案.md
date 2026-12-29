@@ -1,6 +1,8 @@
 # TIER-CD Run9 双时相证据分配与局部结构修复及基线稳定化方案
 
-2026-12-28 · [已实现，主阶段待批准](../experiments/v1_tier/Run9_设计与执行记录.md) · LEVIR-CD-256 / SYSU-CD-256 · strict-val
+2026-12-28 方案 · 2026-12-29 [主阶段完成](../experiments/v1_tier/Run9_设计与执行记录.md#6-执行结果) · LEVIR-CD-256 / SYSU-CD-256 · strict-val
+
+> **Run9 结果**　八组各完成 200 轮，40 份诊断齐全。相对 B，LEVIR-ALL 的 F1 降低 0.0202 pp，SYSU-ALL 提高 0.2821 pp。仅 LEVIR 的 ECSR 和 SYSU 的 ICTPD 通过模块贡献门，双数据集总门未通过。SYSU-B 末 20 轮平均 F1 比 Run8 低 0.0805 pp。见[本轮预注册计划](../experiments/v1_tier/Run9_plan.json)和[正式报告](../experiments/v1_tier/Run9_main_report.json)。下文保留实验前基于 Run8 的分析与假设。
 
 [Run8 正式记录](../experiments/v1_tier/Run8_设计与执行记录.md#8-执行结果) · [服务器报告](../experiments/v1_tier/Run8_main_report.json) · [预注册计划](../experiments/v1_tier/Run8_plan.json) · [原始产物](../../outputs/v1_tier/) · [v1.5 快照](../已归档的想法和快照/v1.5_models_metrics_snapshot_20261228.txt) · [Run7 报告](../experiments/v1_tier/Run7_main_report.json)
 

@@ -26,7 +26,7 @@ import json
 import os
 import re
 import sys
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import openpyxl
@@ -411,6 +411,18 @@ def _check_strict_test(ds_dir: Path, test_json: dict, summary: dict, cfg: dict) 
         raise RuntimeError(f"{ds_dir}: deploy verification failed: {verify}")
 
 
+def _training_date(log: Path) -> str:
+    """Use the paired training task's Beijing date, independent of the download time."""
+    run = log.parent.parent.name
+    if PAIRED_RE.fullmatch(run):
+        queue = _json(log.parents[2] / f"{run.split('_')[0]}_queue_state.json")
+        for task in queue.get("tasks", []):
+            if task["kind"] == "train" and task["run"] == run and task["status"] == "completed":
+                end = datetime.fromisoformat(task["finished_utc"].replace("Z", "+00:00"))
+                return end.astimezone(timezone(timedelta(hours=8))).date().isoformat()
+    return datetime.fromtimestamp(log.stat().st_mtime).date().isoformat()
+
+
 def build_record(ds_dir: Path, log: Path, parsed: dict, cfg: dict, comp: dict) -> dict:
     version, run = ds_dir.parent.parent.name, ds_dir.parent.name
     dataset = ds_dir.name
@@ -499,7 +511,7 @@ def build_record(ds_dir: Path, log: Path, parsed: dict, cfg: dict, comp: dict) -
         "输入尺寸": comp.get("input_size", 256),
         "Checkpoint 路径": ckpt_path,
         "日志路径": str(log.relative_to(ROOT)).replace("\\", "/") if log.is_relative_to(ROOT) else str(log),
-        "日期": datetime.fromtimestamp(log.stat().st_mtime).strftime("%Y-%m-%d"),
+        "日期": _training_date(log),
         "备注": note,
     }
 

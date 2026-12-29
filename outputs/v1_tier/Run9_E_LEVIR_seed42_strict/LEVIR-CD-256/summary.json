@@ -1,0 +1,64 @@
+{
+  "dataset": "LEVIR-CD-256",
+  "run": "Run9_E_LEVIR_seed42_strict",
+  "protocol": "strict",
+  "eval_split": "val",
+  "best_f1": 0.9093127150383741,
+  "best_epoch": 106,
+  "best_checkpoint": "/share_datasets/yqwang/checkpoints/TIER-CD/v1_tier/Run9_E_LEVIR_seed42_strict/LEVIR-CD-256/LEVIR-CD-256_best_F1=0.9093.pth",
+  "best_checkpoint_sha256": "db66d73a00dea5a990331a0cf10cb8fff94b443830a1a709b4dfcdd87bcf5ff1",
+  "seed": 42,
+  "epochs_planned": 200,
+  "impl_version": "run9-evidence-1",
+  "router_mode": "off",
+  "params_m": 2.894018,
+  "train_params_m": 2.894018,
+  "flops_g": 1.062109184,
+  "innovation": {
+    "ictpd_mode": "off",
+    "ecsr_mode": "v9_full",
+    "router_mode": "off",
+    "policy": "pulse",
+    "start": 5,
+    "ramp": 5,
+    "decay_start": 30,
+    "end": 60,
+    "ecsr_student_start": 5,
+    "ictpd_student_start": 10,
+    "evidence_start": 10,
+    "ictpd_weight": 0.0,
+    "ecsr_weight": 0.025
+  },
+  "epochs": 200,
+  "peak_alloc_mb": 2151.719727,
+  "peak_reserved_mb": 2250.0,
+  "csv": "/home/yqwang/outputs/TIER-CD/v1_tier/Run9_E_LEVIR_seed42_strict/LEVIR-CD-256/train_log.csv",
+  "ictpd_bank": null,
+  "ictpd_v4_center_stats": null,
+  "test_pending": true,
+  "finished": "2026-12-29 08:30:25",
+  "prefix_run": "Run9_PREFIX_LEVIR_seed42_strict",
+  "prefix_seconds": 220.99999999999997,
+  "branch_seconds": 30997.299999999985,
+  "prefix_best": false,
+  "steps_per_epoch": 445,
+  "pairing_ok": true,
+  "throughput_pairs_s": 44.7909979256258,
+  "phase_costs": {
+    "5_9": {
+      "seconds_per_epoch": 199.52,
+      "throughput_pairs_s": 35.685645549318366,
+      "peak_alloc_mb": 2151.719727
+    },
+    "10_59": {
+      "seconds_per_epoch": 275.15399999999994,
+      "throughput_pairs_s": 25.876418296662965,
+      "peak_alloc_mb": 2151.719727
+    },
+    "60_199": {
+      "seconds_per_epoch": 116.01428571428573,
+      "throughput_pairs_s": 61.371752247260176,
+      "peak_alloc_mb": 2028.994141
+    }
+  }
+}

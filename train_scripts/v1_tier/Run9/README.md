@@ -2,11 +2,13 @@
 
 [改进方案](../../../docs/temporary/TIER-CD_Run9_双时相证据分配与局部结构修复及基线稳定化方案.md) · [预注册计划](../../../docs/experiments/v1_tier/Run9_plan.json) · [设计与执行记录](../../../docs/experiments/v1_tier/Run9_设计与执行记录.md) · [服务器与数据](../../../docs/TIER-CD_服务器环境与数据说明.md)
 
-**主阶段已批准。** `run9-evidence-1` 的 51 项任务包含两个公共前缀、八组训练、40 份验证诊断和一次汇总。只用 LEVIR-CD-256 与 SYSU-CD-256 的 train / val。
+**主阶段已完成。** 2026-12-29 14:22:43（北京时间），`run9-evidence-1` 在 GPU0 完成两个公共前缀、八组训练、40 份验证诊断和一次汇总，失败 0 项。[队列记录](../../../outputs/v1_tier/Run9_queue_state.json) · [正式报告](../../../docs/experiments/v1_tier/Run9_main_report.json) · [执行结果](../../../docs/experiments/v1_tier/Run9_设计与执行记录.md#6-执行结果)
+
+本轮仅使用 LEVIR-CD-256 与 SYSU-CD-256 的 train / val，双数据集总门未通过。已有结果用状态查询和本地汇总复核，勿重复启动已完成的队列。
 
 ## 本地预演
 
-从项目根目录运行。`--dry-run` 只读。训练前队列应显示 `51 tasks`，汇总应列出两个缺失前缀、八个缺失分支和 `complete=false`。
+从项目根目录运行。队列预演显示 `51 tasks`。完整同步后，汇总预演应返回 `complete=true`、`all_pass_both_datasets=false`、`recommend_seed_confirmation=false`。
 
 ```bash
 python tools/queue_run9.py --dry-run
@@ -28,7 +30,7 @@ bash train_scripts/v1_tier/Run9/queue_gpu0.sh --dry-run
 
 `prepare_assets.sh` 检查两库训练集原型路径。严格 smoke 检查预训练参数、原型、八臂训练与部署路径，并用 8 个 worker 核对 SYSU 四组在 epoch 60 的样本、图像和 GT。只在 I 和 ALL 中装入同库 K=16 原型。预演中的 `*_best_F1=*.pth` 在任务运行时由相应分支的 `summary.json` 解析。
 
-## 主阶段
+## 主阶段启动参数（执行存档）
 
 Run9 使用 `--impl-version 9`，前缀另加 `--run9-prefix`。正式执行须在主阶段获批、`stages.main.approved=true` 且 `APPROVED=1` 时进行。计划、物理卡、`GPU` 和 `CUDA_VISIBLE_DEVICES` 均为 0。
 
