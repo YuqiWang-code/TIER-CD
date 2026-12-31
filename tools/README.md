@@ -3,7 +3,7 @@
 ## Run10
 
 - [计划](../docs/experiments/v1_tier/Run10_plan.json)和[队列](queue_run10.py)区分 main、extension 与 raw，预演为 51、51 和 2 项。按[运行说明](../train_scripts/v1_tier/Run10/README.md)启动。
-- [训练前验证](smoke_run10.py)检查 C10 部署、16 组分支、SYSU EMA、断点恢复与诊断。GPU 严格模式使用四库各 32 个训练批次测梯度与显存。
+- [训练前验证](smoke_run10.py)检查 C10 部署、16 组分支、SYSU EMA、断点恢复与诊断。GPU 严格模式使用四库各 32 个训练批次测梯度与显存。自动预检遇到 CUDA 显存不足时，队列保留卡锁并提高预检空闲门槛至至少 8,192 MiB，等待后重试，其他错误停止。
 - [诊断](diagnose_v10.py)使用同库固定的 256 对 val，ALL 同时匹配 B/I/E，覆盖 4 个视图、对象和跨轮净纠错。[汇总](summarize_v10_val.py)从全量逐轮计数恢复六项和门控，单列四库目标差、主阶段历史对比与独立的 raw 判定。
 - [指标收集](collect_metrics.py)仅接收两阶段配对通过且完成 200 轮的正式组，排除 PREFIX 与 RAW。
 

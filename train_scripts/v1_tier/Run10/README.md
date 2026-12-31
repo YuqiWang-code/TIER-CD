@@ -55,7 +55,7 @@ python tools/smoke_run10.py --device cuda --strict-assets --preflight-batches 32
 
 本轮由 GPU0 上的后台父进程顺序执行两个前台队列。主阶段完成全部 51 项并写入完整汇总后，扩展阶段自动复用同卡 BF16 预检结果。性能门结论不影响阶段衔接。总日志为 `/tmp/v1_run10_main_extension_gpu0.log`。等待预检时查看 `/tmp/v1_run10_main_queue_gpu0.log`，预检通过后才生成主阶段状态文件。下方为单阶段启动与查询命令，已有后台队列时只查询状态。
 
-只启动已获批的阶段。计划中对应的 `stages.main.approved` 或 `stages.extension.approved` 需为 true，并设置 `APPROVED=1`。已有完整预检可省略 `--auto-start`。保留该参数时，队列持有物理卡锁，在空闲显存达到计划的 4,608 MiB 后重新执行严格冒烟和四库试算，写入 `$OUTPUT_ROOT/v1_tier/Run10_gpu_smoke.json`。失败时停止。
+只启动已获批的阶段。计划中对应的 `stages.main.approved` 或 `stages.extension.approved` 需为 true，并设置 `APPROVED=1`。已有完整预检可省略 `--auto-start`。保留该参数时，队列持有物理卡锁，在空闲显存达到计划的 4,608 MiB 后重新执行严格冒烟和四库试算，写入 `$OUTPUT_ROOT/v1_tier/Run10_gpu_smoke.json`。严格冒烟期间若 CUDA 显存不足，子进程退出释放显存，队列保留卡锁，等待一个轮询周期后要求至少 8,192 MiB 空闲，再用新进程重新执行完整预检。重试门槛仅用于预检，训练仍按成功报告实测调度。其他错误直接停止。仅在通过验证后才发布正式报告。
 
 ```bash
 GPU=0 APPROVED=1 BACKGROUND=1 bash train_scripts/v1_tier/Run10/queue_gpu0.sh --auto-start

@@ -25,7 +25,7 @@ from models.engine import (build_loaders, build_optimizer, evaluate, load_checkp
                            save_checkpoint, train_one_epoch)
 from models.model import deploy_state_dict
 from models.train import impl_version, parse_args, validate_v1
-from tools.queue_run10 import PLAN, diagnostic_cmd, load_plan, train_cmd
+from tools.queue_run10 import PLAN, SMOKE_CUDA_OOM, diagnostic_cmd, load_plan, train_cmd
 from tools.smoke_run7 import measure_deploy
 from tools.smoke_run8 import _memory_report, _process_mib, check_worker_pairing, synthetic_val
 
@@ -244,5 +244,11 @@ if __name__ == "__main__":
     if opts.device == "cpu":
         torch.set_num_threads(min(4, torch.get_num_threads()))
     with contextlib.redirect_stdout(sys.stderr):
-        result = run_smoke(opts)
+        try:
+            result = run_smoke(opts)
+        except torch.cuda.OutOfMemoryError as exc:
+            if opts.device != "cuda" or not opts.strict_assets or "CUDA out of memory" not in str(exc):
+                raise
+            print(exc, file=sys.stderr, flush=True)
+            raise SystemExit(SMOKE_CUDA_OOM) from None
     print(json.dumps(result, allow_nan=False))

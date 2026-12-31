@@ -192,15 +192,28 @@ def test_preflight_requires_four_datasets_matching_capacity_and_sysu_ema(tmp_pat
                                for a in plan["arms"]],
                  preflight={label: dict(batches=32) for label in queue.LABELS.values()}, training_memory=memory)
 
+    waits, sleeps = [], []
+    attempts = iter([queue.SMOKE_CUDA_OOM, queue.SMOKE_CUDA_OOM, 0])
+    report = tmp_path / "v1_tier/Run10_gpu_smoke.json"
+
     def run(cmd, cwd, stdout, env):
         assert env["CUDA_VISIBLE_DEVICES"] == "0" and "--strict-assets" in cmd
         assert cmd[cmd.index("--preflight-batches") + 1] == "32"
+        code = next(attempts, 0)
+        if code:
+            assert not report.exists()
+            stdout.write("incomplete")
+            return queue.subprocess.CompletedProcess(cmd, code)
         json.dump(smoke, stdout)
         return queue.subprocess.CompletedProcess(cmd, 0)
 
-    monkeypatch.setattr(queue, "wait_gpu_free", lambda *a, **kw: 31000)
+    monkeypatch.setattr(queue, "wait_gpu_free", lambda threshold, *a, **kw: waits.append(threshold))
+    monkeypatch.setattr(queue.time, "sleep", sleeps.append)
     monkeypatch.setattr(queue.subprocess, "run", run)
     queue.prepare_gpu(args, plan)
+    assert waits == [4608, 8192, 8192]
+    assert sleeps == [args.poll_seconds] * 2
+    assert json.loads(report.read_text()) == smoke
     assert (args.min_free_mib, args.max_parallel) == (4224, 7)
     args.auto_start, args.gpu = False, 1
     with pytest.raises(queue.QueueError, match="preflight"):
@@ -216,6 +229,19 @@ def test_preflight_requires_four_datasets_matching_capacity_and_sysu_ema(tmp_pat
         with pytest.raises(queue.QueueError, match="preflight"):
             queue.prepare_gpu(args, plan)
         target[key] = original
+
+
+def test_strict_smoke_stops_on_non_oom_and_preserves_report(tmp_path, monkeypatch):
+    args = queue.build_parser().parse_args(["--auto-start", "--output-root", str(tmp_path)])
+    report = tmp_path / "v1_tier/Run10_gpu_smoke.json"
+    report.parent.mkdir()
+    report.write_text("previous")
+    monkeypatch.setattr(queue, "wait_gpu_free", lambda *a, **kw: 31000)
+    monkeypatch.setattr(queue.time, "sleep", lambda _: pytest.fail("unexpected retry"))
+    monkeypatch.setattr(queue.subprocess, "run", lambda cmd, **kw: queue.subprocess.CompletedProcess(cmd, 1))
+    with pytest.raises(queue.QueueError, match="exit 1"):
+        queue.prepare_gpu(args, _plan())
+    assert report.read_text() == "previous"
 
 
 def test_workbook_collects_sixteen_finished_c10_branches_with_the_correct_stage_date(tmp_path):

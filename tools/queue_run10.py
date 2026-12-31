@@ -7,6 +7,7 @@ import math
 import os
 import subprocess
 import sys
+import time
 from functools import partial
 from pathlib import Path
 
@@ -20,6 +21,7 @@ from tools.queue_run8 import (ARMS, DIAG_KINDS, ERROR_FIELDS, PREVIOUS_KIND,
                               QueueError, build_tasks, dependency_ready, gpu_policy_check,
                               resolve_command, stage_arms, train_cmd)
 
+SMOKE_CUDA_OOM = 75
 SCHEMA = "run10-queue-2"
 STAGE_LABELS = {"main": ("LEVIR", "SYSU"), "extension": ("WHU", "CDD")}
 LABELS = {f"{label}-CD-256": label for labels in STAGE_LABELS.values() for label in labels}
@@ -144,20 +146,40 @@ def prepare_gpu(args, plan):
     batches = plan["preflight"]["train_batches_per_dataset"]
     if args.auto_start:
         threshold = max(args.min_free_mib, plan["min_free_mib"])
-        print(f"[Run10] Waiting for GPU{args.gpu} >= {threshold} MiB for BF16 smoke", flush=True)
-        wait_gpu_free(threshold, args.poll_seconds, args.gpu, max_wait_seconds=args.max_wait_seconds)
         report.parent.mkdir(parents=True, exist_ok=True)
         cmd = [args.python, "tools/smoke_run10.py", "--device", "cuda", "--strict-assets",
                "--plan", str(args.plan), "--ckpt-root", str(args.ckpt_root),
                "--preflight-batches", str(batches), "--data-root", str(args.data_root)]
-        with report.open("w", encoding="utf-8") as out:
-            result = subprocess.run(cmd, cwd=args.project_root, stdout=out,
-                                    env=dict(os.environ, CUDA_VISIBLE_DEVICES=str(args.gpu)))
-        if result.returncode:
-            raise QueueError(f"Run10 strict BF16 smoke failed (exit {result.returncode})")
-    if not report.is_file():
+        candidate = report.with_suffix(".json.tmp")
+        attempt = 0
+        started = time.monotonic()
+        while True:
+            remaining = args.max_wait_seconds
+            if remaining:
+                remaining -= time.monotonic() - started
+                if remaining <= 0:
+                    raise QueueError("Run10 BF16 smoke waiting for GPU memory timed out")
+            attempt += 1
+            print(f"[Run10] Waiting for GPU{args.gpu} >= {threshold} MiB for BF16 smoke "
+                  f"(attempt {attempt})", flush=True)
+            wait_gpu_free(threshold, args.poll_seconds, args.gpu, max_wait_seconds=remaining)
+            with candidate.open("w", encoding="utf-8") as out:
+                result = subprocess.run(cmd, cwd=args.project_root, stdout=out,
+                                        env=dict(os.environ, CUDA_VISIBLE_DEVICES=str(args.gpu)))
+            if result.returncode == 0:
+                break
+            if result.returncode != SMOKE_CUDA_OOM:
+                raise QueueError(f"Run10 strict BF16 smoke failed (exit {result.returncode})")
+            # A shared GPU can fill up after the initial free-memory sample.
+            threshold = max(threshold, 8192)
+            print(f"[Run10] BF16 smoke CUDA OOM on attempt {attempt}. "
+                  f"Retry after {args.poll_seconds}s with >= {threshold} MiB free", flush=True)
+            time.sleep(args.poll_seconds)
+    else:
+        candidate = report
+    if not candidate.is_file():
         raise QueueError("Run10 strict BF16 preflight is missing, use --auto-start")
-    smoke = json.loads(report.read_text(encoding="utf-8"))
+    smoke = json.loads(candidate.read_text(encoding="utf-8"))
     deployment = smoke.get("deployment", {})
     params = deployment.get("deploy_params", 0)
     checks = smoke.get("arms_checked", [])
@@ -174,6 +196,8 @@ def prepare_gpu(args, plan):
         raise QueueError("incomplete Run10 GPU preflight, use --auto-start")
     args.min_free_mib, args.max_parallel = memory_budget(smoke["training_memory"], args.max_parallel,
                                                          args.min_free_mib)
+    if args.auto_start:
+        candidate.replace(report)
     print(f"[Run10] GPU{args.gpu} BF16 preflight passed: min_free_mib={args.min_free_mib}, "
           f"max_parallel={args.max_parallel}", flush=True)
 
