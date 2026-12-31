@@ -6,7 +6,7 @@ Triadic Intervention-based Evidence Disentanglement and Repair for Lightweight R
 
 > 本仓库是 TIER-CD 的科研工程仓库。文中所有指标均为**实际实验记录**或明确标注的**研究目标**；未实际运行的结论一律标注为“待验证”。
 >
-> **Run10 四库已批准**　预训练 C10 在两级融合中比较双向局部对应，区域分支引入多尺度和条带上下文。ICTPD-v10 补充稀疏前景证据，ECSR-v10 约束零均值修复并保护正确内部像素。SYSU 用 EMA 验证，保留第 19 轮末的置信约束对照起点。GPU0 按 LEVIR/SYSU → WHU/CDD 顺序执行。先做同卡 BF16 严格冒烟，再按实测显存调度。
+> **Run10 已在 GPU0 重新启动**　预训练 C10 在两级融合中比较双向局部对应，区域分支引入多尺度和条带上下文。ICTPD-v10 补充稀疏前景证据，ECSR-v10 约束零均值修复并保护正确内部像素。SYSU 用 EMA 验证，保留第 19 轮末的置信约束对照起点。2026-12-31 12:34:55 重启[两阶段后台队列](docs/experiments/v1_tier/Run10_设计与执行记录.md#7-gpu0-执行记录)（BF16 严格冒烟 OOM 自动等待重试；预检通过后 `min_free_mib=4352`、`max_parallel=7`，实际并发按空闲显存与依赖调度），按 LEVIR/SYSU → WHU/CDD 顺序执行。
 >
 > [设计与执行记录](docs/experiments/v1_tier/Run10_设计与执行记录.md) · [预注册计划](docs/experiments/v1_tier/Run10_plan.json) · [启动与恢复](train_scripts/v1_tier/Run10/README.md) · [研究方案](docs/temporary/TIER-CD_Run10_双时相反事实证据与零均值结构修复及基线稳定化方案.md)
 >

@@ -120,7 +120,7 @@
 
 ## 6. 当前状态与下一步（2026-12-30）
 
-**Run10 已批准在物理 GPU0 依次运行 main、extension。** 先 LEVIR/SYSU，后 WHU/CDD。主阶段用 `--auto-start` 等待空闲显存达到 4,608 MiB，BF16 严格冒烟和四库各 32 批试算通过后按实测并发。主阶段 51 项完成并汇总后自动运行扩展阶段 51 项。两阶段合计 16 组、80 份诊断。查看[启动与恢复](train_scripts/v1_tier/Run10/README.md)及 `/tmp/v1_run10_main_extension_gpu0.log`，等待预检时尚无队列状态文件。启动前先查现有进程，避免重复。raw、controls、seeds 和 test 均不在授权内。
+**Run10 已于 2026-12-31 12:34:55（北京时间）在 GPU0 重新启动 main → extension 后台队列。** 训练提交 `aa13ef9`，当前远端 `.commit=fd20eefb0e75`（含 BF16 严格冒烟 OOM 自动等待重试，提交 `fd20eef`）。先 LEVIR/SYSU，后 WHU/CDD。严格 BF16 预检已通过：`min_free_mib=4352`、`max_parallel=7`（整卡 32,607 MiB / 4,352 MiB 预算，上限 8），启动时 GPU0 空闲约 24,440 MiB；实际并发按每次启动前实测空闲显存与依赖决定，优先训练。主阶段 51 项完成并汇总后自动运行扩展阶段（复用同一预检报告，51 项）。两阶段合计 16 组、80 份诊断。查看[启动与恢复](train_scripts/v1_tier/Run10/README.md)、[执行记录 §7](docs/experiments/v1_tier/Run10_设计与执行记录.md) 及 `/tmp/v1_run10_main_extension_gpu0.log`、`/tmp/v1_run10_main_queue_gpu0.log`；主队列状态在 `outputs/v1_tier/Run10_queue_state.json`。启动前先查现有进程，避免重复。raw、controls、seeds 和 test 均不在授权内。2026-12-30 的首次启动在严格冒烟中遇 CUDA OOM 失败（见执行记录 §7.1）；新的重试机制在冒烟退出码 75 时保留卡锁、将预检门槛提高到 ≥8,192 MiB、等待后重发完整预检，非 OOM 错误直接停止。
 
 **Run9 主阶段已完成。** 2026-12-28 23:48:24 至 12-29 14:22:43（北京时间），训练版本 `61c33aa` 在 GPU0 以 3,584 MiB 门槛、最多 8 项并发完成 2 个前缀、8 组各 200 轮训练、40 份验证诊断和 1 次汇总。[队列](outputs/v1_tier/Run9_queue_state.json)无失败，配对通过，72 条梯度记录齐全。八组均已同步并入表。查看 [GPU0 冒烟](docs/experiments/v1_tier/Run9_gpu_smoke.json)、[固定样本测算](docs/experiments/v1_tier/Run9_preflight.json)和[近 FP 单位受压量](docs/experiments/v1_tier/Run9_fp_pressure.json)。
 

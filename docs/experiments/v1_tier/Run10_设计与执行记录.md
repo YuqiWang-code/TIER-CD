@@ -99,3 +99,29 @@ GPU0 总显存 32,102 MiB。BF16 合成图训练的最大进程采样值为 B 2,
 - WHU 的 I 在三次探针与区域主梯度的余弦均为负，范数比最高 0.28%。用 10、30、59、100 轮探针对照 I−B 和 ALL−E 的小建筑整漏、空图误报和高纯及稀疏前景的间隔达标率。若负向持续且整漏增加，优先单独对照稀疏项与同源项。
 - SYSU 的 E 在第 17 批达到同层主梯度的 53.98%，该批余弦 +0.561。重点比较 ALL−I 的内部 FN、同模型 b→b+r 的正确前景损失及末 20 轮召回，区分区域退化和细节误修。
 - 试算从新初始化的解码器直接使用峰值权重，四库 128 批均触发全局裁剪，高纯及稀疏正侧均未达到 2 的同源间隔。12 个探针均有非零辅助梯度，未持续超过主项。正式训练先完成预热和共同前缀，再按预设日程启用两路。若正式探针仍长期没有间隔达标，结合真实对、干预对与同源对的分数及错误净变化判断该假设是否成立。
+
+## 7. GPU0 执行记录
+
+### 7.1 首次启动与 BF16 严格冒烟 OOM（2026-12-30）
+
+2026-12-30 01:01:33（北京时间）在 RSML-3 启动过一版两阶段后台队列（提交 `aa13ef9`，总进程 PID `2930504`）。01:02:06 主队列持有 GPU0 项目锁，空闲显存 1,872 MiB，等待 4,608 MiB 预检门槛。01:20 严格 BF16 冒烟通过门槛后在模型前向中触发 `torch.OutOfMemoryError: CUDA out of memory`（当时 GPU0 还有多个共享进程），旧队列无法恢复，主阶段以 `exit=2` 停止，仅留下 0 字节的 `Run10_gpu_smoke.json`。该次未产生任何训练产物。
+
+### 7.2 BF16 严格冒烟 OOM 自动等待重试（2026-12-31，提交 `fd20eef`）
+
+- `tools/smoke_run10.py`：仅当 `--device cuda`、`--strict-assets` 且异常为 `torch.cuda.OutOfMemoryError`（信息含 `CUDA out of memory`）时，打印异常并以退出码 `75` 退出，释放子进程显存；其他错误保持原非零退出码。
+- `tools/queue_run10.py`：`--auto-start` 预检在持卡锁状态下循环运行严格冒烟。每次先等到空闲显存 ≥ 当前门槛（初始为 `max(plan.min_free_mib=4608, MIN_FREE_MIB)`）；退出码为 `75` 时不发布报告，将门槛提高到至少 8,192 MiB，按 `--poll-seconds` 等待后重新执行完整预检（四库 16 组 BF16 测量 + 四库各 32 批试算）；成功且校验通过后才以原子替换发布 `Run10_gpu_smoke.json`，并继续按报告实测显存计算 `min_free_mib`/`max_parallel`。非 OOM 错误立即停止；中途失败不覆盖已有正式报告。`--max-wait-seconds` 为 0 时仍为不限时等待，否则累计超时停止。
+- 本地验证：新增/更新 `tests/test_run10_ops.py` 覆盖连续两次 OOM 后成功、等待门槛提升、正式报告原子发布以及非 OOM 不重试且保留旧报告；全量 `python -m pytest tests -q` = **691 passed**；`python tools/smoke_run10.py --device cpu` 通过（16 臂、部署 2,925,610 参数）。
+
+### 7.3 2026-12-31 重新启动
+
+2026-12-31 12:34:55（北京时间）在正式项目目录（远端 `.commit=fd20eefb0e75`）以 `GPU=0 APPROVED=1 BACKGROUND=0 bash train_scripts/v1_tier/Run10/queue_gpu0.sh --auto-start` 重新启动两阶段后台父进程：主阶段完成后自动运行扩展阶段（复用同一份成功预检报告）。
+
+- 严格 BF16 预检通过：`min_free_mib=4352`、`max_parallel=7`（整卡 32,607 MiB / 4,352 MiB 预算取整，上限 8）；启动时 GPU0 空闲约 24,440 MiB，实际并发由队列每次启动前采样的空闲显存与依赖共同决定，优先训练任务。
+- 启动日志显示：`START train:PREFIX_LEVIR pid=1418661 active=1 free=24440 MiB`，随后 `START train:PREFIX_SYSU pid=1421763 active=2 free=21515 MiB`。队列状态文件 `outputs/v1_tier/Run10_queue_state.json` 由主阶段创建。
+
+| 阶段 | 队列日志 | 状态与汇总文件（`outputs/v1_tier/`） |
+|---|---|---|
+| LEVIR、SYSU | `/tmp/v1_run10_main_queue_gpu0.log` | `Run10_queue_state.json`、`Run10_main_report.json` |
+| WHU、CDD | `/tmp/v1_run10_extension_queue_gpu0.log` | `Run10_extension_queue_state.json`、`Run10_extension_report.json` |
+
+正式预检写入 `outputs/v1_tier/Run10_gpu_smoke.json`。若某阶段出错，查看对应阶段日志与状态文件；保留已完成项并用 `APPROVED=1 RESUME=auto BACKGROUND=1 bash train_scripts/v1_tier/Run10/queue_gpu0.sh --reset-failed`（扩展阶段加 `STAGE=extension`）恢复。
