@@ -1,9 +1,9 @@
 # AGENTS.md — TIER-CD 新对话交接文档
 
 > 适用于任何接手本仓库的 AI 代理或新对话。**先读本文件 → [README.md](README.md) → [服务器环境与数据说明](docs/TIER-CD_服务器环境与数据说明.md) → 最新 Run 记录/plan/report**，再开始改动。
-> 最后更新于 2026-12-30。Run9 主阶段在 GPU0 完成 51/51 项。LEVIR 的 E 组与 SYSU 的 I 组分别取得同库最高 F1。双数据集总门未通过，未冻结候选，未访问 test。
+> 最后更新于 2027-01-02。Run10 四库 main/extension 两阶段在 GPU0 全部完成（各 51/51 项，16 组训练、80 份诊断、2 份报告）。LEVIR、SYSU、WHU、CDD 的最高 strict-val F1 均为 E 组（91.0162 / 82.7596 / 94.9433 / 96.9124），增量 +0.0048 至 +0.2486 pp 均未达 +0.50 pp 性能门；I 与 ALL 四库均低于 B。仅 LEVIR/SYSU 的 E 六项齐升，模块贡献仅 SYSU ECSR 通过。四库总门未通过，未冻结候选，test 未访问。
 >
-> Run10 已完成代码与训练前准备。[设计与执行记录](docs/experiments/v1_tier/Run10_设计与执行记录.md) · [预注册计划](docs/experiments/v1_tier/Run10_plan.json) · [启动与恢复](train_scripts/v1_tier/Run10/README.md) · [研究方案](docs/temporary/TIER-CD_Run10_双时相反事实证据与零均值结构修复及基线稳定化方案.md)。版本 `run10-evidence-2`，主图 C10。主阶段、扩展阶段已批准，GPU0 依次运行。SYSU 独立对照未批准。
+> Run10 已完成。[设计与执行记录](docs/experiments/v1_tier/Run10_设计与执行记录.md) · [预注册计划](docs/experiments/v1_tier/Run10_plan.json) · [main 报告](docs/experiments/v1_tier/Run10_main_report.json) · [extension 报告](docs/experiments/v1_tier/Run10_extension_report.json) · [启动与恢复](train_scripts/v1_tier/Run10/README.md) · [研究方案](docs/temporary/TIER-CD_Run10_双时相反事实证据与零均值结构修复及基线稳定化方案.md)。版本 `run10-evidence-2`，主图 C10；两阶段各 51/51 项完成（2027-01-02 19:49 CST，无失败、无 OOM）。SYSU 独立对照、raw、controls、seeds 与 test 均未批准/未执行。
 >
 > Run9 入口为[设计与执行记录](docs/experiments/v1_tier/Run9_设计与执行记录.md)、[预注册计划](docs/experiments/v1_tier/Run9_plan.json)、[启动与恢复](train_scripts/v1_tier/Run9/README.md)和[研究方案](docs/temporary/TIER-CD_Run9_双时相证据分配与局部结构修复及基线稳定化方案.md)。版本 `run9-evidence-1`，训练提交 `61c33aa`。见[正式报告](docs/experiments/v1_tier/Run9_main_report.json)与[执行结果](docs/experiments/v1_tier/Run9_设计与执行记录.md#6-执行结果)。
 >
@@ -29,8 +29,8 @@
   - **Run7（2026-12-27 完成）**　LEVIR-CD-256 和 SYSU-CD-256 各四组，strict-val、seed 42、batch 16、200 轮，B/I/E/ALL 各自最佳 F1（×100）依次为 LEVIR 90.8925 / 90.8528 / 90.9740 / 90.9441，SYSU 81.1652 / 81.4568 / 81.5413 / 81.4431。只有 SYSU-ALL 六项齐升。六个非基线组均未达到 +0.50 pp 的性能门槛。模块独立及叠加贡献均为正的只有 LEVIR 的 ECSR。完整结果见 [Run7 记录 §7](docs/experiments/v1_tier/Run7_设计与执行记录.md#7-执行结果)。
   - **Run8（`run8-evidence-2`，GPU1 并行）**　同库 PREFIX 后按 B/I/E/ALL 分叉。I8 对剩余内部 FN、远 FP 做证据质量补偿。E8 保留 1 像素配对，增加 2–4 像素外层参考，沿 GT 前景分 1–4、5–8 步补缺，远层权重减半。epoch 60 起 SYSU 四组共用独立弱光度，LEVIR 全程 basic。B/I/E/ALL 的 strict-val 最佳 F1（×100）依次为 LEVIR 90.8925 / 90.9688 / 90.8885 / 91.0544，SYSU 81.1652 / 81.2759 / 81.3364 / 81.3084。详见 [Run8 记录 §8](docs/experiments/v1_tier/Run8_设计与执行记录.md#8-执行结果)。
   - **Run9（`run9-evidence-1`）**　保持 C1、同库 PREFIX 与两库八组。I9 同图同方向按裕量分配，E9 使用原窗外结构参考、保护临界近 FP 和相邻弱 TP。SYSU 四组保留第 60 轮后的独立弱光度，仅将骨干组高于学习率下限的部分减半。`models/run9.py` 测量 I9、E9 相对原式的分类头梯度差额。B/I/E/ALL 最佳验证 F1（×100）依次为 LEVIR 90.8925 / 90.8557 / 90.9313 / 90.8723，SYSU 81.1652 / 81.5649 / 81.1926 / 81.4473。
-  - **Run10（四库已批准）**　[计划](docs/experiments/v1_tier/Run10_plan.json) 采用预训练 C10，双向局部匹配与五路上下文共同支撑区域预测。ICTPD-v10 加入稀疏前景，ECSR-v10 保护正确内部像素。主阶段 LEVIR/SYSU、扩展阶段 WHU/CDD 各八组，SYSU B10-raw 单列。
-  - [指标总表](docs/experiment_metrics.xlsx)（2026-12-29）共 72 条，v0_baseline 21 条、v1_tier 51 条。Run9 新增 8 条 strict-val，不计 PREFIX。由 `python tools/collect_metrics.py --version v1_tier` 写入，先用 `--dry-run` 预览。
+  - **Run10（四库 main+extension 完成，2027-01-02）**　[计划](docs/experiments/v1_tier/Run10_plan.json) 采用预训练 C10，双向局部匹配与五路上下文共同支撑区域预测。ICTPD-v10 加入稀疏前景，ECSR-v10 保护正确内部像素。主阶段 LEVIR/SYSU、扩展阶段 WHU/CDD 各八组（B/I/E/ALL，0–4 轮公共前缀），共 16 组、80 份诊断、2 份完整报告。**四库 strict-val 最佳 F1（×100）**：LEVIR B 90.7677 / I 90.5968 / E **91.0162** / ALL 90.5855；SYSU B 82.6384 / I 82.0598 / E **82.7596** / ALL 82.3395；WHU B 94.8468 / I 94.1366 / E **94.9433** / ALL 93.8070；CDD B 96.9076 / I 96.6189 / E **96.9124** / ALL 96.5938。最高均为 E（ECSR-v10），ΔF1 分别 +0.2486 / +0.1212 / +0.0965 / +0.0048 pp，均低于 +0.50 pp 性能门；I、ALL 均低于 B。仅 LEVIR/SYSU 的 E 六项齐升；模块贡献仅 SYSU ECSR 通过（LEVIR ECSR 未过 module_contribution）。四库总门未通过，未冻结候选，未访问 test。见 [Run10 记录 §7](docs/experiments/v1_tier/Run10_设计与执行记录.md#7-gpu0-执行记录)。
+  - [指标总表](docs/experiment_metrics.xlsx)（2027-01-02）共 88 条，v0_baseline 21 条、v1_tier 67 条。Run10 新增 16 条 strict-val，四库 PREFIX 不单独入表。由 `python tools/collect_metrics.py --version v1_tier` 写入，先用 `--dry-run` 预览。
   - 最新[代码与指标快照](docs/已归档的想法和快照/v1.6_models_metrics_snapshot_20261229.txt)为 v1.6，来源提交 `386af82`，收录 39 份 `models/` 源码及说明、51 条 v1_tier 指标与 Run9 的配置、结果和门控。生成器为 `tools/build_snapshot.py`。
 
 ## 2. 目录与文件用途
@@ -66,9 +66,9 @@
 | `docs/experiment_metrics.xlsx` | **长期维护的指标汇总表**（三 sheet：说明 / 实验指标 / 目标与参考）。写入用 `python tools/collect_metrics.py --version <v>`；不要手工删改行（“说明”页“更新”行可手改日期说明）。 |
 | `docs/experiments/README.md` | 正式实验记录规范与模板（实验记录命名 `RunN_*.md`）。 |
 | `docs/experiments/Run0_baseline.md` | Run0 基线记录。 |
-| `docs/experiments/v1_tier/` | Run1–Run10 正式记录、预注册计划、阶段报告和历史冻结资产。最近一次完成的门控依据为 [Run9_main_report.json](docs/experiments/v1_tier/Run9_main_report.json)，与服务器原件一致。 |
+| `docs/experiments/v1_tier/` | Run1–Run10 正式记录、预注册计划、阶段报告和历史冻结资产。最近一次完成的门控依据为 Run10 的 [main](docs/experiments/v1_tier/Run10_main_report.json) 与 [extension](docs/experiments/v1_tier/Run10_extension_report.json) 报告，均与服务器原件一致。 |
 | `docs/temporary/` | [Run10 方案](docs/temporary/TIER-CD_Run10_双时相反事实证据与零均值结构修复及基线稳定化方案.md)、[Run9 方案](docs/temporary/TIER-CD_Run9_双时相证据分配与局部结构修复及基线稳定化方案.md)、[Run8 方案](docs/temporary/TIER-CD_Run8_双时相证据与结构修复分工及基线稳定化方案.md)、[Run7 基线稳定性与双模块改进方案](docs/temporary/TIER-CD_Run7_基线稳定性与双模块改进方案.md) 及 Run5、Run6 原方案。索引见 [README](docs/temporary/README.md)。 |
-| `docs/已归档的想法和快照/` | 归档区：`README.md`（索引与规则）、`v0_baseline/`、`v1_tier/`（Run1–Run3 历史任务书）、`项目初始化记录.md`、`TIER-CD_Project_Instructions.md`（研究约束原件，已由临时区移入）、`TIER-CD_Run3_训练复盘与轻量化六指标改进方案.md`、以及 `v0.1/v1.0/v1.1/v1.2/v1.3/v1.4/v1.5/v1.6_models_metrics_snapshot_*.txt`。旧任务书不可随意删除/回滚。 |
+| `docs/已归档的想法和快照/` | 归档区：`README.md`（索引与规则）、`v0_baseline/`、`v1_tier/`（Run1–Run3 历史任务书）、`项目初始化记录.md`、`TIER-CD_Project_Instructions.md`（研究约束原件，已由临时区移入）、`TIER-CD_Run3_训练复盘与轻量化六指标改进方案.md`、以及 `v0.1/v1.0–v1.7_models_metrics_snapshot_*.txt`。旧任务书不可随意删除/回滚。 |
 | `docs/参考文献/` | 分类 PDF + `文献索引.md`（所有引用统一登记；未核验条目标待核验）。 |
 | `docs/网页版需求/` | 网页版 ChatGPT 项目设置文本。 |
 
@@ -101,6 +101,7 @@
 - Run7 已于 2026-12-27 20:06:07（北京时间）结束。GPU1 的空闲门槛从默认 20,000 MiB 调为 8,000 MiB，原队列接续完成。状态查询用 `GPU=1 bash train_scripts/v1_tier/Run7/queue_gpu1.sh --status`。
 - Run8 于 2026-12-28 14:33:35（北京时间）结束。GPU1 空闲显存门槛 4,608 MiB，最多并发 8 项，轮询间隔 15 秒，训练优先。查询命令为 `bash train_scripts/v1_tier/Run8/queue_gpu1.sh --status`。
 - Run9 于 2026-12-29 14:22:43（北京时间）在 GPU0 完成。队列日志位于 `/tmp/v1_run9_main_queue_gpu0.log`，运行参数及恢复入口见 [Run9 说明](train_scripts/v1_tier/Run9/README.md)。
+- **Run10 已全部完成（2027-01-02 19:49 CST）**：`outputs/v1_tier/Run10_queue_state.json` 与 `Run10_extension_queue_state.json` 均 `completed`（主/扩展各 51/51，failed 0）；日志 `/tmp/v1_run10_main_extension_gpu0.log`、`/tmp/v1_run10_main_queue_gpu0.log`；不要再重启 Run10 队列。查看结果直接读 [Run10 记录 §7](docs/experiments/v1_tier/Run10_设计与执行记录.md#7-gpu0-执行记录) 与两份报告。后续 seeds/controls/raw/test 均未批准。
 - 同步注意：`server_sync.py` 的 upload 遇到文件被占用/远端写入冲突会报错重试；远端 `.ssh` 长命令请避免超过服务端超时，可用 `setsid nohup ... &` 包裹；Git Bash 下路径用 `//home/...` 防止 MSYS 路径转换。
 
 ## 5. 长期维护文档（改什么时同步改哪里）
@@ -118,22 +119,12 @@
 | `models/README.md`、`tools/README.md`、`train_scripts/README.md` | 对应目录的结构/约定/工具/脚本入口变化时。 |
 | `docs/TIER-CD_服务器环境与数据说明.md` | 服务器/环境/数据路径或用法变化时（长期权威）。 |
 
-## 6. 当前状态与下一步（2026-12-30）
+## 6. 当前状态与下一步（2027-01-02）
 
-**Run10 已于 2026-12-31 12:34:55（北京时间）在 GPU0 重新启动 main → extension 后台队列。** 训练提交 `aa13ef9`，当前远端 `.commit=fd20eefb0e75`（含 BF16 严格冒烟 OOM 自动等待重试，提交 `fd20eef`）。先 LEVIR/SYSU，后 WHU/CDD。严格 BF16 预检已通过：`min_free_mib=4352`、`max_parallel=7`（整卡 32,607 MiB / 4,352 MiB 预算，上限 8），启动时 GPU0 空闲约 24,440 MiB；实际并发按每次启动前实测空闲显存与依赖决定，优先训练。主阶段 51 项完成并汇总后自动运行扩展阶段（复用同一预检报告，51 项）。两阶段合计 16 组、80 份诊断。查看[启动与恢复](train_scripts/v1_tier/Run10/README.md)、[执行记录 §7](docs/experiments/v1_tier/Run10_设计与执行记录.md) 及 `/tmp/v1_run10_main_extension_gpu0.log`、`/tmp/v1_run10_main_queue_gpu0.log`；主队列状态在 `outputs/v1_tier/Run10_queue_state.json`。启动前先查现有进程，避免重复。raw、controls、seeds 和 test 均不在授权内。2026-12-30 的首次启动在严格冒烟中遇 CUDA OOM 失败（见执行记录 §7.1）；新的重试机制在冒烟退出码 75 时保留卡锁、将预检门槛提高到 ≥8,192 MiB、等待后重发完整预检，非 OOM 错误直接停止。
+**Run10 四库 main + extension 已完成（2027-01-02 19:49 CST，GPU0）。** 训练提交 `aa13ef9`（BF16 严格冒烟 OOM 自动重试提交 `fd20eef`）；两阶段队列各 51/51 项完成（failed 0，无 OOM 重试触发），16 组训练均 200/200 轮，80 份诊断与 2 份报告齐全；`outputs/v1_tier/Run10_queue_state.json`、`Run10_extension_queue_state.json` 均 `completed`，本地 outputs 已同步 1278 个文件。主阶段 LEVIR/SYSU 与扩展阶段 WHU/CDD 的 strict-val 最佳 F1（×100）：LEVIR B 90.7677 / I 90.5968 / E 91.0162 / ALL 90.5855；SYSU B 82.6384 / I 82.0598 / E 82.7596 / ALL 82.3395；WHU B 94.8468 / I 94.1366 / E 94.9433 / ALL 93.8070；CDD B 96.9076 / I 96.6189 / E 96.9124 / ALL 96.5938。四库最高均为 E，ΔF1 +0.2486 / +0.1212 / +0.0965 / +0.0048 pp，均未达 +0.50 pp 性能门；I 与 ALL 四库均低于 B。仅 LEVIR/SYSU 的 E 六项齐升，模块贡献仅 SYSU ECSR 通过。四库总门未通过，未冻结候选，test 未访问。`docs/experiment_metrics.xlsx` 已写入 16 行 Run10 strict-val（v1_tier 67 条，总表 88 条）；两份报告已归档到 `docs/experiments/v1_tier/`；`Run10_设计与执行记录.md` §7.5/§7.6 已记录扩展阶段与四库总判定。不要重启已完成的 Run10 队列；raw、controls、seeds 与 test 均未获批/未执行，等待用户审阅。
 
-**Run9 主阶段已完成。** 2026-12-28 23:48:24 至 12-29 14:22:43（北京时间），训练版本 `61c33aa` 在 GPU0 以 3,584 MiB 门槛、最多 8 项并发完成 2 个前缀、8 组各 200 轮训练、40 份验证诊断和 1 次汇总。[队列](outputs/v1_tier/Run9_queue_state.json)无失败，配对通过，72 条梯度记录齐全。八组均已同步并入表。查看 [GPU0 冒烟](docs/experiments/v1_tier/Run9_gpu_smoke.json)、[固定样本测算](docs/experiments/v1_tier/Run9_preflight.json)和[近 FP 单位受压量](docs/experiments/v1_tier/Run9_fp_pressure.json)。
-
-- 联合组相对 B 的 F1 在 LEVIR 为 −0.0202 pp，在 SYSU 为 +0.2821 pp。仅 LEVIR 的 ECSR 和 SYSU 的 ICTPD 通过贡献门。`all_pass_both_datasets=false`，`recommend_seed_confirmation=false`。
-- SYSU-B 与 Run8 前段匹配，Tail20 F1 下降 0.0805 pp，召回恢复与综合稳定化均未成立。计划指定的同起点对照为 B9-59，未批准、未执行。
-- 仅 main 获批且已结束。查询用 `bash train_scripts/v1_tier/Run9/queue_gpu0.sh --status`，本地复核用 `python tools/summarize_v9_val.py --dry-run`。不要重启已完成的队列。
-
-**Run8 主阶段已完成。** 2026-12-28 02:58:11 至 14:33:35（北京时间），GPU1 以训练版本 `958a1a1` 并行完成 2 个前缀、8 组各 200 轮训练、40 份验证诊断和 1 次汇总。8 组配对通过，72 条梯度记录齐全。原始结果已同步，正式分支已入表。[队列](outputs/v1_tier/Run8_queue_state.json)无失败项，[正式报告](docs/experiments/v1_tier/Run8_main_report.json)为 `complete=true`、`all_pass_both_datasets=false`、`recommend_seed_confirmation=false`。
-
-- 两库 ALL 相对 B 的 F1 分别提高 0.1619 和 0.1432 pp，均低于 +0.50 pp 的门槛。LEVIR 的 ALL 最佳，E 单独使用略低于 B，只有 ICTPD 通过贡献门。SYSU 的 E 最佳，ALL 比 E 低 0.0280 pp，只有 ECSR 通过贡献门。
-- SYSU 的 ALL 在末 20 轮逐轮超过 E，但末 20 轮平均 F1 仍比自身峰值低 1.4718 pp。后续分析关注内部漏检、远处误检与后期回落。固定 256 对的诊断只用于机制分析，选模与判定使用全量 val。
-- 复核使用 `python tools/summarize_v8_val.py --dry-run`。训练与冒烟记录见 [Run8 记录](docs/experiments/v1_tier/Run8_设计与执行记录.md)。已完成的队列无需重启。
-- Run7、Run8 的授权仅限各自已结束的 main。未进入其他种子、机制对照、冻结或测试阶段。Run5 的 module、controls 和 seeds 仍未批准。
+- Run9、Run8、Run7 主阶段均已完成并记录（见各自记录与报告）；不再重启已完成队列。
+- 若用户批准新实验或后续阶段：先更新对应 plan/记录/scripts/tests 并本地验证（必要时 `python -m pytest tests -q`），提交推送并 `server_sync.py upload`，确认远端 `.commit` 后再启动。
 
 ## 7. 易踩坑与约定
 

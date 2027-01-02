@@ -1,0 +1,1957 @@
+
+===== 2026-12-31T04:49:29Z /home/yqwang/miniforge3/envs/tiercd/bin/torchrun --nproc_per_node=1 --master_port 29930 -- /home/yqwang/projects/TIER-CD/models/train.py --dataset LEVIR --version v1_tier --run Run10_B_LEVIR_seed42_strict --master-port 29930 --output-root /home/yqwang/outputs/TIER-CD --data-root /share_datasets/CD --ckpt-root /share_datasets/yqwang/checkpoints/TIER-CD --resume none --save-diagnostic-epochs 10,30,59 --protocol strict --seed 42 --batch-size 16 --epochs 200 --crop-size 256 --workers 8 --eval-workers 4 --eval-batch-size 8 --tfm-mode diff_mean --aug basic --loss-type hinge --lovasz-weight 2 --lr-backbone 0.0001 --lr-head 0.0003 --weight-decay 0.0005 --warmup-epochs 5 --min-lr 1e-06 --clip-grad 1 --impl-version 10 --router-mode off --innovation-policy pulse --innovation-start 5 --innovation-ramp 5 --innovation-decay-start 60 --innovation-end 120 --evidence-start 5 --ictpd-student-start 5 --ecsr-student-start 5 --ictpd-mode off --ecsr-mode off --ictpd-weight 0 --ecsr-weight 0 --architecture C10 =====
+[v1] both innovations off -> B arm (strict baseline)
+/home/yqwang/miniforge3/envs/tiercd/lib/python3.10/site-packages/torch/jit/_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+[model] deploy=2.926M train=2.926M flops=1.121G @ 256
+[epoch 5][step 50/445] loss=1.2457 ce=0.0853 lovasz=0.5802 lr_bb=1.00e-04 lr_head=3.00e-04
+[epoch 5][step 100/445] loss=1.1758 ce=0.0652 lovasz=0.5553 lr_bb=1.00e-04 lr_head=3.00e-04
+[epoch 5][step 150/445] loss=0.4744 ce=0.0637 lovasz=0.2054 lr_bb=1.00e-04 lr_head=3.00e-04
+[epoch 5][step 200/445] loss=0.6645 ce=0.0812 lovasz=0.2917 lr_bb=1.00e-04 lr_head=3.00e-04
+[epoch 5][step 250/445] loss=0.9471 ce=0.0816 lovasz=0.4327 lr_bb=1.00e-04 lr_head=3.00e-04
+[epoch 5][step 300/445] loss=1.3802 ce=0.0952 lovasz=0.6425 lr_bb=1.00e-04 lr_head=3.00e-04
+[epoch 5][step 350/445] loss=0.7866 ce=0.0868 lovasz=0.3499 lr_bb=1.00e-04 lr_head=3.00e-04
+[epoch 5][step 400/445] loss=1.0456 ce=0.0790 lovasz=0.4833 lr_bb=1.00e-04 lr_head=3.00e-04
+[epoch 5] loss=0.9256 F1=0.8502 Rec=0.8370 Pre=0.8639 OA=0.9876 IoU=0.7395 Kappa=0.8438 params=2.926M flops=1.121G time=141s best=0.8502
+[mem] epoch=5 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 6][step 50/445] loss=0.4552 ce=0.0679 lovasz=0.1937 lr_bb=1.00e-04 lr_head=3.00e-04
+[epoch 6][step 100/445] loss=0.9441 ce=0.0609 lovasz=0.4416 lr_bb=1.00e-04 lr_head=3.00e-04
+[epoch 6][step 150/445] loss=0.4548 ce=0.0516 lovasz=0.2016 lr_bb=1.00e-04 lr_head=3.00e-04
+[epoch 6][step 200/445] loss=0.8778 ce=0.0573 lovasz=0.4102 lr_bb=1.00e-04 lr_head=3.00e-04
+[epoch 6][step 250/445] loss=0.7504 ce=0.0536 lovasz=0.3484 lr_bb=1.00e-04 lr_head=3.00e-04
+[epoch 6][step 300/445] loss=0.7364 ce=0.0738 lovasz=0.3313 lr_bb=1.00e-04 lr_head=3.00e-04
+[epoch 6][step 350/445] loss=0.7438 ce=0.0866 lovasz=0.3286 lr_bb=1.00e-04 lr_head=3.00e-04
+[epoch 6][step 400/445] loss=0.7634 ce=0.0517 lovasz=0.3559 lr_bb=1.00e-04 lr_head=3.00e-04
+[epoch 6] loss=0.8687 F1=0.8504 Rec=0.8145 Pre=0.8895 OA=0.9880 IoU=0.7397 Kappa=0.8441 params=2.926M flops=1.121G time=189s best=0.8504
+[mem] epoch=6 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 7][step 50/445] loss=0.3806 ce=0.0576 lovasz=0.1615 lr_bb=1.00e-04 lr_head=3.00e-04
+[epoch 7][step 100/445] loss=1.0139 ce=0.0416 lovasz=0.4861 lr_bb=1.00e-04 lr_head=3.00e-04
+[epoch 7][step 150/445] loss=0.6166 ce=0.0629 lovasz=0.2768 lr_bb=1.00e-04 lr_head=3.00e-04
+[epoch 7][step 200/445] loss=0.8178 ce=0.0576 lovasz=0.3801 lr_bb=1.00e-04 lr_head=3.00e-04
+[epoch 7][step 250/445] loss=0.8163 ce=0.0561 lovasz=0.3801 lr_bb=1.00e-04 lr_head=3.00e-04
+[epoch 7][step 300/445] loss=1.1819 ce=0.0659 lovasz=0.5580 lr_bb=1.00e-04 lr_head=3.00e-04
+[epoch 7][step 350/445] loss=1.1150 ce=0.0578 lovasz=0.5286 lr_bb=1.00e-04 lr_head=3.00e-04
+[epoch 7][step 400/445] loss=0.9001 ce=0.0736 lovasz=0.4132 lr_bb=9.99e-05 lr_head=3.00e-04
+[epoch 7] loss=0.8177 F1=0.8657 Rec=0.8592 Pre=0.8723 OA=0.9888 IoU=0.7632 Kappa=0.8598 params=2.926M flops=1.121G time=151s best=0.8657
+[mem] epoch=7 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 8][step 50/445] loss=0.7700 ce=0.0647 lovasz=0.3527 lr_bb=9.99e-05 lr_head=3.00e-04
+[epoch 8][step 100/445] loss=0.4085 ce=0.0478 lovasz=0.1803 lr_bb=9.99e-05 lr_head=3.00e-04
+[epoch 8][step 150/445] loss=0.6669 ce=0.0484 lovasz=0.3093 lr_bb=9.99e-05 lr_head=3.00e-04
+[epoch 8][step 200/445] loss=1.0559 ce=0.0574 lovasz=0.4993 lr_bb=9.99e-05 lr_head=3.00e-04
+[epoch 8][step 250/445] loss=0.6188 ce=0.0471 lovasz=0.2859 lr_bb=9.99e-05 lr_head=3.00e-04
+[epoch 8][step 300/445] loss=0.5200 ce=0.0441 lovasz=0.2380 lr_bb=9.99e-05 lr_head=3.00e-04
+[epoch 8][step 350/445] loss=1.0623 ce=0.0486 lovasz=0.5069 lr_bb=9.99e-05 lr_head=3.00e-04
+[epoch 8][step 400/445] loss=0.9887 ce=0.0499 lovasz=0.4694 lr_bb=9.99e-05 lr_head=3.00e-04
+[epoch 8] loss=0.7939 F1=0.8718 Rec=0.8764 Pre=0.8673 OA=0.9892 IoU=0.7728 Kappa=0.8662 params=2.926M flops=1.121G time=131s best=0.8718
+[mem] epoch=8 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 9][step 50/445] loss=0.8051 ce=0.0704 lovasz=0.3674 lr_bb=9.99e-05 lr_head=3.00e-04
+[epoch 9][step 100/445] loss=0.6909 ce=0.0628 lovasz=0.3141 lr_bb=9.99e-05 lr_head=3.00e-04
+[epoch 9][step 150/445] loss=0.5783 ce=0.0424 lovasz=0.2679 lr_bb=9.99e-05 lr_head=3.00e-04
+[epoch 9][step 200/445] loss=0.6282 ce=0.0571 lovasz=0.2856 lr_bb=9.99e-05 lr_head=3.00e-04
+[epoch 9][step 250/445] loss=0.8112 ce=0.0445 lovasz=0.3834 lr_bb=9.99e-05 lr_head=3.00e-04
+[epoch 9][step 300/445] loss=0.7618 ce=0.0529 lovasz=0.3545 lr_bb=9.99e-05 lr_head=3.00e-04
+[epoch 9][step 350/445] loss=1.1282 ce=0.0619 lovasz=0.5332 lr_bb=9.99e-05 lr_head=3.00e-04
+[epoch 9][step 400/445] loss=0.9276 ce=0.0618 lovasz=0.4329 lr_bb=9.98e-05 lr_head=3.00e-04
+[epoch 9] loss=0.7488 F1=0.8724 Rec=0.8489 Pre=0.8973 OA=0.9896 IoU=0.7737 Kappa=0.8670 params=2.926M flops=1.121G time=132s best=0.8724
+[mem] epoch=9 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 10][step 50/445] loss=0.3513 ce=0.0406 lovasz=0.1553 lr_bb=9.98e-05 lr_head=2.99e-04
+[epoch 10][step 100/445] loss=0.8118 ce=0.0386 lovasz=0.3866 lr_bb=9.98e-05 lr_head=2.99e-04
+[epoch 10][step 150/445] loss=0.6396 ce=0.0375 lovasz=0.3011 lr_bb=9.98e-05 lr_head=2.99e-04
+[epoch 10][step 200/445] loss=0.5427 ce=0.0587 lovasz=0.2420 lr_bb=9.98e-05 lr_head=2.99e-04
+[epoch 10][step 250/445] loss=1.0703 ce=0.0993 lovasz=0.4855 lr_bb=9.98e-05 lr_head=2.99e-04
+[epoch 10][step 300/445] loss=0.7545 ce=0.0486 lovasz=0.3530 lr_bb=9.98e-05 lr_head=2.99e-04
+[epoch 10][step 350/445] loss=0.4455 ce=0.0505 lovasz=0.1975 lr_bb=9.98e-05 lr_head=2.99e-04
+[epoch 10][step 400/445] loss=0.8176 ce=0.0629 lovasz=0.3774 lr_bb=9.98e-05 lr_head=2.99e-04
+[epoch 10] loss=0.7381 F1=0.8794 Rec=0.8580 Pre=0.9019 OA=0.9901 IoU=0.7848 Kappa=0.8743 params=2.926M flops=1.121G time=133s best=0.8794
+[mem] epoch=10 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 11][step 50/445] loss=0.7185 ce=0.0390 lovasz=0.3398 lr_bb=9.98e-05 lr_head=2.99e-04
+[epoch 11][step 100/445] loss=1.7251 ce=0.0472 lovasz=0.8390 lr_bb=9.98e-05 lr_head=2.99e-04
+[epoch 11][step 150/445] loss=0.6902 ce=0.0459 lovasz=0.3221 lr_bb=9.97e-05 lr_head=2.99e-04
+[epoch 11][step 200/445] loss=1.1862 ce=0.0599 lovasz=0.5632 lr_bb=9.97e-05 lr_head=2.99e-04
+[epoch 11][step 250/445] loss=0.6836 ce=0.0470 lovasz=0.3183 lr_bb=9.97e-05 lr_head=2.99e-04
+[epoch 11][step 300/445] loss=0.5072 ce=0.0393 lovasz=0.2339 lr_bb=9.97e-05 lr_head=2.99e-04
+[epoch 11][step 350/445] loss=0.9455 ce=0.0417 lovasz=0.4519 lr_bb=9.97e-05 lr_head=2.99e-04
+[epoch 11][step 400/445] loss=0.7514 ce=0.0464 lovasz=0.3525 lr_bb=9.97e-05 lr_head=2.99e-04
+[epoch 11] loss=0.7140 F1=0.8773 Rec=0.9059 Pre=0.8506 OA=0.9894 IoU=0.7815 Kappa=0.8718 params=2.926M flops=1.121G time=194s best=0.8794
+[mem] epoch=11 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 12][step 50/445] loss=0.4896 ce=0.0379 lovasz=0.2259 lr_bb=9.97e-05 lr_head=2.99e-04
+[epoch 12][step 100/445] loss=0.5687 ce=0.0357 lovasz=0.2665 lr_bb=9.97e-05 lr_head=2.99e-04
+[epoch 12][step 150/445] loss=0.5736 ce=0.0418 lovasz=0.2659 lr_bb=9.97e-05 lr_head=2.99e-04
+[epoch 12][step 200/445] loss=0.5872 ce=0.0435 lovasz=0.2719 lr_bb=9.96e-05 lr_head=2.99e-04
+[epoch 12][step 250/445] loss=0.6066 ce=0.0378 lovasz=0.2844 lr_bb=9.96e-05 lr_head=2.99e-04
+[epoch 12][step 300/445] loss=1.3863 ce=0.0602 lovasz=0.6631 lr_bb=9.96e-05 lr_head=2.99e-04
+[epoch 12][step 350/445] loss=0.2777 ce=0.0349 lovasz=0.1214 lr_bb=9.96e-05 lr_head=2.99e-04
+[epoch 12][step 400/445] loss=0.9033 ce=0.0449 lovasz=0.4292 lr_bb=9.96e-05 lr_head=2.99e-04
+[epoch 12] loss=0.7018 F1=0.8830 Rec=0.9018 Pre=0.8648 OA=0.9900 IoU=0.7904 Kappa=0.8777 params=2.926M flops=1.121G time=176s best=0.8830
+[mem] epoch=12 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 13][step 50/445] loss=1.0837 ce=0.0448 lovasz=0.5194 lr_bb=9.96e-05 lr_head=2.99e-04
+[epoch 13][step 100/445] loss=0.8537 ce=0.0218 lovasz=0.4160 lr_bb=9.96e-05 lr_head=2.99e-04
+[epoch 13][step 150/445] loss=1.1786 ce=0.0499 lovasz=0.5643 lr_bb=9.96e-05 lr_head=2.99e-04
+[epoch 13][step 200/445] loss=0.5331 ce=0.0446 lovasz=0.2442 lr_bb=9.95e-05 lr_head=2.99e-04
+[epoch 13][step 250/445] loss=0.4860 ce=0.0531 lovasz=0.2164 lr_bb=9.95e-05 lr_head=2.99e-04
+[epoch 13][step 300/445] loss=0.4311 ce=0.0252 lovasz=0.2029 lr_bb=9.95e-05 lr_head=2.99e-04
+[epoch 13][step 350/445] loss=0.2880 ce=0.0376 lovasz=0.1252 lr_bb=9.95e-05 lr_head=2.99e-04
+[epoch 13][step 400/445] loss=0.2524 ce=0.0319 lovasz=0.1102 lr_bb=9.95e-05 lr_head=2.98e-04
+[epoch 13] loss=0.6831 F1=0.8856 Rec=0.8828 Pre=0.8885 OA=0.9904 IoU=0.7947 Kappa=0.8806 params=2.926M flops=1.121G time=195s best=0.8856
+[mem] epoch=13 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 14][step 50/445] loss=0.2872 ce=0.0346 lovasz=0.1263 lr_bb=9.95e-05 lr_head=2.98e-04
+[epoch 14][step 100/445] loss=1.1683 ce=0.0522 lovasz=0.5580 lr_bb=9.95e-05 lr_head=2.98e-04
+[epoch 14][step 150/445] loss=1.2919 ce=0.0419 lovasz=0.6250 lr_bb=9.94e-05 lr_head=2.98e-04
+[epoch 14][step 200/445] loss=0.2619 ce=0.0433 lovasz=0.1093 lr_bb=9.94e-05 lr_head=2.98e-04
+[epoch 14][step 250/445] loss=0.8381 ce=0.0535 lovasz=0.3923 lr_bb=9.94e-05 lr_head=2.98e-04
+[epoch 14][step 300/445] loss=0.5934 ce=0.0407 lovasz=0.2764 lr_bb=9.94e-05 lr_head=2.98e-04
+[epoch 14][step 350/445] loss=0.6264 ce=0.0432 lovasz=0.2916 lr_bb=9.94e-05 lr_head=2.98e-04
+[epoch 14][step 400/445] loss=0.8471 ce=0.0388 lovasz=0.4041 lr_bb=9.94e-05 lr_head=2.98e-04
+[epoch 14] loss=0.6570 F1=0.8885 Rec=0.8703 Pre=0.9075 OA=0.9908 IoU=0.7993 Kappa=0.8837 params=2.926M flops=1.121G time=176s best=0.8885
+[mem] epoch=14 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 15][step 50/445] loss=0.4571 ce=0.0503 lovasz=0.2034 lr_bb=9.93e-05 lr_head=2.98e-04
+[epoch 15][step 100/445] loss=0.5020 ce=0.0452 lovasz=0.2284 lr_bb=9.93e-05 lr_head=2.98e-04
+[epoch 15][step 150/445] loss=0.5125 ce=0.0434 lovasz=0.2345 lr_bb=9.93e-05 lr_head=2.98e-04
+[epoch 15][step 200/445] loss=0.6039 ce=0.0275 lovasz=0.2882 lr_bb=9.93e-05 lr_head=2.98e-04
+[epoch 15][step 250/445] loss=0.6617 ce=0.0370 lovasz=0.3123 lr_bb=9.93e-05 lr_head=2.98e-04
+[epoch 15][step 300/445] loss=0.8580 ce=0.0452 lovasz=0.4064 lr_bb=9.93e-05 lr_head=2.98e-04
+[epoch 15][step 350/445] loss=0.5711 ce=0.0228 lovasz=0.2742 lr_bb=9.93e-05 lr_head=2.98e-04
+[epoch 15][step 400/445] loss=0.5966 ce=0.0343 lovasz=0.2812 lr_bb=9.92e-05 lr_head=2.98e-04
+[epoch 15] loss=0.6655 F1=0.8894 Rec=0.9009 Pre=0.8783 OA=0.9906 IoU=0.8009 Kappa=0.8845 params=2.926M flops=1.121G time=175s best=0.8894
+[mem] epoch=15 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 16][step 50/445] loss=0.8574 ce=0.0429 lovasz=0.4073 lr_bb=9.92e-05 lr_head=2.98e-04
+[epoch 16][step 100/445] loss=1.2765 ce=0.0443 lovasz=0.6161 lr_bb=9.92e-05 lr_head=2.98e-04
+[epoch 16][step 150/445] loss=0.6224 ce=0.0495 lovasz=0.2865 lr_bb=9.92e-05 lr_head=2.98e-04
+[epoch 16][step 200/445] loss=0.8007 ce=0.0400 lovasz=0.3803 lr_bb=9.92e-05 lr_head=2.97e-04
+[epoch 16][step 250/445] loss=0.5133 ce=0.0299 lovasz=0.2417 lr_bb=9.91e-05 lr_head=2.97e-04
+[epoch 16][step 300/445] loss=0.4248 ce=0.0323 lovasz=0.1963 lr_bb=9.91e-05 lr_head=2.97e-04
+[epoch 16][step 350/445] loss=0.6215 ce=0.0348 lovasz=0.2933 lr_bb=9.91e-05 lr_head=2.97e-04
+[epoch 16][step 400/445] loss=0.3766 ce=0.0353 lovasz=0.1707 lr_bb=9.91e-05 lr_head=2.97e-04
+[epoch 16] loss=0.6427 F1=0.8908 Rec=0.8956 Pre=0.8861 OA=0.9908 IoU=0.8031 Kappa=0.8860 params=2.926M flops=1.121G time=176s best=0.8908
+[mem] epoch=16 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 17][step 50/445] loss=0.5750 ce=0.0421 lovasz=0.2664 lr_bb=9.91e-05 lr_head=2.97e-04
+[epoch 17][step 100/445] loss=0.8611 ce=0.0296 lovasz=0.4158 lr_bb=9.90e-05 lr_head=2.97e-04
+[epoch 17][step 150/445] loss=0.8304 ce=0.0325 lovasz=0.3990 lr_bb=9.90e-05 lr_head=2.97e-04
+[epoch 17][step 200/445] loss=0.4414 ce=0.0561 lovasz=0.1926 lr_bb=9.90e-05 lr_head=2.97e-04
+[epoch 17][step 250/445] loss=0.4878 ce=0.0228 lovasz=0.2325 lr_bb=9.90e-05 lr_head=2.97e-04
+[epoch 17][step 300/445] loss=0.7003 ce=0.0399 lovasz=0.3302 lr_bb=9.90e-05 lr_head=2.97e-04
+[epoch 17][step 350/445] loss=0.6015 ce=0.0443 lovasz=0.2786 lr_bb=9.90e-05 lr_head=2.97e-04
+[epoch 17][step 400/445] loss=0.9321 ce=0.0280 lovasz=0.4520 lr_bb=9.89e-05 lr_head=2.97e-04
+[epoch 17] loss=0.6393 F1=0.8851 Rec=0.8836 Pre=0.8867 OA=0.9904 IoU=0.7940 Kappa=0.8801 params=2.926M flops=1.121G time=177s best=0.8908
+[mem] epoch=17 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 18][step 50/445] loss=0.4639 ce=0.0236 lovasz=0.2202 lr_bb=9.89e-05 lr_head=2.97e-04
+[epoch 18][step 100/445] loss=0.2540 ce=0.0291 lovasz=0.1125 lr_bb=9.89e-05 lr_head=2.97e-04
+[epoch 18][step 150/445] loss=1.0439 ce=0.0404 lovasz=0.5018 lr_bb=9.89e-05 lr_head=2.97e-04
+[epoch 18][step 200/445] loss=0.7153 ce=0.0216 lovasz=0.3468 lr_bb=9.88e-05 lr_head=2.97e-04
+[epoch 18][step 250/445] loss=0.2293 ce=0.0248 lovasz=0.1022 lr_bb=9.88e-05 lr_head=2.96e-04
+[epoch 18][step 300/445] loss=0.7454 ce=0.0349 lovasz=0.3553 lr_bb=9.88e-05 lr_head=2.96e-04
+[epoch 18][step 350/445] loss=0.5409 ce=0.0342 lovasz=0.2533 lr_bb=9.88e-05 lr_head=2.96e-04
+[epoch 18][step 400/445] loss=1.1815 ce=0.0456 lovasz=0.5679 lr_bb=9.88e-05 lr_head=2.96e-04
+[epoch 18] loss=0.6225 F1=0.8948 Rec=0.8846 Pre=0.9051 OA=0.9913 IoU=0.8096 Kappa=0.8902 params=2.926M flops=1.121G time=176s best=0.8948
+[mem] epoch=18 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 19][step 50/445] loss=0.3528 ce=0.0375 lovasz=0.1577 lr_bb=9.87e-05 lr_head=2.96e-04
+[epoch 19][step 100/445] loss=0.3576 ce=0.0423 lovasz=0.1577 lr_bb=9.87e-05 lr_head=2.96e-04
+[epoch 19][step 150/445] loss=0.5704 ce=0.0350 lovasz=0.2677 lr_bb=9.87e-05 lr_head=2.96e-04
+[epoch 19][step 200/445] loss=0.6283 ce=0.0364 lovasz=0.2959 lr_bb=9.87e-05 lr_head=2.96e-04
+[epoch 19][step 250/445] loss=0.7326 ce=0.0435 lovasz=0.3446 lr_bb=9.86e-05 lr_head=2.96e-04
+[epoch 19][step 300/445] loss=0.5672 ce=0.0444 lovasz=0.2614 lr_bb=9.86e-05 lr_head=2.96e-04
+[epoch 19][step 350/445] loss=0.6760 ce=0.0338 lovasz=0.3211 lr_bb=9.86e-05 lr_head=2.96e-04
+[epoch 19][step 400/445] loss=0.3847 ce=0.0287 lovasz=0.1780 lr_bb=9.86e-05 lr_head=2.96e-04
+[epoch 19] loss=0.6157 F1=0.8915 Rec=0.9062 Pre=0.8772 OA=0.9907 IoU=0.8042 Kappa=0.8866 params=2.926M flops=1.121G time=176s best=0.8948
+[mem] epoch=19 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 20][step 50/445] loss=0.7794 ce=0.0471 lovasz=0.3661 lr_bb=9.85e-05 lr_head=2.96e-04
+[epoch 20][step 100/445] loss=0.6688 ce=0.0378 lovasz=0.3155 lr_bb=9.85e-05 lr_head=2.96e-04
+[epoch 20][step 150/445] loss=0.4317 ce=0.0314 lovasz=0.2001 lr_bb=9.85e-05 lr_head=2.95e-04
+[epoch 20][step 200/445] loss=0.6936 ce=0.0252 lovasz=0.3342 lr_bb=9.85e-05 lr_head=2.95e-04
+[epoch 20][step 250/445] loss=0.5950 ce=0.0378 lovasz=0.2786 lr_bb=9.85e-05 lr_head=2.95e-04
+[epoch 20][step 300/445] loss=0.7489 ce=0.0432 lovasz=0.3528 lr_bb=9.84e-05 lr_head=2.95e-04
+[epoch 20][step 350/445] loss=0.5689 ce=0.0621 lovasz=0.2534 lr_bb=9.84e-05 lr_head=2.95e-04
+[epoch 20][step 400/445] loss=0.7404 ce=0.0537 lovasz=0.3433 lr_bb=9.84e-05 lr_head=2.95e-04
+[epoch 20] loss=0.6071 F1=0.8956 Rec=0.8973 Pre=0.8939 OA=0.9912 IoU=0.8109 Kappa=0.8910 params=2.926M flops=1.121G time=177s best=0.8956
+[mem] epoch=20 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 21][step 50/445] loss=0.3483 ce=0.0294 lovasz=0.1594 lr_bb=9.83e-05 lr_head=2.95e-04
+[epoch 21][step 100/445] loss=0.3446 ce=0.0254 lovasz=0.1596 lr_bb=9.83e-05 lr_head=2.95e-04
+[epoch 21][step 150/445] loss=0.6755 ce=0.0377 lovasz=0.3189 lr_bb=9.83e-05 lr_head=2.95e-04
+[epoch 21][step 200/445] loss=0.8860 ce=0.0579 lovasz=0.4140 lr_bb=9.83e-05 lr_head=2.95e-04
+[epoch 21][step 250/445] loss=0.6083 ce=0.0410 lovasz=0.2837 lr_bb=9.82e-05 lr_head=2.95e-04
+[epoch 21][step 300/445] loss=0.3502 ce=0.0283 lovasz=0.1609 lr_bb=9.82e-05 lr_head=2.95e-04
+[epoch 21][step 350/445] loss=0.7111 ce=0.0257 lovasz=0.3427 lr_bb=9.82e-05 lr_head=2.95e-04
+[epoch 21][step 400/445] loss=0.9347 ce=0.0284 lovasz=0.4532 lr_bb=9.82e-05 lr_head=2.94e-04
+[epoch 21] loss=0.5941 F1=0.8914 Rec=0.8814 Pre=0.9017 OA=0.9910 IoU=0.8041 Kappa=0.8867 params=2.926M flops=1.121G time=176s best=0.8956
+[mem] epoch=21 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 22][step 50/445] loss=0.5990 ce=0.0327 lovasz=0.2832 lr_bb=9.81e-05 lr_head=2.94e-04
+[epoch 22][step 100/445] loss=1.2940 ce=0.0470 lovasz=0.6235 lr_bb=9.81e-05 lr_head=2.94e-04
+[epoch 22][step 150/445] loss=0.2248 ce=0.0177 lovasz=0.1036 lr_bb=9.81e-05 lr_head=2.94e-04
+[epoch 22][step 200/445] loss=0.4772 ce=0.0566 lovasz=0.2103 lr_bb=9.81e-05 lr_head=2.94e-04
+[epoch 22][step 250/445] loss=0.4898 ce=0.0445 lovasz=0.2226 lr_bb=9.80e-05 lr_head=2.94e-04
+[epoch 22][step 300/445] loss=0.6398 ce=0.0270 lovasz=0.3064 lr_bb=9.80e-05 lr_head=2.94e-04
+[epoch 22][step 350/445] loss=0.3560 ce=0.0382 lovasz=0.1589 lr_bb=9.80e-05 lr_head=2.94e-04
+[epoch 22][step 400/445] loss=0.7399 ce=0.0557 lovasz=0.3421 lr_bb=9.80e-05 lr_head=2.94e-04
+[epoch 22] loss=0.5954 F1=0.8939 Rec=0.8842 Pre=0.9037 OA=0.9912 IoU=0.8081 Kappa=0.8893 params=2.926M flops=1.121G time=178s best=0.8956
+[mem] epoch=22 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 23][step 50/445] loss=0.6434 ce=0.0324 lovasz=0.3055 lr_bb=9.79e-05 lr_head=2.94e-04
+[epoch 23][step 100/445] loss=0.3806 ce=0.0284 lovasz=0.1761 lr_bb=9.79e-05 lr_head=2.94e-04
+[epoch 23][step 150/445] loss=0.8192 ce=0.0376 lovasz=0.3908 lr_bb=9.79e-05 lr_head=2.94e-04
+[epoch 23][step 200/445] loss=0.5319 ce=0.0274 lovasz=0.2522 lr_bb=9.78e-05 lr_head=2.93e-04
+[epoch 23][step 250/445] loss=0.2724 ce=0.0310 lovasz=0.1207 lr_bb=9.78e-05 lr_head=2.93e-04
+[epoch 23][step 300/445] loss=0.5323 ce=0.0254 lovasz=0.2535 lr_bb=9.78e-05 lr_head=2.93e-04
+[epoch 23][step 350/445] loss=0.3953 ce=0.0430 lovasz=0.1761 lr_bb=9.78e-05 lr_head=2.93e-04
+[epoch 23][step 400/445] loss=0.6060 ce=0.0687 lovasz=0.2686 lr_bb=9.77e-05 lr_head=2.93e-04
+[epoch 23] loss=0.5872 F1=0.8957 Rec=0.9051 Pre=0.8864 OA=0.9912 IoU=0.8110 Kappa=0.8910 params=2.926M flops=1.121G time=176s best=0.8957
+[mem] epoch=23 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 24][step 50/445] loss=0.5537 ce=0.0339 lovasz=0.2599 lr_bb=9.77e-05 lr_head=2.93e-04
+[epoch 24][step 100/445] loss=0.2810 ce=0.0301 lovasz=0.1254 lr_bb=9.76e-05 lr_head=2.93e-04
+[epoch 24][step 150/445] loss=0.6402 ce=0.0302 lovasz=0.3050 lr_bb=9.76e-05 lr_head=2.93e-04
+[epoch 24][step 200/445] loss=0.2524 ce=0.0322 lovasz=0.1101 lr_bb=9.76e-05 lr_head=2.93e-04
+[epoch 24][step 250/445] loss=0.9054 ce=0.0328 lovasz=0.4363 lr_bb=9.76e-05 lr_head=2.93e-04
+[epoch 24][step 300/445] loss=0.6700 ce=0.0348 lovasz=0.3176 lr_bb=9.75e-05 lr_head=2.93e-04
+[epoch 24][step 350/445] loss=0.2461 ce=0.0231 lovasz=0.1115 lr_bb=9.75e-05 lr_head=2.92e-04
+[epoch 24][step 400/445] loss=0.8437 ce=0.0338 lovasz=0.4050 lr_bb=9.75e-05 lr_head=2.92e-04
+[epoch 24] loss=0.5775 F1=0.8958 Rec=0.8887 Pre=0.9030 OA=0.9913 IoU=0.8113 Kappa=0.8913 params=2.926M flops=1.121G time=177s best=0.8958
+[mem] epoch=24 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 25][step 50/445] loss=0.4583 ce=0.0225 lovasz=0.2179 lr_bb=9.74e-05 lr_head=2.92e-04
+[epoch 25][step 100/445] loss=0.5549 ce=0.0374 lovasz=0.2587 lr_bb=9.74e-05 lr_head=2.92e-04
+[epoch 25][step 150/445] loss=0.6383 ce=0.0556 lovasz=0.2913 lr_bb=9.74e-05 lr_head=2.92e-04
+[epoch 25][step 200/445] loss=0.7907 ce=0.0214 lovasz=0.3847 lr_bb=9.73e-05 lr_head=2.92e-04
+[epoch 25][step 250/445] loss=0.8911 ce=0.0312 lovasz=0.4300 lr_bb=9.73e-05 lr_head=2.92e-04
+[epoch 25][step 300/445] loss=0.5222 ce=0.0183 lovasz=0.2519 lr_bb=9.73e-05 lr_head=2.92e-04
+[epoch 25][step 350/445] loss=1.0270 ce=0.0838 lovasz=0.4716 lr_bb=9.73e-05 lr_head=2.92e-04
+[epoch 25][step 400/445] loss=0.7566 ce=0.0336 lovasz=0.3615 lr_bb=9.72e-05 lr_head=2.92e-04
+[epoch 25] loss=0.5744 F1=0.8979 Rec=0.9071 Pre=0.8889 OA=0.9913 IoU=0.8148 Kappa=0.8934 params=2.926M flops=1.121G time=173s best=0.8979
+[mem] epoch=25 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 26][step 50/445] loss=0.4773 ce=0.0507 lovasz=0.2133 lr_bb=9.72e-05 lr_head=2.91e-04
+[epoch 26][step 100/445] loss=0.3078 ce=0.0256 lovasz=0.1411 lr_bb=9.71e-05 lr_head=2.91e-04
+[epoch 26][step 150/445] loss=0.6026 ce=0.0346 lovasz=0.2840 lr_bb=9.71e-05 lr_head=2.91e-04
+[epoch 26][step 200/445] loss=0.4363 ce=0.0339 lovasz=0.2012 lr_bb=9.71e-05 lr_head=2.91e-04
+[epoch 26][step 250/445] loss=0.6613 ce=0.0267 lovasz=0.3173 lr_bb=9.70e-05 lr_head=2.91e-04
+[epoch 26][step 300/445] loss=0.4183 ce=0.0299 lovasz=0.1942 lr_bb=9.70e-05 lr_head=2.91e-04
+[epoch 26][step 350/445] loss=0.4447 ce=0.0231 lovasz=0.2108 lr_bb=9.70e-05 lr_head=2.91e-04
+[epoch 26][step 400/445] loss=0.7685 ce=0.0333 lovasz=0.3676 lr_bb=9.70e-05 lr_head=2.91e-04
+[epoch 26] loss=0.5594 F1=0.8993 Rec=0.8970 Pre=0.9016 OA=0.9916 IoU=0.8170 Kappa=0.8949 params=2.926M flops=1.121G time=174s best=0.8993
+[mem] epoch=26 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 27][step 50/445] loss=1.0285 ce=0.0298 lovasz=0.4994 lr_bb=9.69e-05 lr_head=2.91e-04
+[epoch 27][step 100/445] loss=0.6797 ce=0.0278 lovasz=0.3260 lr_bb=9.69e-05 lr_head=2.91e-04
+[epoch 27][step 150/445] loss=0.3822 ce=0.0180 lovasz=0.1821 lr_bb=9.68e-05 lr_head=2.90e-04
+[epoch 27][step 200/445] loss=0.3836 ce=0.0346 lovasz=0.1745 lr_bb=9.68e-05 lr_head=2.90e-04
+[epoch 27][step 250/445] loss=0.6406 ce=0.0367 lovasz=0.3020 lr_bb=9.68e-05 lr_head=2.90e-04
+[epoch 27][step 300/445] loss=0.4743 ce=0.0169 lovasz=0.2287 lr_bb=9.67e-05 lr_head=2.90e-04
+[epoch 27][step 350/445] loss=0.7901 ce=0.0244 lovasz=0.3829 lr_bb=9.67e-05 lr_head=2.90e-04
+[epoch 27][step 400/445] loss=0.4010 ce=0.0310 lovasz=0.1850 lr_bb=9.67e-05 lr_head=2.90e-04
+[epoch 27] loss=0.5587 F1=0.8993 Rec=0.9002 Pre=0.8983 OA=0.9915 IoU=0.8170 Kappa=0.8948 params=2.926M flops=1.121G time=176s best=0.8993
+[mem] epoch=27 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 28][step 50/445] loss=0.7486 ce=0.0405 lovasz=0.3541 lr_bb=9.66e-05 lr_head=2.90e-04
+[epoch 28][step 100/445] loss=0.6559 ce=0.0248 lovasz=0.3155 lr_bb=9.66e-05 lr_head=2.90e-04
+[epoch 28][step 150/445] loss=0.7107 ce=0.0238 lovasz=0.3435 lr_bb=9.65e-05 lr_head=2.90e-04
+[epoch 28][step 200/445] loss=0.7169 ce=0.0320 lovasz=0.3425 lr_bb=9.65e-05 lr_head=2.89e-04
+[epoch 28][step 250/445] loss=0.4535 ce=0.0286 lovasz=0.2125 lr_bb=9.65e-05 lr_head=2.89e-04
+[epoch 28][step 300/445] loss=0.9498 ce=0.0430 lovasz=0.4534 lr_bb=9.64e-05 lr_head=2.89e-04
+[epoch 28][step 350/445] loss=0.3810 ce=0.0304 lovasz=0.1753 lr_bb=9.64e-05 lr_head=2.89e-04
+[epoch 28][step 400/445] loss=0.5344 ce=0.0497 lovasz=0.2424 lr_bb=9.64e-05 lr_head=2.89e-04
+[epoch 28] loss=0.5527 F1=0.8977 Rec=0.8797 Pre=0.9165 OA=0.9916 IoU=0.8144 Kappa=0.8933 params=2.926M flops=1.121G time=177s best=0.8993
+[mem] epoch=28 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 29][step 50/445] loss=0.4457 ce=0.0190 lovasz=0.2134 lr_bb=9.63e-05 lr_head=2.89e-04
+[epoch 29][step 100/445] loss=0.4400 ce=0.0232 lovasz=0.2084 lr_bb=9.63e-05 lr_head=2.89e-04
+[epoch 29][step 150/445] loss=0.5484 ce=0.0177 lovasz=0.2653 lr_bb=9.62e-05 lr_head=2.89e-04
+[epoch 29][step 200/445] loss=0.6536 ce=0.0310 lovasz=0.3113 lr_bb=9.62e-05 lr_head=2.89e-04
+[epoch 29][step 250/445] loss=0.4599 ce=0.0292 lovasz=0.2153 lr_bb=9.62e-05 lr_head=2.88e-04
+[epoch 29][step 300/445] loss=0.7368 ce=0.0591 lovasz=0.3389 lr_bb=9.61e-05 lr_head=2.88e-04
+[epoch 29][step 350/445] loss=0.3007 ce=0.0229 lovasz=0.1389 lr_bb=9.61e-05 lr_head=2.88e-04
+[epoch 29][step 400/445] loss=1.1017 ce=0.0422 lovasz=0.5298 lr_bb=9.61e-05 lr_head=2.88e-04
+[epoch 29] loss=0.5455 F1=0.8968 Rec=0.8909 Pre=0.9028 OA=0.9914 IoU=0.8129 Kappa=0.8923 params=2.926M flops=1.121G time=173s best=0.8993
+[mem] epoch=29 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 30][step 50/445] loss=0.7271 ce=0.0400 lovasz=0.3435 lr_bb=9.60e-05 lr_head=2.88e-04
+[epoch 30][step 100/445] loss=0.4272 ce=0.0261 lovasz=0.2006 lr_bb=9.60e-05 lr_head=2.88e-04
+[epoch 30][step 150/445] loss=0.3638 ce=0.0311 lovasz=0.1663 lr_bb=9.59e-05 lr_head=2.88e-04
+[epoch 30][step 200/445] loss=0.9910 ce=0.0328 lovasz=0.4791 lr_bb=9.59e-05 lr_head=2.88e-04
+[epoch 30][step 250/445] loss=0.4755 ce=0.0193 lovasz=0.2281 lr_bb=9.59e-05 lr_head=2.88e-04
+[epoch 30][step 300/445] loss=0.5319 ce=0.0611 lovasz=0.2354 lr_bb=9.58e-05 lr_head=2.87e-04
+[epoch 30][step 350/445] loss=0.4069 ce=0.0404 lovasz=0.1833 lr_bb=9.58e-05 lr_head=2.87e-04
+[epoch 30][step 400/445] loss=0.1389 ce=0.0180 lovasz=0.0605 lr_bb=9.58e-05 lr_head=2.87e-04
+[epoch 30] loss=0.5528 F1=0.8936 Rec=0.9068 Pre=0.8807 OA=0.9909 IoU=0.8076 Kappa=0.8888 params=2.926M flops=1.121G time=174s best=0.8993
+[mem] epoch=30 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 31][step 50/445] loss=0.5629 ce=0.0466 lovasz=0.2582 lr_bb=9.57e-05 lr_head=2.87e-04
+[epoch 31][step 100/445] loss=0.4734 ce=0.0372 lovasz=0.2181 lr_bb=9.56e-05 lr_head=2.87e-04
+[epoch 31][step 150/445] loss=0.4812 ce=0.0310 lovasz=0.2251 lr_bb=9.56e-05 lr_head=2.87e-04
+[epoch 31][step 200/445] loss=0.3888 ce=0.0328 lovasz=0.1780 lr_bb=9.56e-05 lr_head=2.87e-04
+[epoch 31][step 250/445] loss=0.4543 ce=0.0427 lovasz=0.2058 lr_bb=9.55e-05 lr_head=2.87e-04
+[epoch 31][step 300/445] loss=0.4045 ce=0.0355 lovasz=0.1845 lr_bb=9.55e-05 lr_head=2.86e-04
+[epoch 31][step 350/445] loss=0.5514 ce=0.0250 lovasz=0.2632 lr_bb=9.55e-05 lr_head=2.86e-04
+[epoch 31][step 400/445] loss=1.0719 ce=0.0244 lovasz=0.5238 lr_bb=9.54e-05 lr_head=2.86e-04
+[epoch 31] loss=0.5281 F1=0.8918 Rec=0.9274 Pre=0.8589 OA=0.9906 IoU=0.8048 Kappa=0.8869 params=2.926M flops=1.121G time=177s best=0.8993
+[mem] epoch=31 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 32][step 50/445] loss=0.4565 ce=0.0273 lovasz=0.2146 lr_bb=9.54e-05 lr_head=2.86e-04
+[epoch 32][step 100/445] loss=0.3475 ce=0.0412 lovasz=0.1532 lr_bb=9.53e-05 lr_head=2.86e-04
+[epoch 32][step 150/445] loss=0.4838 ce=0.0495 lovasz=0.2172 lr_bb=9.53e-05 lr_head=2.86e-04
+[epoch 32][step 200/445] loss=0.7808 ce=0.0155 lovasz=0.3826 lr_bb=9.52e-05 lr_head=2.86e-04
+[epoch 32][step 250/445] loss=0.3526 ce=0.0267 lovasz=0.1630 lr_bb=9.52e-05 lr_head=2.86e-04
+[epoch 32][step 300/445] loss=0.8437 ce=0.0260 lovasz=0.4088 lr_bb=9.52e-05 lr_head=2.85e-04
+[epoch 32][step 350/445] loss=0.4990 ce=0.0381 lovasz=0.2304 lr_bb=9.51e-05 lr_head=2.85e-04
+[epoch 32][step 400/445] loss=0.9344 ce=0.0421 lovasz=0.4461 lr_bb=9.51e-05 lr_head=2.85e-04
+[epoch 32] loss=0.5454 F1=0.8975 Rec=0.8839 Pre=0.9115 OA=0.9915 IoU=0.8140 Kappa=0.8931 params=2.926M flops=1.121G time=176s best=0.8993
+[mem] epoch=32 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 33][step 50/445] loss=0.3268 ce=0.0226 lovasz=0.1521 lr_bb=9.50e-05 lr_head=2.85e-04
+[epoch 33][step 100/445] loss=0.4008 ce=0.0245 lovasz=0.1882 lr_bb=9.50e-05 lr_head=2.85e-04
+[epoch 33][step 150/445] loss=0.3908 ce=0.0293 lovasz=0.1807 lr_bb=9.49e-05 lr_head=2.85e-04
+[epoch 33][step 200/445] loss=0.3845 ce=0.0288 lovasz=0.1779 lr_bb=9.49e-05 lr_head=2.85e-04
+[epoch 33][step 250/445] loss=0.8384 ce=0.0409 lovasz=0.3988 lr_bb=9.49e-05 lr_head=2.84e-04
+[epoch 33][step 300/445] loss=1.1270 ce=0.0167 lovasz=0.5551 lr_bb=9.48e-05 lr_head=2.84e-04
+[epoch 33][step 350/445] loss=0.1551 ce=0.0229 lovasz=0.0661 lr_bb=9.48e-05 lr_head=2.84e-04
+[epoch 33][step 400/445] loss=0.5619 ce=0.0320 lovasz=0.2649 lr_bb=9.47e-05 lr_head=2.84e-04
+[epoch 33] loss=0.5262 F1=0.8994 Rec=0.8930 Pre=0.9060 OA=0.9916 IoU=0.8172 Kappa=0.8951 params=2.926M flops=1.121G time=177s best=0.8994
+[mem] epoch=33 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 34][step 50/445] loss=0.7480 ce=0.0355 lovasz=0.3563 lr_bb=9.47e-05 lr_head=2.84e-04
+[epoch 34][step 100/445] loss=0.7358 ce=0.0240 lovasz=0.3559 lr_bb=9.46e-05 lr_head=2.84e-04
+[epoch 34][step 150/445] loss=0.6623 ce=0.0254 lovasz=0.3185 lr_bb=9.46e-05 lr_head=2.84e-04
+[epoch 34][step 200/445] loss=0.4182 ce=0.0352 lovasz=0.1915 lr_bb=9.45e-05 lr_head=2.83e-04
+[epoch 34][step 250/445] loss=0.2485 ce=0.0290 lovasz=0.1097 lr_bb=9.45e-05 lr_head=2.83e-04
+[epoch 34][step 300/445] loss=0.4866 ce=0.0341 lovasz=0.2263 lr_bb=9.45e-05 lr_head=2.83e-04
+[epoch 34][step 350/445] loss=0.2382 ce=0.0191 lovasz=0.1095 lr_bb=9.44e-05 lr_head=2.83e-04
+[epoch 34][step 400/445] loss=0.4616 ce=0.0501 lovasz=0.2058 lr_bb=9.44e-05 lr_head=2.83e-04
+[epoch 34] loss=0.5192 F1=0.9012 Rec=0.9050 Pre=0.8973 OA=0.9917 IoU=0.8201 Kappa=0.8968 params=2.926M flops=1.121G time=176s best=0.9012
+[mem] epoch=34 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 35][step 50/445] loss=1.2324 ce=0.0433 lovasz=0.5946 lr_bb=9.43e-05 lr_head=2.83e-04
+[epoch 35][step 100/445] loss=0.3620 ce=0.0247 lovasz=0.1687 lr_bb=9.42e-05 lr_head=2.83e-04
+[epoch 35][step 150/445] loss=0.5457 ce=0.0303 lovasz=0.2577 lr_bb=9.42e-05 lr_head=2.82e-04
+[epoch 35][step 200/445] loss=0.4520 ce=0.0171 lovasz=0.2174 lr_bb=9.42e-05 lr_head=2.82e-04
+[epoch 35][step 250/445] loss=0.6306 ce=0.0434 lovasz=0.2936 lr_bb=9.41e-05 lr_head=2.82e-04
+[epoch 35][step 300/445] loss=0.3561 ce=0.0345 lovasz=0.1608 lr_bb=9.41e-05 lr_head=2.82e-04
+[epoch 35][step 350/445] loss=0.2740 ce=0.0183 lovasz=0.1279 lr_bb=9.40e-05 lr_head=2.82e-04
+[epoch 35][step 400/445] loss=0.5207 ce=0.0410 lovasz=0.2399 lr_bb=9.40e-05 lr_head=2.82e-04
+[epoch 35] loss=0.5163 F1=0.8993 Rec=0.9006 Pre=0.8980 OA=0.9915 IoU=0.8170 Kappa=0.8949 params=2.926M flops=1.121G time=176s best=0.9012
+[mem] epoch=35 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 36][step 50/445] loss=0.8850 ce=0.0342 lovasz=0.4254 lr_bb=9.39e-05 lr_head=2.82e-04
+[epoch 36][step 100/445] loss=0.4490 ce=0.0217 lovasz=0.2137 lr_bb=9.39e-05 lr_head=2.81e-04
+[epoch 36][step 150/445] loss=0.3157 ce=0.0444 lovasz=0.1357 lr_bb=9.38e-05 lr_head=2.81e-04
+[epoch 36][step 200/445] loss=0.5420 ce=0.0127 lovasz=0.2647 lr_bb=9.38e-05 lr_head=2.81e-04
+[epoch 36][step 250/445] loss=0.3269 ce=0.0296 lovasz=0.1487 lr_bb=9.37e-05 lr_head=2.81e-04
+[epoch 36][step 300/445] loss=0.7960 ce=0.0462 lovasz=0.3749 lr_bb=9.37e-05 lr_head=2.81e-04
+[epoch 36][step 350/445] loss=0.6521 ce=0.0220 lovasz=0.3150 lr_bb=9.37e-05 lr_head=2.81e-04
+[epoch 36][step 400/445] loss=0.3287 ce=0.0275 lovasz=0.1506 lr_bb=9.36e-05 lr_head=2.81e-04
+[epoch 36] loss=0.5184 F1=0.8971 Rec=0.8997 Pre=0.8946 OA=0.9913 IoU=0.8134 Kappa=0.8926 params=2.926M flops=1.121G time=177s best=0.9012
+[mem] epoch=36 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 37][step 50/445] loss=0.4890 ce=0.0351 lovasz=0.2270 lr_bb=9.35e-05 lr_head=2.80e-04
+[epoch 37][step 100/445] loss=0.2836 ce=0.0166 lovasz=0.1335 lr_bb=9.35e-05 lr_head=2.80e-04
+[epoch 37][step 150/445] loss=0.4498 ce=0.0392 lovasz=0.2053 lr_bb=9.34e-05 lr_head=2.80e-04
+[epoch 37][step 200/445] loss=0.1942 ce=0.0223 lovasz=0.0859 lr_bb=9.34e-05 lr_head=2.80e-04
+[epoch 37][step 250/445] loss=0.7101 ce=0.0326 lovasz=0.3387 lr_bb=9.33e-05 lr_head=2.80e-04
+[epoch 37][step 300/445] loss=0.2645 ce=0.0253 lovasz=0.1196 lr_bb=9.33e-05 lr_head=2.80e-04
+[epoch 37][step 350/445] loss=0.6645 ce=0.0429 lovasz=0.3108 lr_bb=9.33e-05 lr_head=2.80e-04
+[epoch 37][step 400/445] loss=0.2966 ce=0.0338 lovasz=0.1314 lr_bb=9.32e-05 lr_head=2.79e-04
+[epoch 37] loss=0.5108 F1=0.9021 Rec=0.8988 Pre=0.9054 OA=0.9918 IoU=0.8216 Kappa=0.8978 params=2.926M flops=1.121G time=175s best=0.9021
+[mem] epoch=37 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 38][step 50/445] loss=0.2900 ce=0.0207 lovasz=0.1347 lr_bb=9.31e-05 lr_head=2.79e-04
+[epoch 38][step 100/445] loss=0.1885 ce=0.0256 lovasz=0.0814 lr_bb=9.31e-05 lr_head=2.79e-04
+[epoch 38][step 150/445] loss=0.2944 ce=0.0215 lovasz=0.1365 lr_bb=9.30e-05 lr_head=2.79e-04
+[epoch 38][step 200/445] loss=0.6203 ce=0.0359 lovasz=0.2922 lr_bb=9.30e-05 lr_head=2.79e-04
+[epoch 38][step 250/445] loss=0.4693 ce=0.0452 lovasz=0.2120 lr_bb=9.29e-05 lr_head=2.79e-04
+[epoch 38][step 300/445] loss=0.4504 ce=0.0319 lovasz=0.2093 lr_bb=9.29e-05 lr_head=2.79e-04
+[epoch 38][step 350/445] loss=0.3739 ce=0.0331 lovasz=0.1704 lr_bb=9.28e-05 lr_head=2.78e-04
+[epoch 38][step 400/445] loss=0.4956 ce=0.0392 lovasz=0.2282 lr_bb=9.28e-05 lr_head=2.78e-04
+[epoch 38] loss=0.5074 F1=0.9009 Rec=0.8997 Pre=0.9022 OA=0.9917 IoU=0.8197 Kappa=0.8966 params=2.926M flops=1.121G time=177s best=0.9021
+[mem] epoch=38 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 39][step 50/445] loss=0.4840 ce=0.0330 lovasz=0.2255 lr_bb=9.27e-05 lr_head=2.78e-04
+[epoch 39][step 100/445] loss=0.8149 ce=0.0204 lovasz=0.3973 lr_bb=9.27e-05 lr_head=2.78e-04
+[epoch 39][step 150/445] loss=0.3679 ce=0.0385 lovasz=0.1647 lr_bb=9.26e-05 lr_head=2.78e-04
+[epoch 39][step 200/445] loss=0.5707 ce=0.0414 lovasz=0.2646 lr_bb=9.26e-05 lr_head=2.78e-04
+[epoch 39][step 250/445] loss=0.5888 ce=0.0479 lovasz=0.2704 lr_bb=9.25e-05 lr_head=2.77e-04
+[epoch 39][step 300/445] loss=0.5856 ce=0.0428 lovasz=0.2714 lr_bb=9.25e-05 lr_head=2.77e-04
+[epoch 39][step 350/445] loss=0.2309 ce=0.0152 lovasz=0.1079 lr_bb=9.24e-05 lr_head=2.77e-04
+[epoch 39][step 400/445] loss=0.4160 ce=0.0247 lovasz=0.1956 lr_bb=9.24e-05 lr_head=2.77e-04
+[epoch 39] loss=0.5014 F1=0.9011 Rec=0.8939 Pre=0.9085 OA=0.9918 IoU=0.8201 Kappa=0.8969 params=2.926M flops=1.121G time=175s best=0.9021
+[mem] epoch=39 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 40][step 50/445] loss=0.9457 ce=0.0368 lovasz=0.4544 lr_bb=9.23e-05 lr_head=2.77e-04
+[epoch 40][step 100/445] loss=0.9091 ce=0.0273 lovasz=0.4409 lr_bb=9.22e-05 lr_head=2.77e-04
+[epoch 40][step 150/445] loss=0.5804 ce=0.0317 lovasz=0.2743 lr_bb=9.22e-05 lr_head=2.76e-04
+[epoch 40][step 200/445] loss=0.2097 ce=0.0162 lovasz=0.0968 lr_bb=9.21e-05 lr_head=2.76e-04
+[epoch 40][step 250/445] loss=0.2846 ce=0.0202 lovasz=0.1322 lr_bb=9.21e-05 lr_head=2.76e-04
+[epoch 40][step 300/445] loss=0.8477 ce=0.0119 lovasz=0.4179 lr_bb=9.20e-05 lr_head=2.76e-04
+[epoch 40][step 350/445] loss=0.2179 ce=0.0194 lovasz=0.0993 lr_bb=9.20e-05 lr_head=2.76e-04
+[epoch 40][step 400/445] loss=0.9280 ce=0.0301 lovasz=0.4490 lr_bb=9.20e-05 lr_head=2.76e-04
+[epoch 40] loss=0.5056 F1=0.8993 Rec=0.9169 Pre=0.8825 OA=0.9914 IoU=0.8171 Kappa=0.8948 params=2.926M flops=1.121G time=177s best=0.9021
+[mem] epoch=40 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 41][step 50/445] loss=0.2256 ce=0.0264 lovasz=0.0996 lr_bb=9.19e-05 lr_head=2.75e-04
+[epoch 41][step 100/445] loss=1.6885 ce=0.0776 lovasz=0.8055 lr_bb=9.18e-05 lr_head=2.75e-04
+[epoch 41][step 150/445] loss=0.2536 ce=0.0157 lovasz=0.1189 lr_bb=9.18e-05 lr_head=2.75e-04
+[epoch 41][step 200/445] loss=0.5491 ce=0.0440 lovasz=0.2525 lr_bb=9.17e-05 lr_head=2.75e-04
+[epoch 41][step 250/445] loss=0.5129 ce=0.0169 lovasz=0.2480 lr_bb=9.17e-05 lr_head=2.75e-04
+[epoch 41][step 300/445] loss=0.4129 ce=0.0202 lovasz=0.1963 lr_bb=9.16e-05 lr_head=2.75e-04
+[epoch 41][step 350/445] loss=0.3743 ce=0.0380 lovasz=0.1681 lr_bb=9.16e-05 lr_head=2.75e-04
+[epoch 41][step 400/445] loss=0.7420 ce=0.0430 lovasz=0.3495 lr_bb=9.15e-05 lr_head=2.74e-04
+[epoch 41] loss=0.4961 F1=0.9027 Rec=0.8946 Pre=0.9109 OA=0.9919 IoU=0.8226 Kappa=0.8985 params=2.926M flops=1.121G time=175s best=0.9027
+[mem] epoch=41 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 42][step 50/445] loss=0.3091 ce=0.0235 lovasz=0.1428 lr_bb=9.14e-05 lr_head=2.74e-04
+[epoch 42][step 100/445] loss=0.3211 ce=0.0189 lovasz=0.1511 lr_bb=9.14e-05 lr_head=2.74e-04
+[epoch 42][step 150/445] loss=0.2684 ce=0.0210 lovasz=0.1237 lr_bb=9.13e-05 lr_head=2.74e-04
+[epoch 42][step 200/445] loss=0.6250 ce=0.0285 lovasz=0.2983 lr_bb=9.13e-05 lr_head=2.74e-04
+[epoch 42][step 250/445] loss=0.5388 ce=0.0258 lovasz=0.2565 lr_bb=9.12e-05 lr_head=2.73e-04
+[epoch 42][step 300/445] loss=0.4211 ce=0.0399 lovasz=0.1906 lr_bb=9.12e-05 lr_head=2.73e-04
+[epoch 42][step 350/445] loss=0.3360 ce=0.0286 lovasz=0.1537 lr_bb=9.11e-05 lr_head=2.73e-04
+[epoch 42][step 400/445] loss=0.3220 ce=0.0327 lovasz=0.1447 lr_bb=9.11e-05 lr_head=2.73e-04
+[epoch 42] loss=0.4943 F1=0.9014 Rec=0.9095 Pre=0.8934 OA=0.9916 IoU=0.8205 Kappa=0.8970 params=2.926M flops=1.121G time=177s best=0.9027
+[mem] epoch=42 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 43][step 50/445] loss=0.6576 ce=0.0513 lovasz=0.3032 lr_bb=9.10e-05 lr_head=2.73e-04
+[epoch 43][step 100/445] loss=0.5531 ce=0.0245 lovasz=0.2643 lr_bb=9.09e-05 lr_head=2.73e-04
+[epoch 43][step 150/445] loss=0.5838 ce=0.0287 lovasz=0.2775 lr_bb=9.09e-05 lr_head=2.72e-04
+[epoch 43][step 200/445] loss=0.4378 ce=0.0462 lovasz=0.1958 lr_bb=9.08e-05 lr_head=2.72e-04
+[epoch 43][step 250/445] loss=0.5724 ce=0.0255 lovasz=0.2735 lr_bb=9.08e-05 lr_head=2.72e-04
+[epoch 43][step 300/445] loss=0.5661 ce=0.0256 lovasz=0.2703 lr_bb=9.07e-05 lr_head=2.72e-04
+[epoch 43][step 350/445] loss=0.3535 ce=0.0267 lovasz=0.1634 lr_bb=9.06e-05 lr_head=2.72e-04
+[epoch 43][step 400/445] loss=0.3765 ce=0.0191 lovasz=0.1787 lr_bb=9.06e-05 lr_head=2.72e-04
+[epoch 43] loss=0.4882 F1=0.9025 Rec=0.9079 Pre=0.8973 OA=0.9918 IoU=0.8224 Kappa=0.8982 params=2.926M flops=1.121G time=176s best=0.9027
+[mem] epoch=43 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 44][step 50/445] loss=1.0769 ce=0.0474 lovasz=0.5147 lr_bb=9.05e-05 lr_head=2.71e-04
+[epoch 44][step 100/445] loss=0.2859 ce=0.0291 lovasz=0.1284 lr_bb=9.04e-05 lr_head=2.71e-04
+[epoch 44][step 150/445] loss=0.2380 ce=0.0195 lovasz=0.1092 lr_bb=9.04e-05 lr_head=2.71e-04
+[epoch 44][step 200/445] loss=0.4189 ce=0.0192 lovasz=0.1999 lr_bb=9.03e-05 lr_head=2.71e-04
+[epoch 44][step 250/445] loss=0.5230 ce=0.0451 lovasz=0.2389 lr_bb=9.03e-05 lr_head=2.71e-04
+[epoch 44][step 300/445] loss=0.4855 ce=0.0212 lovasz=0.2322 lr_bb=9.02e-05 lr_head=2.70e-04
+[epoch 44][step 350/445] loss=0.5810 ce=0.0244 lovasz=0.2783 lr_bb=9.02e-05 lr_head=2.70e-04
+[epoch 44][step 400/445] loss=0.6553 ce=0.0364 lovasz=0.3094 lr_bb=9.01e-05 lr_head=2.70e-04
+[epoch 44] loss=0.4897 F1=0.9053 Rec=0.8976 Pre=0.9131 OA=0.9921 IoU=0.8269 Kappa=0.9012 params=2.926M flops=1.121G time=175s best=0.9053
+[mem] epoch=44 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 45][step 50/445] loss=0.3432 ce=0.0374 lovasz=0.1529 lr_bb=9.00e-05 lr_head=2.70e-04
+[epoch 45][step 100/445] loss=0.3879 ce=0.0307 lovasz=0.1786 lr_bb=9.00e-05 lr_head=2.70e-04
+[epoch 45][step 150/445] loss=0.3934 ce=0.0414 lovasz=0.1760 lr_bb=8.99e-05 lr_head=2.70e-04
+[epoch 45][step 200/445] loss=0.2460 ce=0.0267 lovasz=0.1097 lr_bb=8.99e-05 lr_head=2.69e-04
+[epoch 45][step 250/445] loss=0.3830 ce=0.0244 lovasz=0.1793 lr_bb=8.98e-05 lr_head=2.69e-04
+[epoch 45][step 300/445] loss=0.3676 ce=0.0384 lovasz=0.1646 lr_bb=8.97e-05 lr_head=2.69e-04
+[epoch 45][step 350/445] loss=0.4944 ce=0.0244 lovasz=0.2350 lr_bb=8.97e-05 lr_head=2.69e-04
+[epoch 45][step 400/445] loss=0.5214 ce=0.0176 lovasz=0.2519 lr_bb=8.96e-05 lr_head=2.69e-04
+[epoch 45] loss=0.4830 F1=0.9006 Rec=0.9046 Pre=0.8967 OA=0.9916 IoU=0.8192 Kappa=0.8962 params=2.926M flops=1.121G time=177s best=0.9053
+[mem] epoch=45 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 46][step 50/445] loss=0.9041 ce=0.0420 lovasz=0.4310 lr_bb=8.95e-05 lr_head=2.68e-04
+[epoch 46][step 100/445] loss=0.8405 ce=0.0349 lovasz=0.4028 lr_bb=8.95e-05 lr_head=2.68e-04
+[epoch 46][step 150/445] loss=0.2544 ce=0.0161 lovasz=0.1192 lr_bb=8.94e-05 lr_head=2.68e-04
+[epoch 46][step 200/445] loss=0.3504 ce=0.0294 lovasz=0.1605 lr_bb=8.94e-05 lr_head=2.68e-04
+[epoch 46][step 250/445] loss=0.3589 ce=0.0317 lovasz=0.1636 lr_bb=8.93e-05 lr_head=2.68e-04
+[epoch 46][step 300/445] loss=0.6829 ce=0.0181 lovasz=0.3324 lr_bb=8.93e-05 lr_head=2.68e-04
+[epoch 46][step 350/445] loss=0.5533 ce=0.0252 lovasz=0.2640 lr_bb=8.92e-05 lr_head=2.67e-04
+[epoch 46][step 400/445] loss=0.8218 ce=0.0304 lovasz=0.3957 lr_bb=8.91e-05 lr_head=2.67e-04
+[epoch 46] loss=0.4757 F1=0.8984 Rec=0.8930 Pre=0.9037 OA=0.9915 IoU=0.8155 Kappa=0.8939 params=2.926M flops=1.121G time=176s best=0.9053
+[mem] epoch=46 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 47][step 50/445] loss=0.7318 ce=0.0306 lovasz=0.3506 lr_bb=8.90e-05 lr_head=2.67e-04
+[epoch 47][step 100/445] loss=1.0863 ce=0.0381 lovasz=0.5241 lr_bb=8.90e-05 lr_head=2.67e-04
+[epoch 47][step 150/445] loss=0.5269 ce=0.0345 lovasz=0.2462 lr_bb=8.89e-05 lr_head=2.67e-04
+[epoch 47][step 200/445] loss=0.3597 ce=0.0221 lovasz=0.1688 lr_bb=8.89e-05 lr_head=2.66e-04
+[epoch 47][step 250/445] loss=0.2712 ce=0.0312 lovasz=0.1200 lr_bb=8.88e-05 lr_head=2.66e-04
+[epoch 47][step 300/445] loss=0.6691 ce=0.0230 lovasz=0.3231 lr_bb=8.88e-05 lr_head=2.66e-04
+[epoch 47][step 350/445] loss=0.4484 ce=0.0164 lovasz=0.2160 lr_bb=8.87e-05 lr_head=2.66e-04
+[epoch 47][step 400/445] loss=0.4767 ce=0.0287 lovasz=0.2240 lr_bb=8.86e-05 lr_head=2.66e-04
+[epoch 47] loss=0.4707 F1=0.9005 Rec=0.9062 Pre=0.8948 OA=0.9916 IoU=0.8190 Kappa=0.8961 params=2.926M flops=1.121G time=175s best=0.9053
+[mem] epoch=47 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 48][step 50/445] loss=0.5936 ce=0.0160 lovasz=0.2888 lr_bb=8.85e-05 lr_head=2.65e-04
+[epoch 48][step 100/445] loss=0.6873 ce=0.0319 lovasz=0.3277 lr_bb=8.85e-05 lr_head=2.65e-04
+[epoch 48][step 150/445] loss=0.4424 ce=0.0252 lovasz=0.2086 lr_bb=8.84e-05 lr_head=2.65e-04
+[epoch 48][step 200/445] loss=0.4306 ce=0.0218 lovasz=0.2044 lr_bb=8.84e-05 lr_head=2.65e-04
+[epoch 48][step 250/445] loss=0.7288 ce=0.0419 lovasz=0.3435 lr_bb=8.83e-05 lr_head=2.65e-04
+[epoch 48][step 300/445] loss=0.5142 ce=0.0389 lovasz=0.2376 lr_bb=8.82e-05 lr_head=2.64e-04
+[epoch 48][step 350/445] loss=0.4223 ce=0.0168 lovasz=0.2027 lr_bb=8.82e-05 lr_head=2.64e-04
+[epoch 48][step 400/445] loss=0.2014 ce=0.0175 lovasz=0.0919 lr_bb=8.81e-05 lr_head=2.64e-04
+[epoch 48] loss=0.4729 F1=0.9032 Rec=0.9018 Pre=0.9046 OA=0.9919 IoU=0.8235 Kappa=0.8990 params=2.926M flops=1.121G time=177s best=0.9053
+[mem] epoch=48 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 49][step 50/445] loss=0.8499 ce=0.0406 lovasz=0.4046 lr_bb=8.80e-05 lr_head=2.64e-04
+[epoch 49][step 100/445] loss=0.3820 ce=0.0282 lovasz=0.1769 lr_bb=8.80e-05 lr_head=2.64e-04
+[epoch 49][step 150/445] loss=0.1515 ce=0.0141 lovasz=0.0687 lr_bb=8.79e-05 lr_head=2.63e-04
+[epoch 49][step 200/445] loss=0.7796 ce=0.0177 lovasz=0.3809 lr_bb=8.78e-05 lr_head=2.63e-04
+[epoch 49][step 250/445] loss=0.2707 ce=0.0262 lovasz=0.1222 lr_bb=8.78e-05 lr_head=2.63e-04
+[epoch 49][step 300/445] loss=0.7306 ce=0.0329 lovasz=0.3489 lr_bb=8.77e-05 lr_head=2.63e-04
+[epoch 49][step 350/445] loss=0.6365 ce=0.0379 lovasz=0.2993 lr_bb=8.77e-05 lr_head=2.63e-04
+[epoch 49][step 400/445] loss=0.4516 ce=0.0252 lovasz=0.2132 lr_bb=8.76e-05 lr_head=2.63e-04
+[epoch 49] loss=0.4644 F1=0.9025 Rec=0.8926 Pre=0.9127 OA=0.9919 IoU=0.8224 Kappa=0.8983 params=2.926M flops=1.121G time=175s best=0.9053
+[mem] epoch=49 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 50][step 50/445] loss=0.6077 ce=0.0180 lovasz=0.2949 lr_bb=8.75e-05 lr_head=2.62e-04
+[epoch 50][step 100/445] loss=0.3257 ce=0.0161 lovasz=0.1548 lr_bb=8.74e-05 lr_head=2.62e-04
+[epoch 50][step 150/445] loss=0.5468 ce=0.0259 lovasz=0.2604 lr_bb=8.74e-05 lr_head=2.62e-04
+[epoch 50][step 200/445] loss=0.2728 ce=0.0201 lovasz=0.1264 lr_bb=8.73e-05 lr_head=2.62e-04
+[epoch 50][step 250/445] loss=0.2475 ce=0.0294 lovasz=0.1091 lr_bb=8.73e-05 lr_head=2.62e-04
+[epoch 50][step 300/445] loss=0.6967 ce=0.0219 lovasz=0.3374 lr_bb=8.72e-05 lr_head=2.61e-04
+[epoch 50][step 350/445] loss=0.5553 ce=0.0294 lovasz=0.2630 lr_bb=8.71e-05 lr_head=2.61e-04
+[epoch 50][step 400/445] loss=0.3505 ce=0.0247 lovasz=0.1629 lr_bb=8.71e-05 lr_head=2.61e-04
+[epoch 50] loss=0.4591 F1=0.9009 Rec=0.9042 Pre=0.8977 OA=0.9917 IoU=0.8197 Kappa=0.8966 params=2.926M flops=1.121G time=177s best=0.9053
+[mem] epoch=50 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 51][step 50/445] loss=0.6168 ce=0.0554 lovasz=0.2807 lr_bb=8.70e-05 lr_head=2.61e-04
+[epoch 51][step 100/445] loss=0.2986 ce=0.0370 lovasz=0.1308 lr_bb=8.69e-05 lr_head=2.60e-04
+[epoch 51][step 150/445] loss=0.5709 ce=0.0262 lovasz=0.2723 lr_bb=8.68e-05 lr_head=2.60e-04
+[epoch 51][step 200/445] loss=0.5120 ce=0.0280 lovasz=0.2420 lr_bb=8.68e-05 lr_head=2.60e-04
+[epoch 51][step 250/445] loss=0.5866 ce=0.0410 lovasz=0.2728 lr_bb=8.67e-05 lr_head=2.60e-04
+[epoch 51][step 300/445] loss=0.2459 ce=0.0299 lovasz=0.1080 lr_bb=8.67e-05 lr_head=2.60e-04
+[epoch 51][step 350/445] loss=0.3493 ce=0.0223 lovasz=0.1635 lr_bb=8.66e-05 lr_head=2.60e-04
+[epoch 51][step 400/445] loss=0.4299 ce=0.0263 lovasz=0.2018 lr_bb=8.65e-05 lr_head=2.59e-04
+[epoch 51] loss=0.4592 F1=0.9049 Rec=0.9041 Pre=0.9056 OA=0.9920 IoU=0.8262 Kappa=0.9007 params=2.926M flops=1.121G time=177s best=0.9053
+[mem] epoch=51 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 52][step 50/445] loss=0.5512 ce=0.0485 lovasz=0.2514 lr_bb=8.64e-05 lr_head=2.59e-04
+[epoch 52][step 100/445] loss=0.4512 ce=0.0168 lovasz=0.2172 lr_bb=8.64e-05 lr_head=2.59e-04
+[epoch 52][step 150/445] loss=0.2345 ce=0.0154 lovasz=0.1095 lr_bb=8.63e-05 lr_head=2.59e-04
+[epoch 52][step 200/445] loss=0.5962 ce=0.0524 lovasz=0.2719 lr_bb=8.62e-05 lr_head=2.58e-04
+[epoch 52][step 250/445] loss=0.4629 ce=0.0316 lovasz=0.2156 lr_bb=8.62e-05 lr_head=2.58e-04
+[epoch 52][step 300/445] loss=0.2570 ce=0.0156 lovasz=0.1207 lr_bb=8.61e-05 lr_head=2.58e-04
+[epoch 52][step 350/445] loss=0.6731 ce=0.0306 lovasz=0.3212 lr_bb=8.60e-05 lr_head=2.58e-04
+[epoch 52][step 400/445] loss=0.4392 ce=0.0349 lovasz=0.2022 lr_bb=8.60e-05 lr_head=2.58e-04
+[epoch 52] loss=0.4658 F1=0.9046 Rec=0.9016 Pre=0.9076 OA=0.9920 IoU=0.8258 Kappa=0.9004 params=2.926M flops=1.121G time=176s best=0.9053
+[mem] epoch=52 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 53][step 50/445] loss=0.3082 ce=0.0210 lovasz=0.1436 lr_bb=8.59e-05 lr_head=2.57e-04
+[epoch 53][step 100/445] loss=0.1102 ce=0.0107 lovasz=0.0497 lr_bb=8.58e-05 lr_head=2.57e-04
+[epoch 53][step 150/445] loss=0.4410 ce=0.0343 lovasz=0.2034 lr_bb=8.57e-05 lr_head=2.57e-04
+[epoch 53][step 200/445] loss=0.6501 ce=0.0234 lovasz=0.3134 lr_bb=8.57e-05 lr_head=2.57e-04
+[epoch 53][step 250/445] loss=0.5678 ce=0.0195 lovasz=0.2741 lr_bb=8.56e-05 lr_head=2.57e-04
+[epoch 53][step 300/445] loss=0.2201 ce=0.0259 lovasz=0.0971 lr_bb=8.55e-05 lr_head=2.56e-04
+[epoch 53][step 350/445] loss=0.5005 ce=0.0233 lovasz=0.2386 lr_bb=8.55e-05 lr_head=2.56e-04
+[epoch 53][step 400/445] loss=0.8263 ce=0.0284 lovasz=0.3989 lr_bb=8.54e-05 lr_head=2.56e-04
+[epoch 53] loss=0.4465 F1=0.9038 Rec=0.8956 Pre=0.9122 OA=0.9920 IoU=0.8245 Kappa=0.8997 params=2.926M flops=1.121G time=176s best=0.9053
+[mem] epoch=53 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 54][step 50/445] loss=0.3555 ce=0.0229 lovasz=0.1663 lr_bb=8.53e-05 lr_head=2.56e-04
+[epoch 54][step 100/445] loss=0.6086 ce=0.0202 lovasz=0.2942 lr_bb=8.52e-05 lr_head=2.55e-04
+[epoch 54][step 150/445] loss=0.3888 ce=0.0145 lovasz=0.1872 lr_bb=8.52e-05 lr_head=2.55e-04
+[epoch 54][step 200/445] loss=0.9411 ce=0.0276 lovasz=0.4568 lr_bb=8.51e-05 lr_head=2.55e-04
+[epoch 54][step 250/445] loss=0.3608 ce=0.0338 lovasz=0.1635 lr_bb=8.50e-05 lr_head=2.55e-04
+[epoch 54][step 300/445] loss=0.4790 ce=0.0379 lovasz=0.2205 lr_bb=8.50e-05 lr_head=2.55e-04
+[epoch 54][step 350/445] loss=0.4181 ce=0.0252 lovasz=0.1965 lr_bb=8.49e-05 lr_head=2.54e-04
+[epoch 54][step 400/445] loss=0.3633 ce=0.0249 lovasz=0.1692 lr_bb=8.48e-05 lr_head=2.54e-04
+[epoch 54] loss=0.4552 F1=0.9055 Rec=0.9009 Pre=0.9101 OA=0.9921 IoU=0.8273 Kappa=0.9014 params=2.926M flops=1.121G time=177s best=0.9055
+[mem] epoch=54 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 55][step 50/445] loss=0.5146 ce=0.0493 lovasz=0.2327 lr_bb=8.47e-05 lr_head=2.54e-04
+[epoch 55][step 100/445] loss=0.4477 ce=0.0415 lovasz=0.2031 lr_bb=8.47e-05 lr_head=2.54e-04
+[epoch 55][step 150/445] loss=0.3342 ce=0.0235 lovasz=0.1553 lr_bb=8.46e-05 lr_head=2.53e-04
+[epoch 55][step 200/445] loss=0.2162 ce=0.0136 lovasz=0.1013 lr_bb=8.45e-05 lr_head=2.53e-04
+[epoch 55][step 250/445] loss=0.5203 ce=0.0381 lovasz=0.2411 lr_bb=8.45e-05 lr_head=2.53e-04
+[epoch 55][step 300/445] loss=0.6428 ce=0.0326 lovasz=0.3051 lr_bb=8.44e-05 lr_head=2.53e-04
+[epoch 55][step 350/445] loss=0.3186 ce=0.0299 lovasz=0.1444 lr_bb=8.43e-05 lr_head=2.53e-04
+[epoch 55][step 400/445] loss=0.3350 ce=0.0314 lovasz=0.1518 lr_bb=8.43e-05 lr_head=2.52e-04
+[epoch 55] loss=0.4640 F1=0.9030 Rec=0.8974 Pre=0.9087 OA=0.9919 IoU=0.8232 Kappa=0.8988 params=2.926M flops=1.121G time=176s best=0.9055
+[mem] epoch=55 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 56][step 50/445] loss=0.7723 ce=0.0221 lovasz=0.3751 lr_bb=8.41e-05 lr_head=2.52e-04
+[epoch 56][step 100/445] loss=0.3092 ce=0.0248 lovasz=0.1422 lr_bb=8.41e-05 lr_head=2.52e-04
+[epoch 56][step 150/445] loss=0.3502 ce=0.0195 lovasz=0.1654 lr_bb=8.40e-05 lr_head=2.52e-04
+[epoch 56][step 200/445] loss=0.4798 ce=0.0488 lovasz=0.2155 lr_bb=8.39e-05 lr_head=2.52e-04
+[epoch 56][step 250/445] loss=0.2502 ce=0.0183 lovasz=0.1159 lr_bb=8.39e-05 lr_head=2.51e-04
+[epoch 56][step 300/445] loss=0.5606 ce=0.0389 lovasz=0.2609 lr_bb=8.38e-05 lr_head=2.51e-04
+[epoch 56][step 350/445] loss=0.6692 ce=0.0239 lovasz=0.3227 lr_bb=8.37e-05 lr_head=2.51e-04
+[epoch 56][step 400/445] loss=0.4763 ce=0.0329 lovasz=0.2217 lr_bb=8.37e-05 lr_head=2.51e-04
+[epoch 56] loss=0.4562 F1=0.9024 Rec=0.9003 Pre=0.9046 OA=0.9918 IoU=0.8222 Kappa=0.8982 params=2.926M flops=1.121G time=176s best=0.9055
+[mem] epoch=56 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 57][step 50/445] loss=0.6971 ce=0.0213 lovasz=0.3379 lr_bb=8.36e-05 lr_head=2.50e-04
+[epoch 57][step 100/445] loss=0.2601 ce=0.0204 lovasz=0.1198 lr_bb=8.35e-05 lr_head=2.50e-04
+[epoch 57][step 150/445] loss=0.7636 ce=0.0154 lovasz=0.3741 lr_bb=8.34e-05 lr_head=2.50e-04
+[epoch 57][step 200/445] loss=0.4653 ce=0.0161 lovasz=0.2246 lr_bb=8.34e-05 lr_head=2.50e-04
+[epoch 57][step 250/445] loss=0.5564 ce=0.0189 lovasz=0.2687 lr_bb=8.33e-05 lr_head=2.50e-04
+[epoch 57][step 300/445] loss=0.6520 ce=0.0460 lovasz=0.3030 lr_bb=8.32e-05 lr_head=2.49e-04
+[epoch 57][step 350/445] loss=0.8835 ce=0.0232 lovasz=0.4301 lr_bb=8.32e-05 lr_head=2.49e-04
+[epoch 57][step 400/445] loss=0.4415 ce=0.0267 lovasz=0.2074 lr_bb=8.31e-05 lr_head=2.49e-04
+[epoch 57] loss=0.4504 F1=0.9014 Rec=0.9135 Pre=0.8897 OA=0.9916 IoU=0.8206 Kappa=0.8971 params=2.926M flops=1.121G time=176s best=0.9055
+[mem] epoch=57 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 58][step 50/445] loss=0.2085 ce=0.0120 lovasz=0.0982 lr_bb=8.30e-05 lr_head=2.49e-04
+[epoch 58][step 100/445] loss=0.3452 ce=0.0280 lovasz=0.1586 lr_bb=8.29e-05 lr_head=2.48e-04
+[epoch 58][step 150/445] loss=0.7304 ce=0.0142 lovasz=0.3581 lr_bb=8.28e-05 lr_head=2.48e-04
+[epoch 58][step 200/445] loss=0.5838 ce=0.0331 lovasz=0.2753 lr_bb=8.28e-05 lr_head=2.48e-04
+[epoch 58][step 250/445] loss=0.5576 ce=0.0263 lovasz=0.2657 lr_bb=8.27e-05 lr_head=2.48e-04
+[epoch 58][step 300/445] loss=0.3458 ce=0.0268 lovasz=0.1595 lr_bb=8.26e-05 lr_head=2.48e-04
+[epoch 58][step 350/445] loss=0.4747 ce=0.0266 lovasz=0.2240 lr_bb=8.26e-05 lr_head=2.47e-04
+[epoch 58][step 400/445] loss=0.2951 ce=0.0127 lovasz=0.1412 lr_bb=8.25e-05 lr_head=2.47e-04
+[epoch 58] loss=0.4374 F1=0.9071 Rec=0.9036 Pre=0.9106 OA=0.9922 IoU=0.8299 Kappa=0.9030 params=2.926M flops=1.121G time=177s best=0.9071
+[mem] epoch=58 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 59][step 50/445] loss=0.3733 ce=0.0278 lovasz=0.1728 lr_bb=8.24e-05 lr_head=2.47e-04
+[epoch 59][step 100/445] loss=0.7059 ce=0.0223 lovasz=0.3418 lr_bb=8.23e-05 lr_head=2.46e-04
+[epoch 59][step 150/445] loss=0.5135 ce=0.0196 lovasz=0.2469 lr_bb=8.22e-05 lr_head=2.46e-04
+[epoch 59][step 200/445] loss=0.2424 ce=0.0171 lovasz=0.1127 lr_bb=8.21e-05 lr_head=2.46e-04
+[epoch 59][step 250/445] loss=0.4026 ce=0.0132 lovasz=0.1947 lr_bb=8.21e-05 lr_head=2.46e-04
+[epoch 59][step 300/445] loss=0.3829 ce=0.0327 lovasz=0.1751 lr_bb=8.20e-05 lr_head=2.46e-04
+[epoch 59][step 350/445] loss=0.3533 ce=0.0348 lovasz=0.1593 lr_bb=8.19e-05 lr_head=2.45e-04
+[epoch 59][step 400/445] loss=0.6523 ce=0.0074 lovasz=0.3225 lr_bb=8.19e-05 lr_head=2.45e-04
+[epoch 59] loss=0.4370 F1=0.9061 Rec=0.8912 Pre=0.9215 OA=0.9922 IoU=0.8283 Kappa=0.9020 params=2.926M flops=1.121G time=176s best=0.9071
+[mem] epoch=59 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 60][step 50/445] loss=0.3387 ce=0.0291 lovasz=0.1548 lr_bb=8.17e-05 lr_head=2.45e-04
+[epoch 60][step 100/445] loss=0.7036 ce=0.0198 lovasz=0.3419 lr_bb=8.17e-05 lr_head=2.45e-04
+[epoch 60][step 150/445] loss=0.3570 ce=0.0083 lovasz=0.1744 lr_bb=8.16e-05 lr_head=2.44e-04
+[epoch 60][step 200/445] loss=0.1224 ce=0.0110 lovasz=0.0557 lr_bb=8.15e-05 lr_head=2.44e-04
+[epoch 60][step 250/445] loss=0.1125 ce=0.0127 lovasz=0.0499 lr_bb=8.15e-05 lr_head=2.44e-04
+[epoch 60][step 300/445] loss=0.2904 ce=0.0210 lovasz=0.1347 lr_bb=8.14e-05 lr_head=2.44e-04
+[epoch 60][step 350/445] loss=0.4959 ce=0.0176 lovasz=0.2392 lr_bb=8.13e-05 lr_head=2.44e-04
+[epoch 60][step 400/445] loss=0.3372 ce=0.0147 lovasz=0.1613 lr_bb=8.12e-05 lr_head=2.43e-04
+[epoch 60] loss=0.4357 F1=0.9029 Rec=0.8988 Pre=0.9070 OA=0.9919 IoU=0.8230 Kappa=0.8987 params=2.926M flops=1.121G time=177s best=0.9071
+[mem] epoch=60 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 61][step 50/445] loss=0.2344 ce=0.0206 lovasz=0.1069 lr_bb=8.11e-05 lr_head=2.43e-04
+[epoch 61][step 100/445] loss=0.2365 ce=0.0187 lovasz=0.1089 lr_bb=8.10e-05 lr_head=2.43e-04
+[epoch 61][step 150/445] loss=0.6371 ce=0.0317 lovasz=0.3027 lr_bb=8.10e-05 lr_head=2.43e-04
+[epoch 61][step 200/445] loss=0.5080 ce=0.0273 lovasz=0.2403 lr_bb=8.09e-05 lr_head=2.42e-04
+[epoch 61][step 250/445] loss=0.5266 ce=0.0454 lovasz=0.2406 lr_bb=8.08e-05 lr_head=2.42e-04
+[epoch 61][step 300/445] loss=0.6734 ce=0.0278 lovasz=0.3228 lr_bb=8.08e-05 lr_head=2.42e-04
+[epoch 61][step 350/445] loss=0.6535 ce=0.0359 lovasz=0.3088 lr_bb=8.07e-05 lr_head=2.42e-04
+[epoch 61][step 400/445] loss=0.1387 ce=0.0121 lovasz=0.0633 lr_bb=8.06e-05 lr_head=2.41e-04
+[epoch 61] loss=0.4297 F1=0.9037 Rec=0.9053 Pre=0.9020 OA=0.9919 IoU=0.8243 Kappa=0.8994 params=2.926M flops=1.121G time=176s best=0.9071
+[mem] epoch=61 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 62][step 50/445] loss=0.1726 ce=0.0205 lovasz=0.0760 lr_bb=8.05e-05 lr_head=2.41e-04
+[epoch 62][step 100/445] loss=0.3281 ce=0.0183 lovasz=0.1549 lr_bb=8.04e-05 lr_head=2.41e-04
+[epoch 62][step 150/445] loss=0.2418 ce=0.0197 lovasz=0.1110 lr_bb=8.03e-05 lr_head=2.41e-04
+[epoch 62][step 200/445] loss=0.5927 ce=0.0316 lovasz=0.2805 lr_bb=8.03e-05 lr_head=2.40e-04
+[epoch 62][step 250/445] loss=0.4287 ce=0.0150 lovasz=0.2068 lr_bb=8.02e-05 lr_head=2.40e-04
+[epoch 62][step 300/445] loss=0.3264 ce=0.0375 lovasz=0.1445 lr_bb=8.01e-05 lr_head=2.40e-04
+[epoch 62][step 350/445] loss=0.4523 ce=0.0277 lovasz=0.2123 lr_bb=8.01e-05 lr_head=2.40e-04
+[epoch 62][step 400/445] loss=0.6170 ce=0.0370 lovasz=0.2900 lr_bb=8.00e-05 lr_head=2.40e-04
+[epoch 62] loss=0.4362 F1=0.9028 Rec=0.8966 Pre=0.9091 OA=0.9919 IoU=0.8228 Kappa=0.8986 params=2.926M flops=1.121G time=177s best=0.9071
+[mem] epoch=62 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 63][step 50/445] loss=0.2975 ce=0.0307 lovasz=0.1334 lr_bb=7.98e-05 lr_head=2.39e-04
+[epoch 63][step 100/445] loss=0.2026 ce=0.0183 lovasz=0.0922 lr_bb=7.98e-05 lr_head=2.39e-04
+[epoch 63][step 150/445] loss=0.4786 ce=0.0199 lovasz=0.2293 lr_bb=7.97e-05 lr_head=2.39e-04
+[epoch 63][step 200/445] loss=0.3948 ce=0.0124 lovasz=0.1912 lr_bb=7.96e-05 lr_head=2.38e-04
+[epoch 63][step 250/445] loss=0.1917 ce=0.0131 lovasz=0.0893 lr_bb=7.96e-05 lr_head=2.38e-04
+[epoch 63][step 300/445] loss=0.2128 ce=0.0116 lovasz=0.1006 lr_bb=7.95e-05 lr_head=2.38e-04
+[epoch 63][step 350/445] loss=0.1505 ce=0.0082 lovasz=0.0712 lr_bb=7.94e-05 lr_head=2.38e-04
+[epoch 63][step 400/445] loss=0.4486 ce=0.0380 lovasz=0.2053 lr_bb=7.93e-05 lr_head=2.38e-04
+[epoch 63] loss=0.4283 F1=0.9030 Rec=0.9094 Pre=0.8967 OA=0.9918 IoU=0.8231 Kappa=0.8987 params=2.926M flops=1.121G time=176s best=0.9071
+[mem] epoch=63 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 64][step 50/445] loss=0.4753 ce=0.0220 lovasz=0.2267 lr_bb=7.92e-05 lr_head=2.37e-04
+[epoch 64][step 100/445] loss=0.3445 ce=0.0248 lovasz=0.1598 lr_bb=7.91e-05 lr_head=2.37e-04
+[epoch 64][step 150/445] loss=0.2721 ce=0.0301 lovasz=0.1210 lr_bb=7.91e-05 lr_head=2.37e-04
+[epoch 64][step 200/445] loss=0.2683 ce=0.0184 lovasz=0.1250 lr_bb=7.90e-05 lr_head=2.37e-04
+[epoch 64][step 250/445] loss=0.4953 ce=0.0274 lovasz=0.2339 lr_bb=7.89e-05 lr_head=2.36e-04
+[epoch 64][step 300/445] loss=0.4172 ce=0.0284 lovasz=0.1944 lr_bb=7.88e-05 lr_head=2.36e-04
+[epoch 64][step 350/445] loss=0.5458 ce=0.0364 lovasz=0.2547 lr_bb=7.88e-05 lr_head=2.36e-04
+[epoch 64][step 400/445] loss=0.2115 ce=0.0093 lovasz=0.1011 lr_bb=7.87e-05 lr_head=2.36e-04
+[epoch 64] loss=0.4323 F1=0.9025 Rec=0.9048 Pre=0.9003 OA=0.9918 IoU=0.8223 Kappa=0.8982 params=2.926M flops=1.121G time=176s best=0.9071
+[mem] epoch=64 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 65][step 50/445] loss=0.2327 ce=0.0278 lovasz=0.1025 lr_bb=7.85e-05 lr_head=2.35e-04
+[epoch 65][step 100/445] loss=0.5843 ce=0.0168 lovasz=0.2837 lr_bb=7.85e-05 lr_head=2.35e-04
+[epoch 65][step 150/445] loss=0.9525 ce=0.0326 lovasz=0.4599 lr_bb=7.84e-05 lr_head=2.35e-04
+[epoch 65][step 200/445] loss=0.4850 ce=0.0171 lovasz=0.2340 lr_bb=7.83e-05 lr_head=2.35e-04
+[epoch 65][step 250/445] loss=0.4307 ce=0.0096 lovasz=0.2106 lr_bb=7.83e-05 lr_head=2.34e-04
+[epoch 65][step 300/445] loss=0.6100 ce=0.0402 lovasz=0.2849 lr_bb=7.82e-05 lr_head=2.34e-04
+[epoch 65][step 350/445] loss=0.4253 ce=0.0273 lovasz=0.1990 lr_bb=7.81e-05 lr_head=2.34e-04
+[epoch 65][step 400/445] loss=0.2363 ce=0.0285 lovasz=0.1039 lr_bb=7.80e-05 lr_head=2.34e-04
+[epoch 65] loss=0.4283 F1=0.9055 Rec=0.9119 Pre=0.8991 OA=0.9920 IoU=0.8273 Kappa=0.9013 params=2.926M flops=1.121G time=177s best=0.9071
+[mem] epoch=65 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 66][step 50/445] loss=0.6100 ce=0.0190 lovasz=0.2955 lr_bb=7.79e-05 lr_head=2.33e-04
+[epoch 66][step 100/445] loss=0.8153 ce=0.0188 lovasz=0.3982 lr_bb=7.78e-05 lr_head=2.33e-04
+[epoch 66][step 150/445] loss=0.1913 ce=0.0152 lovasz=0.0881 lr_bb=7.77e-05 lr_head=2.33e-04
+[epoch 66][step 200/445] loss=0.2927 ce=0.0175 lovasz=0.1376 lr_bb=7.77e-05 lr_head=2.33e-04
+[epoch 66][step 250/445] loss=0.2085 ce=0.0142 lovasz=0.0971 lr_bb=7.76e-05 lr_head=2.32e-04
+[epoch 66][step 300/445] loss=0.6750 ce=0.0210 lovasz=0.3270 lr_bb=7.75e-05 lr_head=2.32e-04
+[epoch 66][step 350/445] loss=0.4222 ce=0.0391 lovasz=0.1916 lr_bb=7.74e-05 lr_head=2.32e-04
+[epoch 66][step 400/445] loss=0.5328 ce=0.0135 lovasz=0.2596 lr_bb=7.74e-05 lr_head=2.32e-04
+[epoch 66] loss=0.4269 F1=0.9048 Rec=0.8939 Pre=0.9159 OA=0.9921 IoU=0.8261 Kappa=0.9006 params=2.926M flops=1.121G time=176s best=0.9071
+[mem] epoch=66 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 67][step 50/445] loss=0.2708 ce=0.0205 lovasz=0.1251 lr_bb=7.72e-05 lr_head=2.31e-04
+[epoch 67][step 100/445] loss=0.1332 ce=0.0096 lovasz=0.0618 lr_bb=7.71e-05 lr_head=2.31e-04
+[epoch 67][step 150/445] loss=0.5525 ce=0.0446 lovasz=0.2540 lr_bb=7.71e-05 lr_head=2.31e-04
+[epoch 67][step 200/445] loss=0.6521 ce=0.0205 lovasz=0.3158 lr_bb=7.70e-05 lr_head=2.31e-04
+[epoch 67][step 250/445] loss=0.2282 ce=0.0263 lovasz=0.1010 lr_bb=7.69e-05 lr_head=2.30e-04
+[epoch 67][step 300/445] loss=0.3783 ce=0.0199 lovasz=0.1792 lr_bb=7.68e-05 lr_head=2.30e-04
+[epoch 67][step 350/445] loss=0.5353 ce=0.0359 lovasz=0.2497 lr_bb=7.68e-05 lr_head=2.30e-04
+[epoch 67][step 400/445] loss=0.4287 ce=0.0320 lovasz=0.1984 lr_bb=7.67e-05 lr_head=2.30e-04
+[epoch 67] loss=0.4133 F1=0.9044 Rec=0.9083 Pre=0.9005 OA=0.9919 IoU=0.8255 Kappa=0.9002 params=2.926M flops=1.121G time=177s best=0.9071
+[mem] epoch=67 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 68][step 50/445] loss=0.4125 ce=0.0319 lovasz=0.1903 lr_bb=7.65e-05 lr_head=2.29e-04
+[epoch 68][step 100/445] loss=0.3653 ce=0.0120 lovasz=0.1766 lr_bb=7.65e-05 lr_head=2.29e-04
+[epoch 68][step 150/445] loss=0.6066 ce=0.0292 lovasz=0.2887 lr_bb=7.64e-05 lr_head=2.29e-04
+[epoch 68][step 200/445] loss=0.4986 ce=0.0357 lovasz=0.2315 lr_bb=7.63e-05 lr_head=2.28e-04
+[epoch 68][step 250/445] loss=1.1615 ce=0.0212 lovasz=0.5701 lr_bb=7.62e-05 lr_head=2.28e-04
+[epoch 68][step 300/445] loss=0.0901 ce=0.0142 lovasz=0.0379 lr_bb=7.62e-05 lr_head=2.28e-04
+[epoch 68][step 350/445] loss=0.5347 ce=0.0207 lovasz=0.2570 lr_bb=7.61e-05 lr_head=2.28e-04
+[epoch 68][step 400/445] loss=0.2904 ce=0.0121 lovasz=0.1391 lr_bb=7.60e-05 lr_head=2.28e-04
+[epoch 68] loss=0.4264 F1=0.9018 Rec=0.9096 Pre=0.8941 OA=0.9917 IoU=0.8211 Kappa=0.8974 params=2.926M flops=1.121G time=175s best=0.9071
+[mem] epoch=68 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 69][step 50/445] loss=0.4364 ce=0.0378 lovasz=0.1993 lr_bb=7.59e-05 lr_head=2.27e-04
+[epoch 69][step 100/445] loss=0.3180 ce=0.0270 lovasz=0.1455 lr_bb=7.58e-05 lr_head=2.27e-04
+[epoch 69][step 150/445] loss=0.3474 ce=0.0301 lovasz=0.1586 lr_bb=7.57e-05 lr_head=2.27e-04
+[epoch 69][step 200/445] loss=0.4892 ce=0.0315 lovasz=0.2289 lr_bb=7.56e-05 lr_head=2.26e-04
+[epoch 69][step 250/445] loss=0.2726 ce=0.0090 lovasz=0.1318 lr_bb=7.56e-05 lr_head=2.26e-04
+[epoch 69][step 300/445] loss=0.3846 ce=0.0200 lovasz=0.1823 lr_bb=7.55e-05 lr_head=2.26e-04
+[epoch 69][step 350/445] loss=0.4864 ce=0.0283 lovasz=0.2291 lr_bb=7.54e-05 lr_head=2.26e-04
+[epoch 69][step 400/445] loss=0.2297 ce=0.0164 lovasz=0.1067 lr_bb=7.53e-05 lr_head=2.25e-04
+[epoch 69] loss=0.4062 F1=0.9034 Rec=0.9067 Pre=0.9002 OA=0.9919 IoU=0.8239 Kappa=0.8992 params=2.926M flops=1.121G time=177s best=0.9071
+[mem] epoch=69 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 70][step 50/445] loss=0.3961 ce=0.0160 lovasz=0.1901 lr_bb=7.52e-05 lr_head=2.25e-04
+[epoch 70][step 100/445] loss=0.3013 ce=0.0256 lovasz=0.1378 lr_bb=7.51e-05 lr_head=2.25e-04
+[epoch 70][step 150/445] loss=0.2038 ce=0.0201 lovasz=0.0919 lr_bb=7.50e-05 lr_head=2.25e-04
+[epoch 70][step 200/445] loss=0.1718 ce=0.0192 lovasz=0.0763 lr_bb=7.49e-05 lr_head=2.24e-04
+[epoch 70][step 250/445] loss=0.3588 ce=0.0306 lovasz=0.1641 lr_bb=7.49e-05 lr_head=2.24e-04
+[epoch 70][step 300/445] loss=0.3031 ce=0.0285 lovasz=0.1373 lr_bb=7.48e-05 lr_head=2.24e-04
+[epoch 70][step 350/445] loss=0.6051 ce=0.0285 lovasz=0.2883 lr_bb=7.47e-05 lr_head=2.24e-04
+[epoch 70][step 400/445] loss=0.5928 ce=0.0136 lovasz=0.2896 lr_bb=7.46e-05 lr_head=2.23e-04
+[epoch 70] loss=0.4111 F1=0.9015 Rec=0.8974 Pre=0.9057 OA=0.9918 IoU=0.8207 Kappa=0.8972 params=2.926M flops=1.121G time=138s best=0.9071
+[mem] epoch=70 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 71][step 50/445] loss=0.2483 ce=0.0086 lovasz=0.1198 lr_bb=7.45e-05 lr_head=2.23e-04
+[epoch 71][step 100/445] loss=0.4682 ce=0.0361 lovasz=0.2161 lr_bb=7.44e-05 lr_head=2.23e-04
+[epoch 71][step 150/445] loss=0.3237 ce=0.0233 lovasz=0.1502 lr_bb=7.43e-05 lr_head=2.22e-04
+[epoch 71][step 200/445] loss=0.5742 ce=0.0392 lovasz=0.2675 lr_bb=7.42e-05 lr_head=2.22e-04
+[epoch 71][step 250/445] loss=0.3255 ce=0.0327 lovasz=0.1464 lr_bb=7.42e-05 lr_head=2.22e-04
+[epoch 71][step 300/445] loss=0.3877 ce=0.0346 lovasz=0.1765 lr_bb=7.41e-05 lr_head=2.22e-04
+[epoch 71][step 350/445] loss=0.4365 ce=0.0319 lovasz=0.2023 lr_bb=7.40e-05 lr_head=2.21e-04
+[epoch 71][step 400/445] loss=0.2120 ce=0.0123 lovasz=0.0999 lr_bb=7.39e-05 lr_head=2.21e-04
+[epoch 71] loss=0.4090 F1=0.9060 Rec=0.9021 Pre=0.9100 OA=0.9921 IoU=0.8282 Kappa=0.9020 params=2.926M flops=1.121G time=134s best=0.9071
+[mem] epoch=71 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 72][step 50/445] loss=0.2782 ce=0.0198 lovasz=0.1292 lr_bb=7.38e-05 lr_head=2.21e-04
+[epoch 72][step 100/445] loss=0.3821 ce=0.0251 lovasz=0.1785 lr_bb=7.37e-05 lr_head=2.21e-04
+[epoch 72][step 150/445] loss=0.3484 ce=0.0290 lovasz=0.1597 lr_bb=7.36e-05 lr_head=2.20e-04
+[epoch 72][step 200/445] loss=0.2964 ce=0.0214 lovasz=0.1375 lr_bb=7.35e-05 lr_head=2.20e-04
+[epoch 72][step 250/445] loss=0.2267 ce=0.0125 lovasz=0.1071 lr_bb=7.35e-05 lr_head=2.20e-04
+[epoch 72][step 300/445] loss=0.4018 ce=0.0214 lovasz=0.1902 lr_bb=7.34e-05 lr_head=2.20e-04
+[epoch 72][step 350/445] loss=0.5346 ce=0.0493 lovasz=0.2427 lr_bb=7.33e-05 lr_head=2.19e-04
+[epoch 72][step 400/445] loss=0.6987 ce=0.0211 lovasz=0.3388 lr_bb=7.32e-05 lr_head=2.19e-04
+[epoch 72] loss=0.4164 F1=0.9052 Rec=0.9131 Pre=0.8973 OA=0.9920 IoU=0.8268 Kappa=0.9010 params=2.926M flops=1.121G time=135s best=0.9071
+[mem] epoch=72 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 73][step 50/445] loss=0.4282 ce=0.0219 lovasz=0.2031 lr_bb=7.31e-05 lr_head=2.19e-04
+[epoch 73][step 100/445] loss=0.6405 ce=0.0152 lovasz=0.3127 lr_bb=7.30e-05 lr_head=2.18e-04
+[epoch 73][step 150/445] loss=0.3773 ce=0.0271 lovasz=0.1751 lr_bb=7.29e-05 lr_head=2.18e-04
+[epoch 73][step 200/445] loss=0.6642 ce=0.0248 lovasz=0.3197 lr_bb=7.28e-05 lr_head=2.18e-04
+[epoch 73][step 250/445] loss=0.3768 ce=0.0070 lovasz=0.1849 lr_bb=7.28e-05 lr_head=2.18e-04
+[epoch 73][step 300/445] loss=0.3846 ce=0.0159 lovasz=0.1843 lr_bb=7.27e-05 lr_head=2.17e-04
+[epoch 73][step 350/445] loss=0.6854 ce=0.0354 lovasz=0.3250 lr_bb=7.26e-05 lr_head=2.17e-04
+[epoch 73][step 400/445] loss=0.5350 ce=0.0320 lovasz=0.2515 lr_bb=7.25e-05 lr_head=2.17e-04
+[epoch 73] loss=0.4033 F1=0.9047 Rec=0.8957 Pre=0.9139 OA=0.9921 IoU=0.8260 Kappa=0.9006 params=2.926M flops=1.121G time=133s best=0.9071
+[mem] epoch=73 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 74][step 50/445] loss=0.3195 ce=0.0164 lovasz=0.1516 lr_bb=7.24e-05 lr_head=2.17e-04
+[epoch 74][step 100/445] loss=0.7675 ce=0.0468 lovasz=0.3604 lr_bb=7.23e-05 lr_head=2.16e-04
+[epoch 74][step 150/445] loss=0.3839 ce=0.0211 lovasz=0.1814 lr_bb=7.22e-05 lr_head=2.16e-04
+[epoch 74][step 200/445] loss=0.6578 ce=0.0199 lovasz=0.3189 lr_bb=7.21e-05 lr_head=2.16e-04
+[epoch 74][step 250/445] loss=0.4058 ce=0.0296 lovasz=0.1881 lr_bb=7.20e-05 lr_head=2.16e-04
+[epoch 74][step 300/445] loss=0.4397 ce=0.0327 lovasz=0.2035 lr_bb=7.20e-05 lr_head=2.15e-04
+[epoch 74][step 350/445] loss=0.3315 ce=0.0306 lovasz=0.1504 lr_bb=7.19e-05 lr_head=2.15e-04
+[epoch 74][step 400/445] loss=0.4812 ce=0.0220 lovasz=0.2296 lr_bb=7.18e-05 lr_head=2.15e-04
+[epoch 74] loss=0.4062 F1=0.9046 Rec=0.8977 Pre=0.9115 OA=0.9921 IoU=0.8258 Kappa=0.9004 params=2.926M flops=1.121G time=135s best=0.9071
+[mem] epoch=74 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 75][step 50/445] loss=0.5250 ce=0.0271 lovasz=0.2489 lr_bb=7.16e-05 lr_head=2.14e-04
+[epoch 75][step 100/445] loss=0.5991 ce=0.0374 lovasz=0.2809 lr_bb=7.16e-05 lr_head=2.14e-04
+[epoch 75][step 150/445] loss=0.5486 ce=0.0215 lovasz=0.2636 lr_bb=7.15e-05 lr_head=2.14e-04
+[epoch 75][step 200/445] loss=0.9044 ce=0.0152 lovasz=0.4446 lr_bb=7.14e-05 lr_head=2.14e-04
+[epoch 75][step 250/445] loss=0.2829 ce=0.0156 lovasz=0.1336 lr_bb=7.13e-05 lr_head=2.13e-04
+[epoch 75][step 300/445] loss=0.2320 ce=0.0188 lovasz=0.1066 lr_bb=7.12e-05 lr_head=2.13e-04
+[epoch 75][step 350/445] loss=0.4305 ce=0.0164 lovasz=0.2070 lr_bb=7.12e-05 lr_head=2.13e-04
+[epoch 75][step 400/445] loss=0.1650 ce=0.0133 lovasz=0.0758 lr_bb=7.11e-05 lr_head=2.13e-04
+[epoch 75] loss=0.4032 F1=0.9013 Rec=0.9100 Pre=0.8928 OA=0.9916 IoU=0.8203 Kappa=0.8969 params=2.926M flops=1.121G time=133s best=0.9071
+[mem] epoch=75 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 76][step 50/445] loss=0.3906 ce=0.0222 lovasz=0.1842 lr_bb=7.09e-05 lr_head=2.12e-04
+[epoch 76][step 100/445] loss=0.5273 ce=0.0151 lovasz=0.2561 lr_bb=7.08e-05 lr_head=2.12e-04
+[epoch 76][step 150/445] loss=0.3307 ce=0.0116 lovasz=0.1596 lr_bb=7.08e-05 lr_head=2.12e-04
+[epoch 76][step 200/445] loss=0.2065 ce=0.0262 lovasz=0.0902 lr_bb=7.07e-05 lr_head=2.11e-04
+[epoch 76][step 250/445] loss=0.4510 ce=0.0283 lovasz=0.2113 lr_bb=7.06e-05 lr_head=2.11e-04
+[epoch 76][step 300/445] loss=0.6884 ce=0.0385 lovasz=0.3249 lr_bb=7.05e-05 lr_head=2.11e-04
+[epoch 76][step 350/445] loss=0.7728 ce=0.0162 lovasz=0.3783 lr_bb=7.04e-05 lr_head=2.11e-04
+[epoch 76][step 400/445] loss=0.2090 ce=0.0206 lovasz=0.0942 lr_bb=7.03e-05 lr_head=2.10e-04
+[epoch 76] loss=0.4032 F1=0.9055 Rec=0.9088 Pre=0.9021 OA=0.9920 IoU=0.8273 Kappa=0.9013 params=2.926M flops=1.121G time=137s best=0.9071
+[mem] epoch=76 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 77][step 50/445] loss=0.6561 ce=0.0309 lovasz=0.3126 lr_bb=7.02e-05 lr_head=2.10e-04
+[epoch 77][step 100/445] loss=0.2341 ce=0.0119 lovasz=0.1111 lr_bb=7.01e-05 lr_head=2.10e-04
+[epoch 77][step 150/445] loss=0.1305 ce=0.0118 lovasz=0.0593 lr_bb=7.00e-05 lr_head=2.09e-04
+[epoch 77][step 200/445] loss=0.2006 ce=0.0195 lovasz=0.0906 lr_bb=6.99e-05 lr_head=2.09e-04
+[epoch 77][step 250/445] loss=0.5435 ce=0.0064 lovasz=0.2685 lr_bb=6.99e-05 lr_head=2.09e-04
+[epoch 77][step 300/445] loss=0.2528 ce=0.0219 lovasz=0.1154 lr_bb=6.98e-05 lr_head=2.09e-04
+[epoch 77][step 350/445] loss=0.5913 ce=0.0163 lovasz=0.2875 lr_bb=6.97e-05 lr_head=2.08e-04
+[epoch 77][step 400/445] loss=0.2528 ce=0.0184 lovasz=0.1172 lr_bb=6.96e-05 lr_head=2.08e-04
+[epoch 77] loss=0.3958 F1=0.9019 Rec=0.9008 Pre=0.9031 OA=0.9918 IoU=0.8214 Kappa=0.8977 params=2.926M flops=1.121G time=133s best=0.9071
+[mem] epoch=77 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 78][step 50/445] loss=0.4004 ce=0.0427 lovasz=0.1789 lr_bb=6.95e-05 lr_head=2.08e-04
+[epoch 78][step 100/445] loss=0.5651 ce=0.0321 lovasz=0.2665 lr_bb=6.94e-05 lr_head=2.07e-04
+[epoch 78][step 150/445] loss=0.2690 ce=0.0122 lovasz=0.1284 lr_bb=6.93e-05 lr_head=2.07e-04
+[epoch 78][step 200/445] loss=0.3314 ce=0.0219 lovasz=0.1547 lr_bb=6.92e-05 lr_head=2.07e-04
+[epoch 78][step 250/445] loss=0.3364 ce=0.0280 lovasz=0.1542 lr_bb=6.91e-05 lr_head=2.07e-04
+[epoch 78][step 300/445] loss=0.2880 ce=0.0190 lovasz=0.1345 lr_bb=6.90e-05 lr_head=2.06e-04
+[epoch 78][step 350/445] loss=0.1267 ce=0.0153 lovasz=0.0557 lr_bb=6.90e-05 lr_head=2.06e-04
+[epoch 78][step 400/445] loss=0.2793 ce=0.0185 lovasz=0.1304 lr_bb=6.89e-05 lr_head=2.06e-04
+[epoch 78] loss=0.3957 F1=0.9048 Rec=0.8996 Pre=0.9100 OA=0.9921 IoU=0.8261 Kappa=0.9006 params=2.926M flops=1.121G time=134s best=0.9071
+[mem] epoch=78 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 79][step 50/445] loss=0.1651 ce=0.0153 lovasz=0.0749 lr_bb=6.87e-05 lr_head=2.06e-04
+[epoch 79][step 100/445] loss=0.3442 ce=0.0353 lovasz=0.1545 lr_bb=6.86e-05 lr_head=2.05e-04
+[epoch 79][step 150/445] loss=0.3114 ce=0.0171 lovasz=0.1471 lr_bb=6.85e-05 lr_head=2.05e-04
+[epoch 79][step 200/445] loss=0.3894 ce=0.0151 lovasz=0.1872 lr_bb=6.85e-05 lr_head=2.05e-04
+[epoch 79][step 250/445] loss=0.3849 ce=0.0267 lovasz=0.1791 lr_bb=6.84e-05 lr_head=2.05e-04
+[epoch 79][step 300/445] loss=0.2298 ce=0.0107 lovasz=0.1096 lr_bb=6.83e-05 lr_head=2.04e-04
+[epoch 79][step 350/445] loss=0.3917 ce=0.0222 lovasz=0.1847 lr_bb=6.82e-05 lr_head=2.04e-04
+[epoch 79][step 400/445] loss=0.2693 ce=0.0037 lovasz=0.1328 lr_bb=6.81e-05 lr_head=2.04e-04
+[epoch 79] loss=0.3946 F1=0.8995 Rec=0.8991 Pre=0.8998 OA=0.9916 IoU=0.8173 Kappa=0.8951 params=2.926M flops=1.121G time=133s best=0.9071
+[mem] epoch=79 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 80][step 50/445] loss=0.3438 ce=0.0045 lovasz=0.1697 lr_bb=6.80e-05 lr_head=2.03e-04
+[epoch 80][step 100/445] loss=0.6531 ce=0.0193 lovasz=0.3169 lr_bb=6.79e-05 lr_head=2.03e-04
+[epoch 80][step 150/445] loss=0.3237 ce=0.0115 lovasz=0.1561 lr_bb=6.78e-05 lr_head=2.03e-04
+[epoch 80][step 200/445] loss=0.3118 ce=0.0238 lovasz=0.1440 lr_bb=6.77e-05 lr_head=2.03e-04
+[epoch 80][step 250/445] loss=0.4904 ce=0.0207 lovasz=0.2349 lr_bb=6.76e-05 lr_head=2.02e-04
+[epoch 80][step 300/445] loss=0.2682 ce=0.0134 lovasz=0.1274 lr_bb=6.76e-05 lr_head=2.02e-04
+[epoch 80][step 350/445] loss=0.3276 ce=0.0270 lovasz=0.1503 lr_bb=6.75e-05 lr_head=2.02e-04
+[epoch 80][step 400/445] loss=0.6462 ce=0.0296 lovasz=0.3083 lr_bb=6.74e-05 lr_head=2.01e-04
+[epoch 80] loss=0.3908 F1=0.9046 Rec=0.8973 Pre=0.9121 OA=0.9921 IoU=0.8258 Kappa=0.9005 params=2.926M flops=1.121G time=135s best=0.9071
+[mem] epoch=80 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 81][step 50/445] loss=0.2841 ce=0.0236 lovasz=0.1302 lr_bb=6.72e-05 lr_head=2.01e-04
+[epoch 81][step 100/445] loss=0.4269 ce=0.0170 lovasz=0.2050 lr_bb=6.71e-05 lr_head=2.01e-04
+[epoch 81][step 150/445] loss=0.2745 ce=0.0240 lovasz=0.1252 lr_bb=6.71e-05 lr_head=2.00e-04
+[epoch 81][step 200/445] loss=0.7069 ce=0.0206 lovasz=0.3431 lr_bb=6.70e-05 lr_head=2.00e-04
+[epoch 81][step 250/445] loss=0.3611 ce=0.0434 lovasz=0.1589 lr_bb=6.69e-05 lr_head=2.00e-04
+[epoch 81][step 300/445] loss=0.4484 ce=0.0132 lovasz=0.2176 lr_bb=6.68e-05 lr_head=2.00e-04
+[epoch 81][step 350/445] loss=0.3005 ce=0.0184 lovasz=0.1411 lr_bb=6.67e-05 lr_head=1.99e-04
+[epoch 81][step 400/445] loss=0.2762 ce=0.0128 lovasz=0.1317 lr_bb=6.66e-05 lr_head=1.99e-04
+[epoch 81] loss=0.3817 F1=0.9005 Rec=0.8987 Pre=0.9024 OA=0.9917 IoU=0.8191 Kappa=0.8962 params=2.926M flops=1.121G time=133s best=0.9071
+[mem] epoch=81 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 82][step 50/445] loss=0.2990 ce=0.0252 lovasz=0.1369 lr_bb=6.65e-05 lr_head=1.99e-04
+[epoch 82][step 100/445] loss=0.4103 ce=0.0211 lovasz=0.1946 lr_bb=6.64e-05 lr_head=1.98e-04
+[epoch 82][step 150/445] loss=0.4407 ce=0.0306 lovasz=0.2050 lr_bb=6.63e-05 lr_head=1.98e-04
+[epoch 82][step 200/445] loss=0.2951 ce=0.0211 lovasz=0.1370 lr_bb=6.62e-05 lr_head=1.98e-04
+[epoch 82][step 250/445] loss=0.3969 ce=0.0311 lovasz=0.1829 lr_bb=6.61e-05 lr_head=1.98e-04
+[epoch 82][step 300/445] loss=0.6331 ce=0.0341 lovasz=0.2995 lr_bb=6.60e-05 lr_head=1.97e-04
+[epoch 82][step 350/445] loss=0.4964 ce=0.0211 lovasz=0.2376 lr_bb=6.60e-05 lr_head=1.97e-04
+[epoch 82][step 400/445] loss=0.2730 ce=0.0190 lovasz=0.1270 lr_bb=6.59e-05 lr_head=1.97e-04
+[epoch 82] loss=0.3847 F1=0.9057 Rec=0.9023 Pre=0.9091 OA=0.9921 IoU=0.8276 Kappa=0.9016 params=2.926M flops=1.121G time=136s best=0.9071
+[mem] epoch=82 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 83][step 50/445] loss=0.3500 ce=0.0129 lovasz=0.1686 lr_bb=6.57e-05 lr_head=1.96e-04
+[epoch 83][step 100/445] loss=0.4858 ce=0.0295 lovasz=0.2282 lr_bb=6.56e-05 lr_head=1.96e-04
+[epoch 83][step 150/445] loss=0.3635 ce=0.0124 lovasz=0.1755 lr_bb=6.55e-05 lr_head=1.96e-04
+[epoch 83][step 200/445] loss=0.3560 ce=0.0143 lovasz=0.1709 lr_bb=6.55e-05 lr_head=1.96e-04
+[epoch 83][step 250/445] loss=0.5540 ce=0.0381 lovasz=0.2580 lr_bb=6.54e-05 lr_head=1.95e-04
+[epoch 83][step 300/445] loss=0.3708 ce=0.0195 lovasz=0.1756 lr_bb=6.53e-05 lr_head=1.95e-04
+[epoch 83][step 350/445] loss=0.3931 ce=0.0328 lovasz=0.1802 lr_bb=6.52e-05 lr_head=1.95e-04
+[epoch 83][step 400/445] loss=0.4325 ce=0.0327 lovasz=0.1999 lr_bb=6.51e-05 lr_head=1.95e-04
+[epoch 83] loss=0.3815 F1=0.9033 Rec=0.9041 Pre=0.9025 OA=0.9919 IoU=0.8237 Kappa=0.8991 params=2.926M flops=1.121G time=132s best=0.9071
+[mem] epoch=83 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 84][step 50/445] loss=0.4658 ce=0.0324 lovasz=0.2167 lr_bb=6.50e-05 lr_head=1.94e-04
+[epoch 84][step 100/445] loss=0.4189 ce=0.0300 lovasz=0.1945 lr_bb=6.49e-05 lr_head=1.94e-04
+[epoch 84][step 150/445] loss=0.5693 ce=0.0495 lovasz=0.2599 lr_bb=6.48e-05 lr_head=1.94e-04
+[epoch 84][step 200/445] loss=0.3863 ce=0.0430 lovasz=0.1716 lr_bb=6.47e-05 lr_head=1.93e-04
+[epoch 84][step 250/445] loss=0.7978 ce=0.0104 lovasz=0.3937 lr_bb=6.46e-05 lr_head=1.93e-04
+[epoch 84][step 300/445] loss=0.3450 ce=0.0386 lovasz=0.1532 lr_bb=6.45e-05 lr_head=1.93e-04
+[epoch 84][step 350/445] loss=0.5720 ce=0.0224 lovasz=0.2748 lr_bb=6.44e-05 lr_head=1.93e-04
+[epoch 84][step 400/445] loss=0.1304 ce=0.0129 lovasz=0.0587 lr_bb=6.44e-05 lr_head=1.92e-04
+[epoch 84] loss=0.3806 F1=0.9058 Rec=0.9033 Pre=0.9083 OA=0.9921 IoU=0.8277 Kappa=0.9016 params=2.926M flops=1.121G time=134s best=0.9071
+[mem] epoch=84 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 85][step 50/445] loss=0.6863 ce=0.0366 lovasz=0.3249 lr_bb=6.42e-05 lr_head=1.92e-04
+[epoch 85][step 100/445] loss=0.2536 ce=0.0177 lovasz=0.1179 lr_bb=6.41e-05 lr_head=1.92e-04
+[epoch 85][step 150/445] loss=0.3481 ce=0.0171 lovasz=0.1655 lr_bb=6.40e-05 lr_head=1.91e-04
+[epoch 85][step 200/445] loss=0.6117 ce=0.0343 lovasz=0.2887 lr_bb=6.39e-05 lr_head=1.91e-04
+[epoch 85][step 250/445] loss=0.2223 ce=0.0143 lovasz=0.1040 lr_bb=6.38e-05 lr_head=1.91e-04
+[epoch 85][step 300/445] loss=0.5741 ce=0.0181 lovasz=0.2780 lr_bb=6.38e-05 lr_head=1.91e-04
+[epoch 85][step 350/445] loss=0.4872 ce=0.0350 lovasz=0.2261 lr_bb=6.37e-05 lr_head=1.90e-04
+[epoch 85][step 400/445] loss=0.0837 ce=0.0062 lovasz=0.0387 lr_bb=6.36e-05 lr_head=1.90e-04
+[epoch 85] loss=0.3721 F1=0.9006 Rec=0.9108 Pre=0.8906 OA=0.9916 IoU=0.8192 Kappa=0.8962 params=2.926M flops=1.121G time=134s best=0.9071
+[mem] epoch=85 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 86][step 50/445] loss=0.4935 ce=0.0198 lovasz=0.2369 lr_bb=6.34e-05 lr_head=1.90e-04
+[epoch 86][step 100/445] loss=0.3307 ce=0.0264 lovasz=0.1522 lr_bb=6.33e-05 lr_head=1.89e-04
+[epoch 86][step 150/445] loss=0.2626 ce=0.0193 lovasz=0.1217 lr_bb=6.32e-05 lr_head=1.89e-04
+[epoch 86][step 200/445] loss=0.4131 ce=0.0413 lovasz=0.1859 lr_bb=6.32e-05 lr_head=1.89e-04
+[epoch 86][step 250/445] loss=0.3726 ce=0.0178 lovasz=0.1774 lr_bb=6.31e-05 lr_head=1.88e-04
+[epoch 86][step 300/445] loss=0.3725 ce=0.0372 lovasz=0.1677 lr_bb=6.30e-05 lr_head=1.88e-04
+[epoch 86][step 350/445] loss=0.2664 ce=0.0165 lovasz=0.1249 lr_bb=6.29e-05 lr_head=1.88e-04
+[epoch 86][step 400/445] loss=0.3900 ce=0.0333 lovasz=0.1784 lr_bb=6.28e-05 lr_head=1.88e-04
+[epoch 86] loss=0.3829 F1=0.9029 Rec=0.9042 Pre=0.9017 OA=0.9918 IoU=0.8230 Kappa=0.8986 params=2.926M flops=1.121G time=134s best=0.9071
+[mem] epoch=86 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 87][step 50/445] loss=0.4133 ce=0.0171 lovasz=0.1981 lr_bb=6.26e-05 lr_head=1.87e-04
+[epoch 87][step 100/445] loss=0.1590 ce=0.0062 lovasz=0.0764 lr_bb=6.26e-05 lr_head=1.87e-04
+[epoch 87][step 150/445] loss=0.4163 ce=0.0255 lovasz=0.1954 lr_bb=6.25e-05 lr_head=1.87e-04
+[epoch 87][step 200/445] loss=0.2381 ce=0.0156 lovasz=0.1113 lr_bb=6.24e-05 lr_head=1.86e-04
+[epoch 87][step 250/445] loss=0.1563 ce=0.0118 lovasz=0.0722 lr_bb=6.23e-05 lr_head=1.86e-04
+[epoch 87][step 300/445] loss=0.2735 ce=0.0208 lovasz=0.1263 lr_bb=6.22e-05 lr_head=1.86e-04
+[epoch 87][step 350/445] loss=0.3308 ce=0.0195 lovasz=0.1556 lr_bb=6.21e-05 lr_head=1.86e-04
+[epoch 87][step 400/445] loss=0.3376 ce=0.0125 lovasz=0.1626 lr_bb=6.20e-05 lr_head=1.85e-04
+[epoch 87] loss=0.3692 F1=0.9054 Rec=0.8992 Pre=0.9117 OA=0.9921 IoU=0.8271 Kappa=0.9013 params=2.926M flops=1.121G time=135s best=0.9071
+[mem] epoch=87 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 88][step 50/445] loss=0.6784 ce=0.0268 lovasz=0.3258 lr_bb=6.19e-05 lr_head=1.85e-04
+[epoch 88][step 100/445] loss=0.2181 ce=0.0123 lovasz=0.1029 lr_bb=6.18e-05 lr_head=1.85e-04
+[epoch 88][step 150/445] loss=0.6203 ce=0.0216 lovasz=0.2994 lr_bb=6.17e-05 lr_head=1.84e-04
+[epoch 88][step 200/445] loss=0.4604 ce=0.0094 lovasz=0.2255 lr_bb=6.16e-05 lr_head=1.84e-04
+[epoch 88][step 250/445] loss=0.3002 ce=0.0208 lovasz=0.1397 lr_bb=6.15e-05 lr_head=1.84e-04
+[epoch 88][step 300/445] loss=0.3587 ce=0.0179 lovasz=0.1704 lr_bb=6.14e-05 lr_head=1.84e-04
+[epoch 88][step 350/445] loss=0.3420 ce=0.0231 lovasz=0.1594 lr_bb=6.13e-05 lr_head=1.83e-04
+[epoch 88][step 400/445] loss=0.1263 ce=0.0118 lovasz=0.0573 lr_bb=6.13e-05 lr_head=1.83e-04
+[epoch 88] loss=0.3758 F1=0.9019 Rec=0.8966 Pre=0.9072 OA=0.9918 IoU=0.8213 Kappa=0.8976 params=2.926M flops=1.121G time=134s best=0.9071
+[mem] epoch=88 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 89][step 50/445] loss=0.2389 ce=0.0115 lovasz=0.1137 lr_bb=6.11e-05 lr_head=1.83e-04
+[epoch 89][step 100/445] loss=0.5468 ce=0.0193 lovasz=0.2637 lr_bb=6.10e-05 lr_head=1.82e-04
+[epoch 89][step 150/445] loss=0.8342 ce=0.0250 lovasz=0.4046 lr_bb=6.09e-05 lr_head=1.82e-04
+[epoch 89][step 200/445] loss=0.8537 ce=0.0284 lovasz=0.4126 lr_bb=6.08e-05 lr_head=1.82e-04
+[epoch 89][step 250/445] loss=0.7082 ce=0.0246 lovasz=0.3418 lr_bb=6.07e-05 lr_head=1.81e-04
+[epoch 89][step 300/445] loss=0.1562 ce=0.0189 lovasz=0.0687 lr_bb=6.07e-05 lr_head=1.81e-04
+[epoch 89][step 350/445] loss=0.6316 ce=0.0275 lovasz=0.3020 lr_bb=6.06e-05 lr_head=1.81e-04
+[epoch 89][step 400/445] loss=0.6000 ce=0.0182 lovasz=0.2909 lr_bb=6.05e-05 lr_head=1.81e-04
+[epoch 89] loss=0.3662 F1=0.9058 Rec=0.9002 Pre=0.9115 OA=0.9921 IoU=0.8278 Kappa=0.9017 params=2.926M flops=1.121G time=135s best=0.9071
+[mem] epoch=89 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 90][step 50/445] loss=0.4020 ce=0.0208 lovasz=0.1906 lr_bb=6.03e-05 lr_head=1.80e-04
+[epoch 90][step 100/445] loss=0.1958 ce=0.0197 lovasz=0.0880 lr_bb=6.02e-05 lr_head=1.80e-04
+[epoch 90][step 150/445] loss=0.6133 ce=0.0347 lovasz=0.2893 lr_bb=6.01e-05 lr_head=1.80e-04
+[epoch 90][step 200/445] loss=0.5905 ce=0.0496 lovasz=0.2704 lr_bb=6.01e-05 lr_head=1.79e-04
+[epoch 90][step 250/445] loss=0.2705 ce=0.0215 lovasz=0.1245 lr_bb=6.00e-05 lr_head=1.79e-04
+[epoch 90][step 300/445] loss=0.4785 ce=0.0239 lovasz=0.2273 lr_bb=5.99e-05 lr_head=1.79e-04
+[epoch 90][step 350/445] loss=0.4142 ce=0.0308 lovasz=0.1917 lr_bb=5.98e-05 lr_head=1.79e-04
+[epoch 90][step 400/445] loss=0.3631 ce=0.0275 lovasz=0.1678 lr_bb=5.97e-05 lr_head=1.78e-04
+[epoch 90] loss=0.3639 F1=0.9038 Rec=0.9131 Pre=0.8947 OA=0.9918 IoU=0.8245 Kappa=0.8996 params=2.926M flops=1.121G time=132s best=0.9071
+[mem] epoch=90 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 91][step 50/445] loss=0.5167 ce=0.0298 lovasz=0.2435 lr_bb=5.95e-05 lr_head=1.78e-04
+[epoch 91][step 100/445] loss=0.2775 ce=0.0144 lovasz=0.1316 lr_bb=5.94e-05 lr_head=1.78e-04
+[epoch 91][step 150/445] loss=0.4972 ce=0.0394 lovasz=0.2289 lr_bb=5.94e-05 lr_head=1.77e-04
+[epoch 91][step 200/445] loss=0.5297 ce=0.0172 lovasz=0.2563 lr_bb=5.93e-05 lr_head=1.77e-04
+[epoch 91][step 250/445] loss=0.4697 ce=0.0531 lovasz=0.2083 lr_bb=5.92e-05 lr_head=1.77e-04
+[epoch 91][step 300/445] loss=0.3187 ce=0.0127 lovasz=0.1530 lr_bb=5.91e-05 lr_head=1.76e-04
+[epoch 91][step 350/445] loss=0.2723 ce=0.0158 lovasz=0.1283 lr_bb=5.90e-05 lr_head=1.76e-04
+[epoch 91][step 400/445] loss=0.2506 ce=0.0173 lovasz=0.1166 lr_bb=5.89e-05 lr_head=1.76e-04
+[epoch 91] loss=0.3673 F1=0.9039 Rec=0.8958 Pre=0.9122 OA=0.9920 IoU=0.8247 Kappa=0.8998 params=2.926M flops=1.121G time=135s best=0.9071
+[mem] epoch=91 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 92][step 50/445] loss=0.1554 ce=0.0077 lovasz=0.0739 lr_bb=5.87e-05 lr_head=1.75e-04
+[epoch 92][step 100/445] loss=0.3118 ce=0.0173 lovasz=0.1473 lr_bb=5.87e-05 lr_head=1.75e-04
+[epoch 92][step 150/445] loss=0.3393 ce=0.0335 lovasz=0.1529 lr_bb=5.86e-05 lr_head=1.75e-04
+[epoch 92][step 200/445] loss=0.3954 ce=0.0271 lovasz=0.1842 lr_bb=5.85e-05 lr_head=1.75e-04
+[epoch 92][step 250/445] loss=0.1587 ce=0.0147 lovasz=0.0720 lr_bb=5.84e-05 lr_head=1.74e-04
+[epoch 92][step 300/445] loss=0.3698 ce=0.0184 lovasz=0.1757 lr_bb=5.83e-05 lr_head=1.74e-04
+[epoch 92][step 350/445] loss=0.2348 ce=0.0090 lovasz=0.1129 lr_bb=5.82e-05 lr_head=1.74e-04
+[epoch 92][step 400/445] loss=0.4228 ce=0.0300 lovasz=0.1964 lr_bb=5.81e-05 lr_head=1.74e-04
+[epoch 92] loss=0.3634 F1=0.9063 Rec=0.9079 Pre=0.9048 OA=0.9921 IoU=0.8287 Kappa=0.9022 params=2.926M flops=1.121G time=134s best=0.9071
+[mem] epoch=92 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 93][step 50/445] loss=0.8586 ce=0.0177 lovasz=0.4205 lr_bb=5.80e-05 lr_head=1.73e-04
+[epoch 93][step 100/445] loss=0.3420 ce=0.0270 lovasz=0.1575 lr_bb=5.79e-05 lr_head=1.73e-04
+[epoch 93][step 150/445] loss=0.1918 ce=0.0122 lovasz=0.0898 lr_bb=5.78e-05 lr_head=1.72e-04
+[epoch 93][step 200/445] loss=0.2920 ce=0.0295 lovasz=0.1313 lr_bb=5.77e-05 lr_head=1.72e-04
+[epoch 93][step 250/445] loss=0.2102 ce=0.0191 lovasz=0.0956 lr_bb=5.76e-05 lr_head=1.72e-04
+[epoch 93][step 300/445] loss=0.2379 ce=0.0205 lovasz=0.1087 lr_bb=5.75e-05 lr_head=1.72e-04
+[epoch 93][step 350/445] loss=0.6825 ce=0.0259 lovasz=0.3283 lr_bb=5.74e-05 lr_head=1.71e-04
+[epoch 93][step 400/445] loss=0.0951 ce=0.0068 lovasz=0.0442 lr_bb=5.73e-05 lr_head=1.71e-04
+[epoch 93] loss=0.3691 F1=0.9035 Rec=0.9077 Pre=0.8994 OA=0.9919 IoU=0.8240 Kappa=0.8993 params=2.926M flops=1.121G time=133s best=0.9071
+[mem] epoch=93 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 94][step 50/445] loss=0.4573 ce=0.0154 lovasz=0.2209 lr_bb=5.72e-05 lr_head=1.71e-04
+[epoch 94][step 100/445] loss=0.2625 ce=0.0193 lovasz=0.1216 lr_bb=5.71e-05 lr_head=1.70e-04
+[epoch 94][step 150/445] loss=0.3795 ce=0.0225 lovasz=0.1785 lr_bb=5.70e-05 lr_head=1.70e-04
+[epoch 94][step 200/445] loss=0.3188 ce=0.0130 lovasz=0.1529 lr_bb=5.69e-05 lr_head=1.70e-04
+[epoch 94][step 250/445] loss=0.3763 ce=0.0255 lovasz=0.1754 lr_bb=5.68e-05 lr_head=1.70e-04
+[epoch 94][step 300/445] loss=0.3661 ce=0.0156 lovasz=0.1752 lr_bb=5.67e-05 lr_head=1.69e-04
+[epoch 94][step 350/445] loss=0.3624 ce=0.0127 lovasz=0.1749 lr_bb=5.66e-05 lr_head=1.69e-04
+[epoch 94][step 400/445] loss=0.3905 ce=0.0230 lovasz=0.1838 lr_bb=5.65e-05 lr_head=1.69e-04
+[epoch 94] loss=0.3597 F1=0.9058 Rec=0.9025 Pre=0.9091 OA=0.9921 IoU=0.8278 Kappa=0.9017 params=2.926M flops=1.121G time=136s best=0.9071
+[mem] epoch=94 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 95][step 50/445] loss=0.4847 ce=0.0225 lovasz=0.2311 lr_bb=5.64e-05 lr_head=1.68e-04
+[epoch 95][step 100/445] loss=0.7376 ce=0.0243 lovasz=0.3567 lr_bb=5.63e-05 lr_head=1.68e-04
+[epoch 95][step 150/445] loss=0.1681 ce=0.0228 lovasz=0.0726 lr_bb=5.62e-05 lr_head=1.68e-04
+[epoch 95][step 200/445] loss=0.3823 ce=0.0253 lovasz=0.1785 lr_bb=5.61e-05 lr_head=1.67e-04
+[epoch 95][step 250/445] loss=0.1762 ce=0.0141 lovasz=0.0810 lr_bb=5.60e-05 lr_head=1.67e-04
+[epoch 95][step 300/445] loss=0.4055 ce=0.0091 lovasz=0.1982 lr_bb=5.59e-05 lr_head=1.67e-04
+[epoch 95][step 350/445] loss=0.2888 ce=0.0119 lovasz=0.1385 lr_bb=5.58e-05 lr_head=1.67e-04
+[epoch 95][step 400/445] loss=0.4825 ce=0.0251 lovasz=0.2287 lr_bb=5.58e-05 lr_head=1.66e-04
+[epoch 95] loss=0.3599 F1=0.9042 Rec=0.8993 Pre=0.9093 OA=0.9920 IoU=0.8252 Kappa=0.9001 params=2.926M flops=1.121G time=133s best=0.9071
+[mem] epoch=95 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 96][step 50/445] loss=0.2926 ce=0.0166 lovasz=0.1380 lr_bb=5.56e-05 lr_head=1.66e-04
+[epoch 96][step 100/445] loss=0.3867 ce=0.0203 lovasz=0.1832 lr_bb=5.55e-05 lr_head=1.66e-04
+[epoch 96][step 150/445] loss=0.2884 ce=0.0185 lovasz=0.1349 lr_bb=5.54e-05 lr_head=1.65e-04
+[epoch 96][step 200/445] loss=0.4104 ce=0.0259 lovasz=0.1923 lr_bb=5.53e-05 lr_head=1.65e-04
+[epoch 96][step 250/445] loss=0.3642 ce=0.0134 lovasz=0.1754 lr_bb=5.52e-05 lr_head=1.65e-04
+[epoch 96][step 300/445] loss=0.3070 ce=0.0193 lovasz=0.1439 lr_bb=5.51e-05 lr_head=1.65e-04
+[epoch 96][step 350/445] loss=0.2916 ce=0.0252 lovasz=0.1332 lr_bb=5.51e-05 lr_head=1.64e-04
+[epoch 96][step 400/445] loss=0.6876 ce=0.0271 lovasz=0.3302 lr_bb=5.50e-05 lr_head=1.64e-04
+[epoch 96] loss=0.3608 F1=0.9021 Rec=0.8995 Pre=0.9048 OA=0.9918 IoU=0.8217 Kappa=0.8979 params=2.926M flops=1.121G time=136s best=0.9071
+[mem] epoch=96 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 97][step 50/445] loss=0.3312 ce=0.0348 lovasz=0.1482 lr_bb=5.48e-05 lr_head=1.63e-04
+[epoch 97][step 100/445] loss=0.2999 ce=0.0219 lovasz=0.1390 lr_bb=5.47e-05 lr_head=1.63e-04
+[epoch 97][step 150/445] loss=0.4786 ce=0.0107 lovasz=0.2340 lr_bb=5.46e-05 lr_head=1.63e-04
+[epoch 97][step 200/445] loss=0.3460 ce=0.0366 lovasz=0.1547 lr_bb=5.45e-05 lr_head=1.63e-04
+[epoch 97][step 250/445] loss=0.2940 ce=0.0262 lovasz=0.1339 lr_bb=5.44e-05 lr_head=1.62e-04
+[epoch 97][step 300/445] loss=0.4808 ce=0.0263 lovasz=0.2273 lr_bb=5.43e-05 lr_head=1.62e-04
+[epoch 97][step 350/445] loss=0.2225 ce=0.0128 lovasz=0.1048 lr_bb=5.43e-05 lr_head=1.62e-04
+[epoch 97][step 400/445] loss=0.1639 ce=0.0052 lovasz=0.0794 lr_bb=5.42e-05 lr_head=1.62e-04
+[epoch 97] loss=0.3504 F1=0.9066 Rec=0.9063 Pre=0.9070 OA=0.9922 IoU=0.8292 Kappa=0.9025 params=2.926M flops=1.121G time=131s best=0.9071
+[mem] epoch=97 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 98][step 50/445] loss=0.1546 ce=0.0129 lovasz=0.0708 lr_bb=5.40e-05 lr_head=1.61e-04
+[epoch 98][step 100/445] loss=0.5500 ce=0.0297 lovasz=0.2602 lr_bb=5.39e-05 lr_head=1.61e-04
+[epoch 98][step 150/445] loss=0.4257 ce=0.0346 lovasz=0.1955 lr_bb=5.38e-05 lr_head=1.61e-04
+[epoch 98][step 200/445] loss=0.3095 ce=0.0224 lovasz=0.1436 lr_bb=5.37e-05 lr_head=1.60e-04
+[epoch 98][step 250/445] loss=0.2357 ce=0.0078 lovasz=0.1139 lr_bb=5.36e-05 lr_head=1.60e-04
+[epoch 98][step 300/445] loss=0.3227 ce=0.0161 lovasz=0.1533 lr_bb=5.36e-05 lr_head=1.60e-04
+[epoch 98][step 350/445] loss=0.3569 ce=0.0225 lovasz=0.1672 lr_bb=5.35e-05 lr_head=1.59e-04
+[epoch 98][step 400/445] loss=0.1482 ce=0.0071 lovasz=0.0706 lr_bb=5.34e-05 lr_head=1.59e-04
+[epoch 98] loss=0.3544 F1=0.9011 Rec=0.9137 Pre=0.8888 OA=0.9916 IoU=0.8200 Kappa=0.8967 params=2.926M flops=1.121G time=136s best=0.9071
+[mem] epoch=98 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 99][step 50/445] loss=0.3161 ce=0.0213 lovasz=0.1474 lr_bb=5.32e-05 lr_head=1.59e-04
+[epoch 99][step 100/445] loss=0.2954 ce=0.0104 lovasz=0.1425 lr_bb=5.31e-05 lr_head=1.58e-04
+[epoch 99][step 150/445] loss=0.2275 ce=0.0170 lovasz=0.1052 lr_bb=5.30e-05 lr_head=1.58e-04
+[epoch 99][step 200/445] loss=0.3846 ce=0.0247 lovasz=0.1800 lr_bb=5.29e-05 lr_head=1.58e-04
+[epoch 99][step 250/445] loss=0.3644 ce=0.0249 lovasz=0.1698 lr_bb=5.28e-05 lr_head=1.58e-04
+[epoch 99][step 300/445] loss=0.5354 ce=0.0176 lovasz=0.2589 lr_bb=5.28e-05 lr_head=1.57e-04
+[epoch 99][step 350/445] loss=0.3767 ce=0.0301 lovasz=0.1733 lr_bb=5.27e-05 lr_head=1.57e-04
+[epoch 99][step 400/445] loss=0.3374 ce=0.0136 lovasz=0.1619 lr_bb=5.26e-05 lr_head=1.57e-04
+[epoch 99] loss=0.3518 F1=0.9070 Rec=0.9056 Pre=0.9083 OA=0.9922 IoU=0.8298 Kappa=0.9029 params=2.926M flops=1.121G time=133s best=0.9071
+[mem] epoch=99 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 100][step 50/445] loss=0.1673 ce=0.0126 lovasz=0.0774 lr_bb=5.24e-05 lr_head=1.56e-04
+[epoch 100][step 100/445] loss=0.2660 ce=0.0220 lovasz=0.1220 lr_bb=5.23e-05 lr_head=1.56e-04
+[epoch 100][step 150/445] loss=0.2752 ce=0.0208 lovasz=0.1272 lr_bb=5.22e-05 lr_head=1.56e-04
+[epoch 100][step 200/445] loss=0.4967 ce=0.0333 lovasz=0.2317 lr_bb=5.21e-05 lr_head=1.55e-04
+[epoch 100][step 250/445] loss=0.4058 ce=0.0257 lovasz=0.1900 lr_bb=5.20e-05 lr_head=1.55e-04
+[epoch 100][step 300/445] loss=0.6197 ce=0.0307 lovasz=0.2945 lr_bb=5.20e-05 lr_head=1.55e-04
+[epoch 100][step 350/445] loss=0.3143 ce=0.0256 lovasz=0.1444 lr_bb=5.19e-05 lr_head=1.55e-04
+[epoch 100][step 400/445] loss=0.4387 ce=0.0165 lovasz=0.2111 lr_bb=5.18e-05 lr_head=1.54e-04
+[epoch 100] loss=0.3439 F1=0.9060 Rec=0.8991 Pre=0.9131 OA=0.9922 IoU=0.8282 Kappa=0.9020 params=2.926M flops=1.121G time=135s best=0.9071
+[mem] epoch=100 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 101][step 50/445] loss=0.1606 ce=0.0152 lovasz=0.0727 lr_bb=5.16e-05 lr_head=1.54e-04
+[epoch 101][step 100/445] loss=0.2123 ce=0.0220 lovasz=0.0952 lr_bb=5.15e-05 lr_head=1.54e-04
+[epoch 101][step 150/445] loss=0.2775 ce=0.0137 lovasz=0.1319 lr_bb=5.14e-05 lr_head=1.53e-04
+[epoch 101][step 200/445] loss=0.2864 ce=0.0251 lovasz=0.1306 lr_bb=5.13e-05 lr_head=1.53e-04
+[epoch 101][step 250/445] loss=0.2667 ce=0.0257 lovasz=0.1205 lr_bb=5.12e-05 lr_head=1.53e-04
+[epoch 101][step 300/445] loss=0.3685 ce=0.0269 lovasz=0.1708 lr_bb=5.12e-05 lr_head=1.52e-04
+[epoch 101][step 350/445] loss=0.3538 ce=0.0205 lovasz=0.1666 lr_bb=5.11e-05 lr_head=1.52e-04
+[epoch 101][step 400/445] loss=0.2383 ce=0.0149 lovasz=0.1117 lr_bb=5.10e-05 lr_head=1.52e-04
+[epoch 101] loss=0.3528 F1=0.9056 Rec=0.9012 Pre=0.9099 OA=0.9921 IoU=0.8274 Kappa=0.9014 params=2.926M flops=1.121G time=133s best=0.9071
+[mem] epoch=101 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 102][step 50/445] loss=0.3627 ce=0.0194 lovasz=0.1717 lr_bb=5.08e-05 lr_head=1.51e-04
+[epoch 102][step 100/445] loss=0.4929 ce=0.0262 lovasz=0.2333 lr_bb=5.07e-05 lr_head=1.51e-04
+[epoch 102][step 150/445] loss=0.5794 ce=0.0270 lovasz=0.2762 lr_bb=5.06e-05 lr_head=1.51e-04
+[epoch 102][step 200/445] loss=0.3589 ce=0.0280 lovasz=0.1654 lr_bb=5.05e-05 lr_head=1.51e-04
+[epoch 102][step 250/445] loss=0.4268 ce=0.0262 lovasz=0.2003 lr_bb=5.05e-05 lr_head=1.50e-04
+[epoch 102][step 300/445] loss=0.5415 ce=0.0305 lovasz=0.2555 lr_bb=5.04e-05 lr_head=1.50e-04
+[epoch 102][step 350/445] loss=0.3009 ce=0.0160 lovasz=0.1425 lr_bb=5.03e-05 lr_head=1.50e-04
+[epoch 102][step 400/445] loss=0.5526 ce=0.0245 lovasz=0.2640 lr_bb=5.02e-05 lr_head=1.50e-04
+[epoch 102] loss=0.3450 F1=0.9050 Rec=0.8999 Pre=0.9102 OA=0.9921 IoU=0.8265 Kappa=0.9009 params=2.926M flops=1.121G time=135s best=0.9071
+[mem] epoch=102 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 103][step 50/445] loss=0.5610 ce=0.0281 lovasz=0.2664 lr_bb=5.00e-05 lr_head=1.49e-04
+[epoch 103][step 100/445] loss=0.2907 ce=0.0227 lovasz=0.1340 lr_bb=4.99e-05 lr_head=1.49e-04
+[epoch 103][step 150/445] loss=0.8288 ce=0.0277 lovasz=0.4005 lr_bb=4.98e-05 lr_head=1.48e-04
+[epoch 103][step 200/445] loss=0.5246 ce=0.0163 lovasz=0.2541 lr_bb=4.97e-05 lr_head=1.48e-04
+[epoch 103][step 250/445] loss=0.2787 ce=0.0220 lovasz=0.1284 lr_bb=4.97e-05 lr_head=1.48e-04
+[epoch 103][step 300/445] loss=0.2925 ce=0.0268 lovasz=0.1328 lr_bb=4.96e-05 lr_head=1.48e-04
+[epoch 103][step 350/445] loss=0.4171 ce=0.0367 lovasz=0.1902 lr_bb=4.95e-05 lr_head=1.47e-04
+[epoch 103][step 400/445] loss=0.2876 ce=0.0180 lovasz=0.1348 lr_bb=4.94e-05 lr_head=1.47e-04
+[epoch 103] loss=0.3450 F1=0.9042 Rec=0.8988 Pre=0.9097 OA=0.9920 IoU=0.8252 Kappa=0.9001 params=2.926M flops=1.121G time=134s best=0.9071
+[mem] epoch=103 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 104][step 50/445] loss=0.3362 ce=0.0301 lovasz=0.1530 lr_bb=4.92e-05 lr_head=1.47e-04
+[epoch 104][step 100/445] loss=0.3920 ce=0.0189 lovasz=0.1865 lr_bb=4.91e-05 lr_head=1.46e-04
+[epoch 104][step 150/445] loss=0.1976 ce=0.0126 lovasz=0.0925 lr_bb=4.90e-05 lr_head=1.46e-04
+[epoch 104][step 200/445] loss=0.3491 ce=0.0174 lovasz=0.1658 lr_bb=4.89e-05 lr_head=1.46e-04
+[epoch 104][step 250/445] loss=0.1566 ce=0.0115 lovasz=0.0725 lr_bb=4.89e-05 lr_head=1.46e-04
+[epoch 104][step 300/445] loss=0.3161 ce=0.0294 lovasz=0.1433 lr_bb=4.88e-05 lr_head=1.45e-04
+[epoch 104][step 350/445] loss=0.2133 ce=0.0194 lovasz=0.0970 lr_bb=4.87e-05 lr_head=1.45e-04
+[epoch 104][step 400/445] loss=0.5378 ce=0.0203 lovasz=0.2588 lr_bb=4.86e-05 lr_head=1.45e-04
+[epoch 104] loss=0.3389 F1=0.9077 Rec=0.9011 Pre=0.9143 OA=0.9923 IoU=0.8309 Kappa=0.9037 params=2.926M flops=1.121G time=134s best=0.9077
+[mem] epoch=104 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 105][step 50/445] loss=0.5981 ce=0.0221 lovasz=0.2880 lr_bb=4.84e-05 lr_head=1.44e-04
+[epoch 105][step 100/445] loss=0.2268 ce=0.0110 lovasz=0.1079 lr_bb=4.83e-05 lr_head=1.44e-04
+[epoch 105][step 150/445] loss=0.1189 ce=0.0036 lovasz=0.0577 lr_bb=4.82e-05 lr_head=1.44e-04
+[epoch 105][step 200/445] loss=0.2560 ce=0.0203 lovasz=0.1179 lr_bb=4.82e-05 lr_head=1.43e-04
+[epoch 105][step 250/445] loss=0.2010 ce=0.0103 lovasz=0.0953 lr_bb=4.81e-05 lr_head=1.43e-04
+[epoch 105][step 300/445] loss=0.2511 ce=0.0159 lovasz=0.1176 lr_bb=4.80e-05 lr_head=1.43e-04
+[epoch 105][step 350/445] loss=0.3099 ce=0.0262 lovasz=0.1418 lr_bb=4.79e-05 lr_head=1.43e-04
+[epoch 105][step 400/445] loss=0.6387 ce=0.0160 lovasz=0.3113 lr_bb=4.78e-05 lr_head=1.42e-04
+[epoch 105] loss=0.3449 F1=0.9070 Rec=0.8999 Pre=0.9142 OA=0.9923 IoU=0.8298 Kappa=0.9030 params=2.926M flops=1.121G time=133s best=0.9077
+[mem] epoch=105 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 106][step 50/445] loss=0.5900 ce=0.0453 lovasz=0.2723 lr_bb=4.76e-05 lr_head=1.42e-04
+[epoch 106][step 100/445] loss=0.4698 ce=0.0273 lovasz=0.2212 lr_bb=4.75e-05 lr_head=1.42e-04
+[epoch 106][step 150/445] loss=0.3643 ce=0.0239 lovasz=0.1702 lr_bb=4.74e-05 lr_head=1.41e-04
+[epoch 106][step 200/445] loss=0.0714 ce=0.0029 lovasz=0.0343 lr_bb=4.74e-05 lr_head=1.41e-04
+[epoch 106][step 250/445] loss=0.3383 ce=0.0297 lovasz=0.1543 lr_bb=4.73e-05 lr_head=1.41e-04
+[epoch 106][step 300/445] loss=0.3779 ce=0.0276 lovasz=0.1751 lr_bb=4.72e-05 lr_head=1.40e-04
+[epoch 106][step 350/445] loss=0.3330 ce=0.0118 lovasz=0.1606 lr_bb=4.71e-05 lr_head=1.40e-04
+[epoch 106][step 400/445] loss=0.4234 ce=0.0215 lovasz=0.2009 lr_bb=4.70e-05 lr_head=1.40e-04
+[epoch 106] loss=0.3402 F1=0.9077 Rec=0.9014 Pre=0.9140 OA=0.9923 IoU=0.8310 Kappa=0.9037 params=2.926M flops=1.121G time=134s best=0.9077
+[mem] epoch=106 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 107][step 50/445] loss=0.3904 ce=0.0118 lovasz=0.1893 lr_bb=4.68e-05 lr_head=1.39e-04
+[epoch 107][step 100/445] loss=0.4860 ce=0.0125 lovasz=0.2367 lr_bb=4.67e-05 lr_head=1.39e-04
+[epoch 107][step 150/445] loss=0.3624 ce=0.0238 lovasz=0.1693 lr_bb=4.66e-05 lr_head=1.39e-04
+[epoch 107][step 200/445] loss=0.3930 ce=0.0246 lovasz=0.1842 lr_bb=4.66e-05 lr_head=1.39e-04
+[epoch 107][step 250/445] loss=0.5248 ce=0.0255 lovasz=0.2497 lr_bb=4.65e-05 lr_head=1.38e-04
+[epoch 107][step 300/445] loss=0.2226 ce=0.0157 lovasz=0.1035 lr_bb=4.64e-05 lr_head=1.38e-04
+[epoch 107][step 350/445] loss=0.3117 ce=0.0131 lovasz=0.1493 lr_bb=4.63e-05 lr_head=1.38e-04
+[epoch 107][step 400/445] loss=0.5652 ce=0.0208 lovasz=0.2722 lr_bb=4.62e-05 lr_head=1.38e-04
+[epoch 107] loss=0.3389 F1=0.9060 Rec=0.9080 Pre=0.9041 OA=0.9921 IoU=0.8282 Kappa=0.9019 params=2.926M flops=1.121G time=134s best=0.9077
+[mem] epoch=107 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 108][step 50/445] loss=0.2838 ce=0.0223 lovasz=0.1308 lr_bb=4.60e-05 lr_head=1.37e-04
+[epoch 108][step 100/445] loss=0.1778 ce=0.0061 lovasz=0.0858 lr_bb=4.59e-05 lr_head=1.37e-04
+[epoch 108][step 150/445] loss=0.3058 ce=0.0175 lovasz=0.1442 lr_bb=4.59e-05 lr_head=1.36e-04
+[epoch 108][step 200/445] loss=0.2178 ce=0.0114 lovasz=0.1032 lr_bb=4.58e-05 lr_head=1.36e-04
+[epoch 108][step 250/445] loss=0.3480 ce=0.0167 lovasz=0.1656 lr_bb=4.57e-05 lr_head=1.36e-04
+[epoch 108][step 300/445] loss=0.2113 ce=0.0130 lovasz=0.0992 lr_bb=4.56e-05 lr_head=1.36e-04
+[epoch 108][step 350/445] loss=0.2041 ce=0.0232 lovasz=0.0905 lr_bb=4.55e-05 lr_head=1.35e-04
+[epoch 108][step 400/445] loss=0.6040 ce=0.0407 lovasz=0.2816 lr_bb=4.54e-05 lr_head=1.35e-04
+[epoch 108] loss=0.3394 F1=0.9059 Rec=0.9020 Pre=0.9099 OA=0.9921 IoU=0.8280 Kappa=0.9018 params=2.926M flops=1.121G time=133s best=0.9077
+[mem] epoch=108 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 109][step 50/445] loss=0.3810 ce=0.0270 lovasz=0.1770 lr_bb=4.52e-05 lr_head=1.35e-04
+[epoch 109][step 100/445] loss=0.6285 ce=0.0195 lovasz=0.3045 lr_bb=4.51e-05 lr_head=1.34e-04
+[epoch 109][step 150/445] loss=0.4997 ce=0.0116 lovasz=0.2441 lr_bb=4.51e-05 lr_head=1.34e-04
+[epoch 109][step 200/445] loss=0.2019 ce=0.0215 lovasz=0.0902 lr_bb=4.50e-05 lr_head=1.34e-04
+[epoch 109][step 250/445] loss=0.4313 ce=0.0274 lovasz=0.2019 lr_bb=4.49e-05 lr_head=1.34e-04
+[epoch 109][step 300/445] loss=0.3341 ce=0.0385 lovasz=0.1478 lr_bb=4.48e-05 lr_head=1.33e-04
+[epoch 109][step 350/445] loss=0.4264 ce=0.0374 lovasz=0.1945 lr_bb=4.47e-05 lr_head=1.33e-04
+[epoch 109][step 400/445] loss=0.3422 ce=0.0212 lovasz=0.1605 lr_bb=4.46e-05 lr_head=1.33e-04
+[epoch 109] loss=0.3339 F1=0.9047 Rec=0.9041 Pre=0.9053 OA=0.9920 IoU=0.8259 Kappa=0.9005 params=2.926M flops=1.121G time=134s best=0.9077
+[mem] epoch=109 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 110][step 50/445] loss=0.4004 ce=0.0195 lovasz=0.1905 lr_bb=4.44e-05 lr_head=1.32e-04
+[epoch 110][step 100/445] loss=0.1249 ce=0.0048 lovasz=0.0601 lr_bb=4.44e-05 lr_head=1.32e-04
+[epoch 110][step 150/445] loss=0.3516 ce=0.0313 lovasz=0.1601 lr_bb=4.43e-05 lr_head=1.32e-04
+[epoch 110][step 200/445] loss=0.4106 ce=0.0245 lovasz=0.1931 lr_bb=4.42e-05 lr_head=1.31e-04
+[epoch 110][step 250/445] loss=0.2875 ce=0.0279 lovasz=0.1298 lr_bb=4.41e-05 lr_head=1.31e-04
+[epoch 110][step 300/445] loss=0.2643 ce=0.0221 lovasz=0.1211 lr_bb=4.40e-05 lr_head=1.31e-04
+[epoch 110][step 350/445] loss=0.1200 ce=0.0087 lovasz=0.0557 lr_bb=4.39e-05 lr_head=1.31e-04
+[epoch 110][step 400/445] loss=0.7751 ce=0.0355 lovasz=0.3698 lr_bb=4.38e-05 lr_head=1.30e-04
+[epoch 110] loss=0.3375 F1=0.9053 Rec=0.9072 Pre=0.9035 OA=0.9920 IoU=0.8270 Kappa=0.9012 params=2.926M flops=1.121G time=133s best=0.9077
+[mem] epoch=110 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 111][step 50/445] loss=0.3398 ce=0.0283 lovasz=0.1557 lr_bb=4.37e-05 lr_head=1.30e-04
+[epoch 111][step 100/445] loss=0.1501 ce=0.0142 lovasz=0.0680 lr_bb=4.36e-05 lr_head=1.30e-04
+[epoch 111][step 150/445] loss=0.5269 ce=0.0302 lovasz=0.2483 lr_bb=4.35e-05 lr_head=1.29e-04
+[epoch 111][step 200/445] loss=0.2152 ce=0.0099 lovasz=0.1027 lr_bb=4.34e-05 lr_head=1.29e-04
+[epoch 111][step 250/445] loss=0.2588 ce=0.0080 lovasz=0.1254 lr_bb=4.33e-05 lr_head=1.29e-04
+[epoch 111][step 300/445] loss=0.3000 ce=0.0171 lovasz=0.1415 lr_bb=4.32e-05 lr_head=1.28e-04
+[epoch 111][step 350/445] loss=0.1486 ce=0.0143 lovasz=0.0671 lr_bb=4.31e-05 lr_head=1.28e-04
+[epoch 111][step 400/445] loss=0.3621 ce=0.0083 lovasz=0.1769 lr_bb=4.30e-05 lr_head=1.28e-04
+[epoch 111] loss=0.3337 F1=0.9047 Rec=0.9136 Pre=0.8959 OA=0.9919 IoU=0.8259 Kappa=0.9004 params=2.926M flops=1.121G time=134s best=0.9077
+[mem] epoch=111 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 112][step 50/445] loss=0.2905 ce=0.0186 lovasz=0.1360 lr_bb=4.29e-05 lr_head=1.27e-04
+[epoch 112][step 100/445] loss=0.1826 ce=0.0155 lovasz=0.0836 lr_bb=4.28e-05 lr_head=1.27e-04
+[epoch 112][step 150/445] loss=0.5271 ce=0.0341 lovasz=0.2465 lr_bb=4.27e-05 lr_head=1.27e-04
+[epoch 112][step 200/445] loss=0.3346 ce=0.0229 lovasz=0.1559 lr_bb=4.26e-05 lr_head=1.27e-04
+[epoch 112][step 250/445] loss=0.3379 ce=0.0363 lovasz=0.1508 lr_bb=4.25e-05 lr_head=1.26e-04
+[epoch 112][step 300/445] loss=0.2629 ce=0.0135 lovasz=0.1247 lr_bb=4.24e-05 lr_head=1.26e-04
+[epoch 112][step 350/445] loss=0.2104 ce=0.0190 lovasz=0.0957 lr_bb=4.23e-05 lr_head=1.26e-04
+[epoch 112][step 400/445] loss=0.5642 ce=0.0170 lovasz=0.2736 lr_bb=4.22e-05 lr_head=1.26e-04
+[epoch 112] loss=0.3303 F1=0.9058 Rec=0.9096 Pre=0.9020 OA=0.9921 IoU=0.8278 Kappa=0.9016 params=2.926M flops=1.121G time=133s best=0.9077
+[mem] epoch=112 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 113][step 50/445] loss=0.1902 ce=0.0175 lovasz=0.0863 lr_bb=4.21e-05 lr_head=1.25e-04
+[epoch 113][step 100/445] loss=0.2596 ce=0.0069 lovasz=0.1264 lr_bb=4.20e-05 lr_head=1.25e-04
+[epoch 113][step 150/445] loss=0.2378 ce=0.0109 lovasz=0.1135 lr_bb=4.19e-05 lr_head=1.25e-04
+[epoch 113][step 200/445] loss=0.2968 ce=0.0218 lovasz=0.1375 lr_bb=4.18e-05 lr_head=1.24e-04
+[epoch 113][step 250/445] loss=0.3058 ce=0.0075 lovasz=0.1491 lr_bb=4.17e-05 lr_head=1.24e-04
+[epoch 113][step 300/445] loss=0.1280 ce=0.0176 lovasz=0.0552 lr_bb=4.16e-05 lr_head=1.24e-04
+[epoch 113][step 350/445] loss=0.3572 ce=0.0299 lovasz=0.1636 lr_bb=4.16e-05 lr_head=1.23e-04
+[epoch 113][step 400/445] loss=0.3811 ce=0.0281 lovasz=0.1765 lr_bb=4.15e-05 lr_head=1.23e-04
+[epoch 113] loss=0.3277 F1=0.9041 Rec=0.9075 Pre=0.9007 OA=0.9919 IoU=0.8249 Kappa=0.8998 params=2.926M flops=1.121G time=135s best=0.9077
+[mem] epoch=113 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 114][step 50/445] loss=0.3550 ce=0.0200 lovasz=0.1675 lr_bb=4.13e-05 lr_head=1.23e-04
+[epoch 114][step 100/445] loss=0.3711 ce=0.0212 lovasz=0.1749 lr_bb=4.12e-05 lr_head=1.22e-04
+[epoch 114][step 150/445] loss=0.4183 ce=0.0148 lovasz=0.2018 lr_bb=4.11e-05 lr_head=1.22e-04
+[epoch 114][step 200/445] loss=0.6630 ce=0.0169 lovasz=0.3230 lr_bb=4.10e-05 lr_head=1.22e-04
+[epoch 114][step 250/445] loss=0.2603 ce=0.0263 lovasz=0.1170 lr_bb=4.09e-05 lr_head=1.22e-04
+[epoch 114][step 300/445] loss=0.2429 ce=0.0222 lovasz=0.1103 lr_bb=4.09e-05 lr_head=1.21e-04
+[epoch 114][step 350/445] loss=0.0311 ce=0.0027 lovasz=0.0142 lr_bb=4.08e-05 lr_head=1.21e-04
+[epoch 114][step 400/445] loss=0.2352 ce=0.0179 lovasz=0.1086 lr_bb=4.07e-05 lr_head=1.21e-04
+[epoch 114] loss=0.3262 F1=0.9064 Rec=0.9080 Pre=0.9049 OA=0.9921 IoU=0.8289 Kappa=0.9023 params=2.926M flops=1.121G time=134s best=0.9077
+[mem] epoch=114 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 115][step 50/445] loss=0.3212 ce=0.0202 lovasz=0.1505 lr_bb=4.05e-05 lr_head=1.20e-04
+[epoch 115][step 100/445] loss=0.3014 ce=0.0164 lovasz=0.1425 lr_bb=4.04e-05 lr_head=1.20e-04
+[epoch 115][step 150/445] loss=0.2971 ce=0.0378 lovasz=0.1297 lr_bb=4.03e-05 lr_head=1.20e-04
+[epoch 115][step 200/445] loss=0.1121 ce=0.0074 lovasz=0.0523 lr_bb=4.02e-05 lr_head=1.20e-04
+[epoch 115][step 250/445] loss=0.2766 ce=0.0262 lovasz=0.1252 lr_bb=4.02e-05 lr_head=1.19e-04
+[epoch 115][step 300/445] loss=0.2543 ce=0.0089 lovasz=0.1227 lr_bb=4.01e-05 lr_head=1.19e-04
+[epoch 115][step 350/445] loss=0.3423 ce=0.0325 lovasz=0.1549 lr_bb=4.00e-05 lr_head=1.19e-04
+[epoch 115][step 400/445] loss=0.2096 ce=0.0166 lovasz=0.0965 lr_bb=3.99e-05 lr_head=1.18e-04
+[epoch 115] loss=0.3265 F1=0.9047 Rec=0.9016 Pre=0.9078 OA=0.9920 IoU=0.8260 Kappa=0.9005 params=2.926M flops=1.121G time=132s best=0.9077
+[mem] epoch=115 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 116][step 50/445] loss=0.5086 ce=0.0352 lovasz=0.2367 lr_bb=3.97e-05 lr_head=1.18e-04
+[epoch 116][step 100/445] loss=0.1358 ce=0.0119 lovasz=0.0620 lr_bb=3.96e-05 lr_head=1.18e-04
+[epoch 116][step 150/445] loss=0.3491 ce=0.0049 lovasz=0.1721 lr_bb=3.96e-05 lr_head=1.17e-04
+[epoch 116][step 200/445] loss=0.3457 ce=0.0198 lovasz=0.1630 lr_bb=3.95e-05 lr_head=1.17e-04
+[epoch 116][step 250/445] loss=0.3138 ce=0.0096 lovasz=0.1521 lr_bb=3.94e-05 lr_head=1.17e-04
+[epoch 116][step 300/445] loss=0.2837 ce=0.0161 lovasz=0.1338 lr_bb=3.93e-05 lr_head=1.17e-04
+[epoch 116][step 350/445] loss=0.4159 ce=0.0268 lovasz=0.1946 lr_bb=3.92e-05 lr_head=1.16e-04
+[epoch 116][step 400/445] loss=0.3655 ce=0.0350 lovasz=0.1653 lr_bb=3.91e-05 lr_head=1.16e-04
+[epoch 116] loss=0.3264 F1=0.9057 Rec=0.9062 Pre=0.9052 OA=0.9921 IoU=0.8277 Kappa=0.9016 params=2.926M flops=1.121G time=136s best=0.9077
+[mem] epoch=116 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 117][step 50/445] loss=0.3261 ce=0.0073 lovasz=0.1594 lr_bb=3.90e-05 lr_head=1.16e-04
+[epoch 117][step 100/445] loss=0.2752 ce=0.0203 lovasz=0.1274 lr_bb=3.89e-05 lr_head=1.15e-04
+[epoch 117][step 150/445] loss=0.4862 ce=0.0345 lovasz=0.2259 lr_bb=3.88e-05 lr_head=1.15e-04
+[epoch 117][step 200/445] loss=0.5330 ce=0.0213 lovasz=0.2558 lr_bb=3.87e-05 lr_head=1.15e-04
+[epoch 117][step 250/445] loss=0.3432 ce=0.0335 lovasz=0.1549 lr_bb=3.86e-05 lr_head=1.15e-04
+[epoch 117][step 300/445] loss=0.4084 ce=0.0120 lovasz=0.1982 lr_bb=3.85e-05 lr_head=1.14e-04
+[epoch 117][step 350/445] loss=0.2668 ce=0.0239 lovasz=0.1215 lr_bb=3.84e-05 lr_head=1.14e-04
+[epoch 117][step 400/445] loss=0.4505 ce=0.0115 lovasz=0.2195 lr_bb=3.83e-05 lr_head=1.14e-04
+[epoch 117] loss=0.3267 F1=0.9062 Rec=0.9076 Pre=0.9049 OA=0.9921 IoU=0.8285 Kappa=0.9021 params=2.926M flops=1.121G time=132s best=0.9077
+[mem] epoch=117 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 118][step 50/445] loss=0.1428 ce=0.0036 lovasz=0.0696 lr_bb=3.82e-05 lr_head=1.13e-04
+[epoch 118][step 100/445] loss=0.2600 ce=0.0138 lovasz=0.1231 lr_bb=3.81e-05 lr_head=1.13e-04
+[epoch 118][step 150/445] loss=0.2418 ce=0.0298 lovasz=0.1060 lr_bb=3.80e-05 lr_head=1.13e-04
+[epoch 118][step 200/445] loss=0.4349 ce=0.0306 lovasz=0.2022 lr_bb=3.79e-05 lr_head=1.13e-04
+[epoch 118][step 250/445] loss=0.4077 ce=0.0327 lovasz=0.1875 lr_bb=3.78e-05 lr_head=1.12e-04
+[epoch 118][step 300/445] loss=0.2936 ce=0.0119 lovasz=0.1408 lr_bb=3.77e-05 lr_head=1.12e-04
+[epoch 118][step 350/445] loss=0.2463 ce=0.0232 lovasz=0.1115 lr_bb=3.77e-05 lr_head=1.12e-04
+[epoch 118][step 400/445] loss=0.5158 ce=0.0388 lovasz=0.2385 lr_bb=3.76e-05 lr_head=1.11e-04
+[epoch 118] loss=0.3205 F1=0.9063 Rec=0.9083 Pre=0.9043 OA=0.9921 IoU=0.8287 Kappa=0.9022 params=2.926M flops=1.121G time=135s best=0.9077
+[mem] epoch=118 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 119][step 50/445] loss=0.2273 ce=0.0053 lovasz=0.1110 lr_bb=3.74e-05 lr_head=1.11e-04
+[epoch 119][step 100/445] loss=0.3170 ce=0.0234 lovasz=0.1468 lr_bb=3.73e-05 lr_head=1.11e-04
+[epoch 119][step 150/445] loss=0.3958 ce=0.0171 lovasz=0.1894 lr_bb=3.72e-05 lr_head=1.10e-04
+[epoch 119][step 200/445] loss=0.2478 ce=0.0075 lovasz=0.1201 lr_bb=3.72e-05 lr_head=1.10e-04
+[epoch 119][step 250/445] loss=0.2657 ce=0.0224 lovasz=0.1216 lr_bb=3.71e-05 lr_head=1.10e-04
+[epoch 119][step 300/445] loss=0.3620 ce=0.0276 lovasz=0.1672 lr_bb=3.70e-05 lr_head=1.10e-04
+[epoch 119][step 350/445] loss=0.2897 ce=0.0229 lovasz=0.1334 lr_bb=3.69e-05 lr_head=1.09e-04
+[epoch 119][step 400/445] loss=0.1250 ce=0.0128 lovasz=0.0561 lr_bb=3.68e-05 lr_head=1.09e-04
+[epoch 119] loss=0.3238 F1=0.9060 Rec=0.9043 Pre=0.9077 OA=0.9921 IoU=0.8282 Kappa=0.9019 params=2.926M flops=1.121G time=131s best=0.9077
+[mem] epoch=119 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 120][step 50/445] loss=0.2570 ce=0.0155 lovasz=0.1208 lr_bb=3.66e-05 lr_head=1.09e-04
+[epoch 120][step 100/445] loss=0.2721 ce=0.0275 lovasz=0.1223 lr_bb=3.66e-05 lr_head=1.08e-04
+[epoch 120][step 150/445] loss=0.2386 ce=0.0131 lovasz=0.1128 lr_bb=3.65e-05 lr_head=1.08e-04
+[epoch 120][step 200/445] loss=0.5761 ce=0.0237 lovasz=0.2762 lr_bb=3.64e-05 lr_head=1.08e-04
+[epoch 120][step 250/445] loss=0.4258 ce=0.0198 lovasz=0.2030 lr_bb=3.63e-05 lr_head=1.08e-04
+[epoch 120][step 300/445] loss=0.2214 ce=0.0150 lovasz=0.1032 lr_bb=3.62e-05 lr_head=1.07e-04
+[epoch 120][step 350/445] loss=0.2860 ce=0.0150 lovasz=0.1355 lr_bb=3.61e-05 lr_head=1.07e-04
+[epoch 120][step 400/445] loss=0.3649 ce=0.0270 lovasz=0.1690 lr_bb=3.60e-05 lr_head=1.07e-04
+[epoch 120] loss=0.3191 F1=0.9041 Rec=0.9081 Pre=0.9000 OA=0.9919 IoU=0.8249 Kappa=0.8998 params=2.926M flops=1.121G time=135s best=0.9077
+[mem] epoch=120 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 121][step 50/445] loss=0.2130 ce=0.0144 lovasz=0.0993 lr_bb=3.59e-05 lr_head=1.06e-04
+[epoch 121][step 100/445] loss=0.4864 ce=0.0235 lovasz=0.2315 lr_bb=3.58e-05 lr_head=1.06e-04
+[epoch 121][step 150/445] loss=0.2462 ce=0.0197 lovasz=0.1133 lr_bb=3.57e-05 lr_head=1.06e-04
+[epoch 121][step 200/445] loss=0.3258 ce=0.0168 lovasz=0.1545 lr_bb=3.56e-05 lr_head=1.06e-04
+[epoch 121][step 250/445] loss=0.3418 ce=0.0281 lovasz=0.1569 lr_bb=3.55e-05 lr_head=1.05e-04
+[epoch 121][step 300/445] loss=0.3088 ce=0.0232 lovasz=0.1428 lr_bb=3.55e-05 lr_head=1.05e-04
+[epoch 121][step 350/445] loss=0.3005 ce=0.0336 lovasz=0.1335 lr_bb=3.54e-05 lr_head=1.05e-04
+[epoch 121][step 400/445] loss=0.2839 ce=0.0245 lovasz=0.1297 lr_bb=3.53e-05 lr_head=1.05e-04
+[epoch 121] loss=0.3293 F1=0.9062 Rec=0.9039 Pre=0.9084 OA=0.9921 IoU=0.8284 Kappa=0.9021 params=2.926M flops=1.121G time=134s best=0.9077
+[mem] epoch=121 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 122][step 50/445] loss=0.4049 ce=0.0251 lovasz=0.1899 lr_bb=3.51e-05 lr_head=1.04e-04
+[epoch 122][step 100/445] loss=0.3104 ce=0.0151 lovasz=0.1477 lr_bb=3.50e-05 lr_head=1.04e-04
+[epoch 122][step 150/445] loss=0.2517 ce=0.0249 lovasz=0.1134 lr_bb=3.49e-05 lr_head=1.04e-04
+[epoch 122][step 200/445] loss=0.3212 ce=0.0332 lovasz=0.1440 lr_bb=3.49e-05 lr_head=1.03e-04
+[epoch 122][step 250/445] loss=0.3369 ce=0.0376 lovasz=0.1497 lr_bb=3.48e-05 lr_head=1.03e-04
+[epoch 122][step 300/445] loss=0.2429 ce=0.0150 lovasz=0.1140 lr_bb=3.47e-05 lr_head=1.03e-04
+[epoch 122][step 350/445] loss=0.4315 ce=0.0197 lovasz=0.2059 lr_bb=3.46e-05 lr_head=1.03e-04
+[epoch 122][step 400/445] loss=0.3767 ce=0.0234 lovasz=0.1766 lr_bb=3.45e-05 lr_head=1.02e-04
+[epoch 122] loss=0.3171 F1=0.9057 Rec=0.9089 Pre=0.9025 OA=0.9921 IoU=0.8276 Kappa=0.9015 params=2.926M flops=1.121G time=135s best=0.9077
+[mem] epoch=122 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 123][step 50/445] loss=0.3647 ce=0.0181 lovasz=0.1733 lr_bb=3.44e-05 lr_head=1.02e-04
+[epoch 123][step 100/445] loss=0.3404 ce=0.0365 lovasz=0.1520 lr_bb=3.43e-05 lr_head=1.02e-04
+[epoch 123][step 150/445] loss=0.2443 ce=0.0204 lovasz=0.1120 lr_bb=3.42e-05 lr_head=1.01e-04
+[epoch 123][step 200/445] loss=0.3312 ce=0.0326 lovasz=0.1493 lr_bb=3.41e-05 lr_head=1.01e-04
+[epoch 123][step 250/445] loss=0.3115 ce=0.0125 lovasz=0.1495 lr_bb=3.40e-05 lr_head=1.01e-04
+[epoch 123][step 300/445] loss=0.3345 ce=0.0263 lovasz=0.1541 lr_bb=3.39e-05 lr_head=1.00e-04
+[epoch 123][step 350/445] loss=0.2817 ce=0.0203 lovasz=0.1307 lr_bb=3.39e-05 lr_head=1.00e-04
+[epoch 123][step 400/445] loss=0.4722 ce=0.0258 lovasz=0.2232 lr_bb=3.38e-05 lr_head=1.00e-04
+[epoch 123] loss=0.3269 F1=0.9060 Rec=0.9054 Pre=0.9067 OA=0.9921 IoU=0.8282 Kappa=0.9019 params=2.926M flops=1.121G time=134s best=0.9077
+[mem] epoch=123 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 124][step 50/445] loss=0.2365 ce=0.0162 lovasz=0.1102 lr_bb=3.36e-05 lr_head=9.95e-05
+[epoch 124][step 100/445] loss=0.1599 ce=0.0122 lovasz=0.0739 lr_bb=3.35e-05 lr_head=9.92e-05
+[epoch 124][step 150/445] loss=0.2731 ce=0.0269 lovasz=0.1231 lr_bb=3.34e-05 lr_head=9.90e-05
+[epoch 124][step 200/445] loss=0.2927 ce=0.0168 lovasz=0.1380 lr_bb=3.34e-05 lr_head=9.87e-05
+[epoch 124][step 250/445] loss=0.2686 ce=0.0203 lovasz=0.1241 lr_bb=3.33e-05 lr_head=9.85e-05
+[epoch 124][step 300/445] loss=0.3217 ce=0.0362 lovasz=0.1427 lr_bb=3.32e-05 lr_head=9.82e-05
+[epoch 124][step 350/445] loss=0.3727 ce=0.0242 lovasz=0.1743 lr_bb=3.31e-05 lr_head=9.80e-05
+[epoch 124][step 400/445] loss=0.4257 ce=0.0287 lovasz=0.1985 lr_bb=3.30e-05 lr_head=9.77e-05
+[epoch 124] loss=0.3295 F1=0.9065 Rec=0.9049 Pre=0.9082 OA=0.9922 IoU=0.8291 Kappa=0.9025 params=2.926M flops=1.121G time=133s best=0.9077
+[mem] epoch=124 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 125][step 50/445] loss=0.3569 ce=0.0291 lovasz=0.1639 lr_bb=3.29e-05 lr_head=9.72e-05
+[epoch 125][step 100/445] loss=0.3368 ce=0.0304 lovasz=0.1532 lr_bb=3.28e-05 lr_head=9.70e-05
+[epoch 125][step 150/445] loss=0.2277 ce=0.0066 lovasz=0.1106 lr_bb=3.27e-05 lr_head=9.67e-05
+[epoch 125][step 200/445] loss=0.4138 ce=0.0359 lovasz=0.1890 lr_bb=3.26e-05 lr_head=9.65e-05
+[epoch 125][step 250/445] loss=0.1586 ce=0.0159 lovasz=0.0714 lr_bb=3.25e-05 lr_head=9.62e-05
+[epoch 125][step 300/445] loss=0.1718 ce=0.0125 lovasz=0.0797 lr_bb=3.24e-05 lr_head=9.60e-05
+[epoch 125][step 350/445] loss=0.2145 ce=0.0107 lovasz=0.1019 lr_bb=3.24e-05 lr_head=9.57e-05
+[epoch 125][step 400/445] loss=0.3774 ce=0.0202 lovasz=0.1786 lr_bb=3.23e-05 lr_head=9.55e-05
+[epoch 125] loss=0.3192 F1=0.9068 Rec=0.9039 Pre=0.9097 OA=0.9922 IoU=0.8295 Kappa=0.9027 params=2.926M flops=1.121G time=135s best=0.9077
+[mem] epoch=125 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 126][step 50/445] loss=0.3473 ce=0.0183 lovasz=0.1645 lr_bb=3.21e-05 lr_head=9.50e-05
+[epoch 126][step 100/445] loss=0.2697 ce=0.0199 lovasz=0.1249 lr_bb=3.20e-05 lr_head=9.47e-05
+[epoch 126][step 150/445] loss=0.2831 ce=0.0130 lovasz=0.1351 lr_bb=3.20e-05 lr_head=9.45e-05
+[epoch 126][step 200/445] loss=0.6409 ce=0.0401 lovasz=0.3004 lr_bb=3.19e-05 lr_head=9.42e-05
+[epoch 126][step 250/445] loss=0.2741 ce=0.0094 lovasz=0.1324 lr_bb=3.18e-05 lr_head=9.40e-05
+[epoch 126][step 300/445] loss=0.2953 ce=0.0167 lovasz=0.1393 lr_bb=3.17e-05 lr_head=9.37e-05
+[epoch 126][step 350/445] loss=0.1284 ce=0.0140 lovasz=0.0572 lr_bb=3.16e-05 lr_head=9.35e-05
+[epoch 126][step 400/445] loss=0.2559 ce=0.0231 lovasz=0.1164 lr_bb=3.15e-05 lr_head=9.32e-05
+[epoch 126] loss=0.3163 F1=0.9063 Rec=0.9106 Pre=0.9020 OA=0.9921 IoU=0.8286 Kappa=0.9021 params=2.926M flops=1.121G time=133s best=0.9077
+[mem] epoch=126 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 127][step 50/445] loss=0.2332 ce=0.0130 lovasz=0.1101 lr_bb=3.14e-05 lr_head=9.28e-05
+[epoch 127][step 100/445] loss=0.3377 ce=0.0317 lovasz=0.1530 lr_bb=3.13e-05 lr_head=9.25e-05
+[epoch 127][step 150/445] loss=0.2059 ce=0.0282 lovasz=0.0888 lr_bb=3.12e-05 lr_head=9.23e-05
+[epoch 127][step 200/445] loss=0.3866 ce=0.0223 lovasz=0.1822 lr_bb=3.11e-05 lr_head=9.20e-05
+[epoch 127][step 250/445] loss=0.3612 ce=0.0326 lovasz=0.1643 lr_bb=3.11e-05 lr_head=9.18e-05
+[epoch 127][step 300/445] loss=0.2433 ce=0.0141 lovasz=0.1146 lr_bb=3.10e-05 lr_head=9.15e-05
+[epoch 127][step 350/445] loss=0.2362 ce=0.0082 lovasz=0.1140 lr_bb=3.09e-05 lr_head=9.13e-05
+[epoch 127][step 400/445] loss=0.3612 ce=0.0252 lovasz=0.1680 lr_bb=3.08e-05 lr_head=9.10e-05
+[epoch 127] loss=0.3128 F1=0.9070 Rec=0.9064 Pre=0.9076 OA=0.9922 IoU=0.8298 Kappa=0.9029 params=2.926M flops=1.121G time=134s best=0.9077
+[mem] epoch=127 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 128][step 50/445] loss=0.2025 ce=0.0132 lovasz=0.0947 lr_bb=3.07e-05 lr_head=9.06e-05
+[epoch 128][step 100/445] loss=0.3489 ce=0.0218 lovasz=0.1635 lr_bb=3.06e-05 lr_head=9.03e-05
+[epoch 128][step 150/445] loss=0.4526 ce=0.0267 lovasz=0.2130 lr_bb=3.05e-05 lr_head=9.01e-05
+[epoch 128][step 200/445] loss=0.3338 ce=0.0298 lovasz=0.1520 lr_bb=3.04e-05 lr_head=8.98e-05
+[epoch 128][step 250/445] loss=0.3039 ce=0.0261 lovasz=0.1389 lr_bb=3.03e-05 lr_head=8.96e-05
+[epoch 128][step 300/445] loss=0.3555 ce=0.0253 lovasz=0.1651 lr_bb=3.02e-05 lr_head=8.93e-05
+[epoch 128][step 350/445] loss=0.3498 ce=0.0251 lovasz=0.1624 lr_bb=3.02e-05 lr_head=8.91e-05
+[epoch 128][step 400/445] loss=0.2368 ce=0.0066 lovasz=0.1151 lr_bb=3.01e-05 lr_head=8.88e-05
+[epoch 128] loss=0.3160 F1=0.9049 Rec=0.9153 Pre=0.8948 OA=0.9919 IoU=0.8264 Kappa=0.9007 params=2.926M flops=1.121G time=134s best=0.9077
+[mem] epoch=128 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 129][step 50/445] loss=0.2893 ce=0.0196 lovasz=0.1348 lr_bb=2.99e-05 lr_head=8.84e-05
+[epoch 129][step 100/445] loss=0.2228 ce=0.0201 lovasz=0.1013 lr_bb=2.98e-05 lr_head=8.81e-05
+[epoch 129][step 150/445] loss=0.3620 ce=0.0247 lovasz=0.1687 lr_bb=2.98e-05 lr_head=8.79e-05
+[epoch 129][step 200/445] loss=0.3897 ce=0.0273 lovasz=0.1812 lr_bb=2.97e-05 lr_head=8.76e-05
+[epoch 129][step 250/445] loss=0.2218 ce=0.0170 lovasz=0.1024 lr_bb=2.96e-05 lr_head=8.74e-05
+[epoch 129][step 300/445] loss=0.1661 ce=0.0141 lovasz=0.0760 lr_bb=2.95e-05 lr_head=8.71e-05
+[epoch 129][step 350/445] loss=0.3601 ce=0.0309 lovasz=0.1646 lr_bb=2.94e-05 lr_head=8.69e-05
+[epoch 129][step 400/445] loss=0.5606 ce=0.0315 lovasz=0.2645 lr_bb=2.94e-05 lr_head=8.66e-05
+[epoch 129] loss=0.3137 F1=0.9046 Rec=0.9000 Pre=0.9093 OA=0.9920 IoU=0.8259 Kappa=0.9005 params=2.926M flops=1.121G time=133s best=0.9077
+[mem] epoch=129 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 130][step 50/445] loss=0.2166 ce=0.0089 lovasz=0.1038 lr_bb=2.92e-05 lr_head=8.62e-05
+[epoch 130][step 100/445] loss=0.3802 ce=0.0323 lovasz=0.1739 lr_bb=2.91e-05 lr_head=8.59e-05
+[epoch 130][step 150/445] loss=0.4832 ce=0.0243 lovasz=0.2295 lr_bb=2.90e-05 lr_head=8.57e-05
+[epoch 130][step 200/445] loss=0.4645 ce=0.0296 lovasz=0.2175 lr_bb=2.90e-05 lr_head=8.54e-05
+[epoch 130][step 250/445] loss=0.5829 ce=0.0215 lovasz=0.2807 lr_bb=2.89e-05 lr_head=8.52e-05
+[epoch 130][step 300/445] loss=0.2176 ce=0.0156 lovasz=0.1010 lr_bb=2.88e-05 lr_head=8.50e-05
+[epoch 130][step 350/445] loss=0.3215 ce=0.0270 lovasz=0.1472 lr_bb=2.87e-05 lr_head=8.47e-05
+[epoch 130][step 400/445] loss=0.3313 ce=0.0151 lovasz=0.1581 lr_bb=2.86e-05 lr_head=8.45e-05
+[epoch 130] loss=0.3104 F1=0.9052 Rec=0.9077 Pre=0.9027 OA=0.9920 IoU=0.8268 Kappa=0.9010 params=2.926M flops=1.121G time=134s best=0.9077
+[mem] epoch=130 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 131][step 50/445] loss=0.4739 ce=0.0033 lovasz=0.2353 lr_bb=2.85e-05 lr_head=8.40e-05
+[epoch 131][step 100/445] loss=0.3441 ce=0.0239 lovasz=0.1601 lr_bb=2.84e-05 lr_head=8.38e-05
+[epoch 131][step 150/445] loss=0.2247 ce=0.0041 lovasz=0.1103 lr_bb=2.83e-05 lr_head=8.35e-05
+[epoch 131][step 200/445] loss=0.2347 ce=0.0137 lovasz=0.1105 lr_bb=2.82e-05 lr_head=8.33e-05
+[epoch 131][step 250/445] loss=0.2234 ce=0.0147 lovasz=0.1043 lr_bb=2.82e-05 lr_head=8.30e-05
+[epoch 131][step 300/445] loss=0.3749 ce=0.0237 lovasz=0.1756 lr_bb=2.81e-05 lr_head=8.28e-05
+[epoch 131][step 350/445] loss=0.2500 ce=0.0232 lovasz=0.1134 lr_bb=2.80e-05 lr_head=8.26e-05
+[epoch 131][step 400/445] loss=0.4168 ce=0.0355 lovasz=0.1906 lr_bb=2.79e-05 lr_head=8.23e-05
+[epoch 131] loss=0.3107 F1=0.9057 Rec=0.9047 Pre=0.9067 OA=0.9921 IoU=0.8277 Kappa=0.9016 params=2.926M flops=1.121G time=134s best=0.9077
+[mem] epoch=131 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 132][step 50/445] loss=0.2711 ce=0.0128 lovasz=0.1291 lr_bb=2.78e-05 lr_head=8.19e-05
+[epoch 132][step 100/445] loss=0.3028 ce=0.0084 lovasz=0.1472 lr_bb=2.77e-05 lr_head=8.16e-05
+[epoch 132][step 150/445] loss=0.3211 ce=0.0238 lovasz=0.1487 lr_bb=2.76e-05 lr_head=8.14e-05
+[epoch 132][step 200/445] loss=0.3235 ce=0.0259 lovasz=0.1488 lr_bb=2.75e-05 lr_head=8.11e-05
+[epoch 132][step 250/445] loss=0.3479 ce=0.0161 lovasz=0.1659 lr_bb=2.75e-05 lr_head=8.09e-05
+[epoch 132][step 300/445] loss=0.5322 ce=0.0097 lovasz=0.2612 lr_bb=2.74e-05 lr_head=8.07e-05
+[epoch 132][step 350/445] loss=0.5341 ce=0.0267 lovasz=0.2537 lr_bb=2.73e-05 lr_head=8.04e-05
+[epoch 132][step 400/445] loss=0.3108 ce=0.0157 lovasz=0.1476 lr_bb=2.72e-05 lr_head=8.02e-05
+[epoch 132] loss=0.3077 F1=0.9045 Rec=0.9018 Pre=0.9072 OA=0.9920 IoU=0.8256 Kappa=0.9003 params=2.926M flops=1.121G time=134s best=0.9077
+[mem] epoch=132 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 133][step 50/445] loss=0.1877 ce=0.0041 lovasz=0.0918 lr_bb=2.71e-05 lr_head=7.97e-05
+[epoch 133][step 100/445] loss=0.4579 ce=0.0247 lovasz=0.2166 lr_bb=2.70e-05 lr_head=7.95e-05
+[epoch 133][step 150/445] loss=0.2137 ce=0.0115 lovasz=0.1011 lr_bb=2.69e-05 lr_head=7.92e-05
+[epoch 133][step 200/445] loss=0.3236 ce=0.0244 lovasz=0.1496 lr_bb=2.68e-05 lr_head=7.90e-05
+[epoch 133][step 250/445] loss=0.4571 ce=0.0303 lovasz=0.2134 lr_bb=2.68e-05 lr_head=7.88e-05
+[epoch 133][step 300/445] loss=0.1597 ce=0.0097 lovasz=0.0750 lr_bb=2.67e-05 lr_head=7.85e-05
+[epoch 133][step 350/445] loss=0.3369 ce=0.0112 lovasz=0.1628 lr_bb=2.66e-05 lr_head=7.83e-05
+[epoch 133][step 400/445] loss=0.5165 ce=0.0305 lovasz=0.2430 lr_bb=2.65e-05 lr_head=7.81e-05
+[epoch 133] loss=0.3061 F1=0.9059 Rec=0.9032 Pre=0.9085 OA=0.9921 IoU=0.8279 Kappa=0.9018 params=2.926M flops=1.121G time=135s best=0.9077
+[mem] epoch=133 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 134][step 50/445] loss=0.4444 ce=0.0251 lovasz=0.2096 lr_bb=2.64e-05 lr_head=7.76e-05
+[epoch 134][step 100/445] loss=0.3761 ce=0.0221 lovasz=0.1770 lr_bb=2.63e-05 lr_head=7.74e-05
+[epoch 134][step 150/445] loss=0.2861 ce=0.0153 lovasz=0.1354 lr_bb=2.62e-05 lr_head=7.71e-05
+[epoch 134][step 200/445] loss=0.4625 ce=0.0185 lovasz=0.2220 lr_bb=2.61e-05 lr_head=7.69e-05
+[epoch 134][step 250/445] loss=0.3103 ce=0.0221 lovasz=0.1441 lr_bb=2.61e-05 lr_head=7.67e-05
+[epoch 134][step 300/445] loss=0.4117 ce=0.0082 lovasz=0.2018 lr_bb=2.60e-05 lr_head=7.64e-05
+[epoch 134][step 350/445] loss=0.4060 ce=0.0287 lovasz=0.1887 lr_bb=2.59e-05 lr_head=7.62e-05
+[epoch 134][step 400/445] loss=0.2939 ce=0.0272 lovasz=0.1333 lr_bb=2.58e-05 lr_head=7.60e-05
+[epoch 134] loss=0.3070 F1=0.9068 Rec=0.9087 Pre=0.9048 OA=0.9922 IoU=0.8294 Kappa=0.9027 params=2.926M flops=1.121G time=133s best=0.9077
+[mem] epoch=134 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 135][step 50/445] loss=0.3855 ce=0.0077 lovasz=0.1889 lr_bb=2.57e-05 lr_head=7.55e-05
+[epoch 135][step 100/445] loss=0.4516 ce=0.0281 lovasz=0.2118 lr_bb=2.56e-05 lr_head=7.53e-05
+[epoch 135][step 150/445] loss=0.3077 ce=0.0207 lovasz=0.1435 lr_bb=2.55e-05 lr_head=7.51e-05
+[epoch 135][step 200/445] loss=0.3460 ce=0.0227 lovasz=0.1616 lr_bb=2.54e-05 lr_head=7.48e-05
+[epoch 135][step 250/445] loss=0.1460 ce=0.0113 lovasz=0.0673 lr_bb=2.54e-05 lr_head=7.46e-05
+[epoch 135][step 300/445] loss=0.4450 ce=0.0325 lovasz=0.2062 lr_bb=2.53e-05 lr_head=7.44e-05
+[epoch 135][step 350/445] loss=0.3015 ce=0.0096 lovasz=0.1460 lr_bb=2.52e-05 lr_head=7.41e-05
+[epoch 135][step 400/445] loss=0.2624 ce=0.0245 lovasz=0.1190 lr_bb=2.51e-05 lr_head=7.39e-05
+[epoch 135] loss=0.3054 F1=0.9054 Rec=0.9058 Pre=0.9051 OA=0.9921 IoU=0.8272 Kappa=0.9013 params=2.926M flops=1.121G time=136s best=0.9077
+[mem] epoch=135 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 136][step 50/445] loss=0.2917 ce=0.0195 lovasz=0.1361 lr_bb=2.50e-05 lr_head=7.34e-05
+[epoch 136][step 100/445] loss=0.2704 ce=0.0133 lovasz=0.1285 lr_bb=2.49e-05 lr_head=7.32e-05
+[epoch 136][step 150/445] loss=0.1512 ce=0.0078 lovasz=0.0717 lr_bb=2.48e-05 lr_head=7.30e-05
+[epoch 136][step 200/445] loss=0.3879 ce=0.0294 lovasz=0.1793 lr_bb=2.48e-05 lr_head=7.28e-05
+[epoch 136][step 250/445] loss=0.2353 ce=0.0153 lovasz=0.1100 lr_bb=2.47e-05 lr_head=7.25e-05
+[epoch 136][step 300/445] loss=0.1911 ce=0.0232 lovasz=0.0839 lr_bb=2.46e-05 lr_head=7.23e-05
+[epoch 136][step 350/445] loss=0.3906 ce=0.0233 lovasz=0.1836 lr_bb=2.45e-05 lr_head=7.21e-05
+[epoch 136][step 400/445] loss=0.2358 ce=0.0076 lovasz=0.1141 lr_bb=2.45e-05 lr_head=7.18e-05
+[epoch 136] loss=0.3035 F1=0.9068 Rec=0.9018 Pre=0.9119 OA=0.9922 IoU=0.8295 Kappa=0.9028 params=2.926M flops=1.121G time=136s best=0.9077
+[mem] epoch=136 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 137][step 50/445] loss=0.2225 ce=0.0139 lovasz=0.1043 lr_bb=2.43e-05 lr_head=7.14e-05
+[epoch 137][step 100/445] loss=0.3394 ce=0.0106 lovasz=0.1644 lr_bb=2.42e-05 lr_head=7.12e-05
+[epoch 137][step 150/445] loss=0.2536 ce=0.0212 lovasz=0.1162 lr_bb=2.42e-05 lr_head=7.09e-05
+[epoch 137][step 200/445] loss=0.1960 ce=0.0120 lovasz=0.0920 lr_bb=2.41e-05 lr_head=7.07e-05
+[epoch 137][step 250/445] loss=0.3472 ce=0.0109 lovasz=0.1681 lr_bb=2.40e-05 lr_head=7.05e-05
+[epoch 137][step 300/445] loss=0.5911 ce=0.0360 lovasz=0.2776 lr_bb=2.39e-05 lr_head=7.02e-05
+[epoch 137][step 350/445] loss=0.4128 ce=0.0338 lovasz=0.1895 lr_bb=2.39e-05 lr_head=7.00e-05
+[epoch 137][step 400/445] loss=0.3464 ce=0.0196 lovasz=0.1634 lr_bb=2.38e-05 lr_head=6.98e-05
+[epoch 137] loss=0.3030 F1=0.9063 Rec=0.9001 Pre=0.9125 OA=0.9922 IoU=0.8286 Kappa=0.9022 params=2.926M flops=1.121G time=136s best=0.9077
+[mem] epoch=137 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 138][step 50/445] loss=0.2265 ce=0.0200 lovasz=0.1033 lr_bb=2.36e-05 lr_head=6.94e-05
+[epoch 138][step 100/445] loss=0.2964 ce=0.0216 lovasz=0.1374 lr_bb=2.36e-05 lr_head=6.91e-05
+[epoch 138][step 150/445] loss=0.3245 ce=0.0218 lovasz=0.1513 lr_bb=2.35e-05 lr_head=6.89e-05
+[epoch 138][step 200/445] loss=0.2001 ce=0.0098 lovasz=0.0951 lr_bb=2.34e-05 lr_head=6.87e-05
+[epoch 138][step 250/445] loss=0.3632 ce=0.0238 lovasz=0.1697 lr_bb=2.33e-05 lr_head=6.85e-05
+[epoch 138][step 300/445] loss=0.2277 ce=0.0067 lovasz=0.1105 lr_bb=2.33e-05 lr_head=6.82e-05
+[epoch 138][step 350/445] loss=0.2122 ce=0.0063 lovasz=0.1030 lr_bb=2.32e-05 lr_head=6.80e-05
+[epoch 138][step 400/445] loss=0.2776 ce=0.0210 lovasz=0.1283 lr_bb=2.31e-05 lr_head=6.78e-05
+[epoch 138] loss=0.3061 F1=0.9066 Rec=0.9026 Pre=0.9107 OA=0.9922 IoU=0.8292 Kappa=0.9025 params=2.926M flops=1.121G time=137s best=0.9077
+[mem] epoch=138 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 139][step 50/445] loss=0.3879 ce=0.0205 lovasz=0.1837 lr_bb=2.30e-05 lr_head=6.73e-05
+[epoch 139][step 100/445] loss=0.2620 ce=0.0099 lovasz=0.1261 lr_bb=2.29e-05 lr_head=6.71e-05
+[epoch 139][step 150/445] loss=0.3114 ce=0.0204 lovasz=0.1455 lr_bb=2.28e-05 lr_head=6.69e-05
+[epoch 139][step 200/445] loss=0.4971 ce=0.0090 lovasz=0.2440 lr_bb=2.27e-05 lr_head=6.67e-05
+[epoch 139][step 250/445] loss=0.2342 ce=0.0195 lovasz=0.1074 lr_bb=2.27e-05 lr_head=6.64e-05
+[epoch 139][step 300/445] loss=0.1113 ce=0.0103 lovasz=0.0505 lr_bb=2.26e-05 lr_head=6.62e-05
+[epoch 139][step 350/445] loss=0.4604 ce=0.0287 lovasz=0.2158 lr_bb=2.25e-05 lr_head=6.60e-05
+[epoch 139][step 400/445] loss=0.2548 ce=0.0202 lovasz=0.1173 lr_bb=2.24e-05 lr_head=6.58e-05
+[epoch 139] loss=0.3022 F1=0.9053 Rec=0.9113 Pre=0.8994 OA=0.9920 IoU=0.8270 Kappa=0.9011 params=2.926M flops=1.121G time=135s best=0.9077
+[mem] epoch=139 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 140][step 50/445] loss=0.2539 ce=0.0094 lovasz=0.1223 lr_bb=2.23e-05 lr_head=6.54e-05
+[epoch 140][step 100/445] loss=0.2872 ce=0.0189 lovasz=0.1342 lr_bb=2.22e-05 lr_head=6.51e-05
+[epoch 140][step 150/445] loss=0.3537 ce=0.0337 lovasz=0.1600 lr_bb=2.22e-05 lr_head=6.49e-05
+[epoch 140][step 200/445] loss=0.1964 ce=0.0168 lovasz=0.0898 lr_bb=2.21e-05 lr_head=6.47e-05
+[epoch 140][step 250/445] loss=0.1721 ce=0.0071 lovasz=0.0825 lr_bb=2.20e-05 lr_head=6.45e-05
+[epoch 140][step 300/445] loss=0.2924 ce=0.0167 lovasz=0.1378 lr_bb=2.19e-05 lr_head=6.42e-05
+[epoch 140][step 350/445] loss=0.3563 ce=0.0237 lovasz=0.1663 lr_bb=2.19e-05 lr_head=6.40e-05
+[epoch 140][step 400/445] loss=0.1959 ce=0.0092 lovasz=0.0933 lr_bb=2.18e-05 lr_head=6.38e-05
+[epoch 140] loss=0.3026 F1=0.9064 Rec=0.9070 Pre=0.9058 OA=0.9921 IoU=0.8288 Kappa=0.9023 params=2.926M flops=1.121G time=137s best=0.9077
+[mem] epoch=140 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 141][step 50/445] loss=0.4206 ce=0.0286 lovasz=0.1960 lr_bb=2.17e-05 lr_head=6.34e-05
+[epoch 141][step 100/445] loss=0.4012 ce=0.0345 lovasz=0.1834 lr_bb=2.16e-05 lr_head=6.32e-05
+[epoch 141][step 150/445] loss=0.1089 ce=0.0058 lovasz=0.0515 lr_bb=2.15e-05 lr_head=6.29e-05
+[epoch 141][step 200/445] loss=0.1367 ce=0.0072 lovasz=0.0647 lr_bb=2.14e-05 lr_head=6.27e-05
+[epoch 141][step 250/445] loss=0.4780 ce=0.0168 lovasz=0.2306 lr_bb=2.14e-05 lr_head=6.25e-05
+[epoch 141][step 300/445] loss=0.3867 ce=0.0131 lovasz=0.1868 lr_bb=2.13e-05 lr_head=6.23e-05
+[epoch 141][step 350/445] loss=0.2121 ce=0.0180 lovasz=0.0971 lr_bb=2.12e-05 lr_head=6.21e-05
+[epoch 141][step 400/445] loss=0.2238 ce=0.0102 lovasz=0.1068 lr_bb=2.11e-05 lr_head=6.19e-05
+[epoch 141] loss=0.3014 F1=0.9064 Rec=0.9067 Pre=0.9061 OA=0.9921 IoU=0.8288 Kappa=0.9023 params=2.926M flops=1.121G time=134s best=0.9077
+[mem] epoch=141 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 142][step 50/445] loss=0.4212 ce=0.0205 lovasz=0.2003 lr_bb=2.10e-05 lr_head=6.14e-05
+[epoch 142][step 100/445] loss=0.2698 ce=0.0242 lovasz=0.1228 lr_bb=2.09e-05 lr_head=6.12e-05
+[epoch 142][step 150/445] loss=0.5469 ce=0.0280 lovasz=0.2595 lr_bb=2.09e-05 lr_head=6.10e-05
+[epoch 142][step 200/445] loss=0.3147 ce=0.0159 lovasz=0.1494 lr_bb=2.08e-05 lr_head=6.08e-05
+[epoch 142][step 250/445] loss=0.3421 ce=0.0257 lovasz=0.1582 lr_bb=2.07e-05 lr_head=6.06e-05
+[epoch 142][step 300/445] loss=0.3821 ce=0.0231 lovasz=0.1795 lr_bb=2.07e-05 lr_head=6.04e-05
+[epoch 142][step 350/445] loss=0.1508 ce=0.0109 lovasz=0.0699 lr_bb=2.06e-05 lr_head=6.01e-05
+[epoch 142][step 400/445] loss=0.4368 ce=0.0276 lovasz=0.2046 lr_bb=2.05e-05 lr_head=5.99e-05
+[epoch 142] loss=0.3016 F1=0.9063 Rec=0.9092 Pre=0.9034 OA=0.9921 IoU=0.8286 Kappa=0.9022 params=2.926M flops=1.121G time=136s best=0.9077
+[mem] epoch=142 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 143][step 50/445] loss=0.4807 ce=0.0379 lovasz=0.2214 lr_bb=2.04e-05 lr_head=5.95e-05
+[epoch 143][step 100/445] loss=0.2242 ce=0.0189 lovasz=0.1026 lr_bb=2.03e-05 lr_head=5.93e-05
+[epoch 143][step 150/445] loss=0.2625 ce=0.0175 lovasz=0.1225 lr_bb=2.02e-05 lr_head=5.91e-05
+[epoch 143][step 200/445] loss=0.2059 ce=0.0136 lovasz=0.0962 lr_bb=2.02e-05 lr_head=5.89e-05
+[epoch 143][step 250/445] loss=0.2583 ce=0.0143 lovasz=0.1220 lr_bb=2.01e-05 lr_head=5.87e-05
+[epoch 143][step 300/445] loss=0.2661 ce=0.0342 lovasz=0.1159 lr_bb=2.00e-05 lr_head=5.84e-05
+[epoch 143][step 350/445] loss=0.2398 ce=0.0185 lovasz=0.1107 lr_bb=2.00e-05 lr_head=5.82e-05
+[epoch 143][step 400/445] loss=0.3995 ce=0.0351 lovasz=0.1822 lr_bb=1.99e-05 lr_head=5.80e-05
+[epoch 143] loss=0.2967 F1=0.9055 Rec=0.9094 Pre=0.9015 OA=0.9920 IoU=0.8273 Kappa=0.9013 params=2.926M flops=1.121G time=136s best=0.9077
+[mem] epoch=143 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 144][step 50/445] loss=0.1630 ce=0.0110 lovasz=0.0760 lr_bb=1.97e-05 lr_head=5.76e-05
+[epoch 144][step 100/445] loss=0.4422 ce=0.0197 lovasz=0.2113 lr_bb=1.97e-05 lr_head=5.74e-05
+[epoch 144][step 150/445] loss=0.3667 ce=0.0334 lovasz=0.1666 lr_bb=1.96e-05 lr_head=5.72e-05
+[epoch 144][step 200/445] loss=0.3914 ce=0.0223 lovasz=0.1845 lr_bb=1.95e-05 lr_head=5.70e-05
+[epoch 144][step 250/445] loss=0.1883 ce=0.0072 lovasz=0.0906 lr_bb=1.95e-05 lr_head=5.68e-05
+[epoch 144][step 300/445] loss=0.3011 ce=0.0240 lovasz=0.1385 lr_bb=1.94e-05 lr_head=5.66e-05
+[epoch 144][step 350/445] loss=0.4873 ce=0.0305 lovasz=0.2284 lr_bb=1.93e-05 lr_head=5.64e-05
+[epoch 144][step 400/445] loss=0.4289 ce=0.0187 lovasz=0.2051 lr_bb=1.93e-05 lr_head=5.61e-05
+[epoch 144] loss=0.2993 F1=0.9057 Rec=0.9070 Pre=0.9043 OA=0.9921 IoU=0.8276 Kappa=0.9015 params=2.926M flops=1.121G time=136s best=0.9077
+[mem] epoch=144 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 145][step 50/445] loss=0.2850 ce=0.0224 lovasz=0.1313 lr_bb=1.91e-05 lr_head=5.57e-05
+[epoch 145][step 100/445] loss=0.3074 ce=0.0228 lovasz=0.1423 lr_bb=1.91e-05 lr_head=5.55e-05
+[epoch 145][step 150/445] loss=0.3511 ce=0.0228 lovasz=0.1642 lr_bb=1.90e-05 lr_head=5.53e-05
+[epoch 145][step 200/445] loss=0.2626 ce=0.0111 lovasz=0.1257 lr_bb=1.89e-05 lr_head=5.51e-05
+[epoch 145][step 250/445] loss=0.2822 ce=0.0176 lovasz=0.1323 lr_bb=1.88e-05 lr_head=5.49e-05
+[epoch 145][step 300/445] loss=0.3373 ce=0.0166 lovasz=0.1604 lr_bb=1.88e-05 lr_head=5.47e-05
+[epoch 145][step 350/445] loss=0.3545 ce=0.0304 lovasz=0.1620 lr_bb=1.87e-05 lr_head=5.45e-05
+[epoch 145][step 400/445] loss=0.2560 ce=0.0112 lovasz=0.1224 lr_bb=1.86e-05 lr_head=5.43e-05
+[epoch 145] loss=0.2974 F1=0.9025 Rec=0.9105 Pre=0.8947 OA=0.9917 IoU=0.8224 Kappa=0.8982 params=2.926M flops=1.121G time=137s best=0.9077
+[mem] epoch=145 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 146][step 50/445] loss=0.4003 ce=0.0380 lovasz=0.1811 lr_bb=1.85e-05 lr_head=5.39e-05
+[epoch 146][step 100/445] loss=0.3336 ce=0.0146 lovasz=0.1595 lr_bb=1.84e-05 lr_head=5.37e-05
+[epoch 146][step 150/445] loss=0.2512 ce=0.0144 lovasz=0.1184 lr_bb=1.84e-05 lr_head=5.35e-05
+[epoch 146][step 200/445] loss=0.3126 ce=0.0191 lovasz=0.1467 lr_bb=1.83e-05 lr_head=5.33e-05
+[epoch 146][step 250/445] loss=0.3133 ce=0.0194 lovasz=0.1470 lr_bb=1.82e-05 lr_head=5.31e-05
+[epoch 146][step 300/445] loss=0.3462 ce=0.0184 lovasz=0.1639 lr_bb=1.82e-05 lr_head=5.29e-05
+[epoch 146][step 350/445] loss=0.4624 ce=0.0126 lovasz=0.2249 lr_bb=1.81e-05 lr_head=5.27e-05
+[epoch 146][step 400/445] loss=0.2049 ce=0.0137 lovasz=0.0956 lr_bb=1.80e-05 lr_head=5.25e-05
+[epoch 146] loss=0.2963 F1=0.9058 Rec=0.9001 Pre=0.9115 OA=0.9921 IoU=0.8278 Kappa=0.9017 params=2.926M flops=1.121G time=135s best=0.9077
+[mem] epoch=146 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 147][step 50/445] loss=0.2635 ce=0.0166 lovasz=0.1234 lr_bb=1.79e-05 lr_head=5.21e-05
+[epoch 147][step 100/445] loss=0.1567 ce=0.0068 lovasz=0.0750 lr_bb=1.78e-05 lr_head=5.19e-05
+[epoch 147][step 150/445] loss=0.4654 ce=0.0324 lovasz=0.2165 lr_bb=1.78e-05 lr_head=5.17e-05
+[epoch 147][step 200/445] loss=0.2002 ce=0.0185 lovasz=0.0908 lr_bb=1.77e-05 lr_head=5.15e-05
+[epoch 147][step 250/445] loss=0.2061 ce=0.0149 lovasz=0.0956 lr_bb=1.76e-05 lr_head=5.13e-05
+[epoch 147][step 300/445] loss=0.2932 ce=0.0194 lovasz=0.1369 lr_bb=1.76e-05 lr_head=5.11e-05
+[epoch 147][step 350/445] loss=0.2941 ce=0.0175 lovasz=0.1383 lr_bb=1.75e-05 lr_head=5.09e-05
+[epoch 147][step 400/445] loss=0.3319 ce=0.0250 lovasz=0.1534 lr_bb=1.74e-05 lr_head=5.07e-05
+[epoch 147] loss=0.2970 F1=0.9037 Rec=0.9082 Pre=0.8992 OA=0.9919 IoU=0.8242 Kappa=0.8994 params=2.926M flops=1.121G time=137s best=0.9077
+[mem] epoch=147 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 148][step 50/445] loss=0.3072 ce=0.0203 lovasz=0.1435 lr_bb=1.73e-05 lr_head=5.03e-05
+[epoch 148][step 100/445] loss=0.2399 ce=0.0120 lovasz=0.1140 lr_bb=1.72e-05 lr_head=5.01e-05
+[epoch 148][step 150/445] loss=0.2774 ce=0.0206 lovasz=0.1284 lr_bb=1.72e-05 lr_head=4.99e-05
+[epoch 148][step 200/445] loss=0.3159 ce=0.0081 lovasz=0.1539 lr_bb=1.71e-05 lr_head=4.97e-05
+[epoch 148][step 250/445] loss=0.3052 ce=0.0092 lovasz=0.1480 lr_bb=1.70e-05 lr_head=4.95e-05
+[epoch 148][step 300/445] loss=0.3067 ce=0.0257 lovasz=0.1405 lr_bb=1.70e-05 lr_head=4.93e-05
+[epoch 148][step 350/445] loss=0.4088 ce=0.0219 lovasz=0.1935 lr_bb=1.69e-05 lr_head=4.91e-05
+[epoch 148][step 400/445] loss=0.1197 ce=0.0109 lovasz=0.0544 lr_bb=1.69e-05 lr_head=4.89e-05
+[epoch 148] loss=0.2982 F1=0.9052 Rec=0.9074 Pre=0.9029 OA=0.9920 IoU=0.8268 Kappa=0.9010 params=2.926M flops=1.121G time=134s best=0.9077
+[mem] epoch=148 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 149][step 50/445] loss=0.3179 ce=0.0142 lovasz=0.1519 lr_bb=1.67e-05 lr_head=4.85e-05
+[epoch 149][step 100/445] loss=0.2784 ce=0.0196 lovasz=0.1294 lr_bb=1.67e-05 lr_head=4.83e-05
+[epoch 149][step 150/445] loss=0.3789 ce=0.0366 lovasz=0.1712 lr_bb=1.66e-05 lr_head=4.81e-05
+[epoch 149][step 200/445] loss=0.2981 ce=0.0338 lovasz=0.1322 lr_bb=1.65e-05 lr_head=4.79e-05
+[epoch 149][step 250/445] loss=0.3540 ce=0.0199 lovasz=0.1671 lr_bb=1.65e-05 lr_head=4.77e-05
+[epoch 149][step 300/445] loss=0.2877 ce=0.0209 lovasz=0.1334 lr_bb=1.64e-05 lr_head=4.75e-05
+[epoch 149][step 350/445] loss=0.6799 ce=0.0358 lovasz=0.3221 lr_bb=1.63e-05 lr_head=4.73e-05
+[epoch 149][step 400/445] loss=0.5044 ce=0.0149 lovasz=0.2447 lr_bb=1.63e-05 lr_head=4.71e-05
+[epoch 149] loss=0.2941 F1=0.9055 Rec=0.9107 Pre=0.9003 OA=0.9920 IoU=0.8273 Kappa=0.9013 params=2.926M flops=1.121G time=137s best=0.9077
+[mem] epoch=149 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 150][step 50/445] loss=0.2844 ce=0.0186 lovasz=0.1329 lr_bb=1.61e-05 lr_head=4.67e-05
+[epoch 150][step 100/445] loss=0.2438 ce=0.0198 lovasz=0.1120 lr_bb=1.61e-05 lr_head=4.66e-05
+[epoch 150][step 150/445] loss=0.3743 ce=0.0127 lovasz=0.1808 lr_bb=1.60e-05 lr_head=4.64e-05
+[epoch 150][step 200/445] loss=0.3360 ce=0.0391 lovasz=0.1485 lr_bb=1.60e-05 lr_head=4.62e-05
+[epoch 150][step 250/445] loss=0.2019 ce=0.0134 lovasz=0.0942 lr_bb=1.59e-05 lr_head=4.60e-05
+[epoch 150][step 300/445] loss=0.2664 ce=0.0110 lovasz=0.1277 lr_bb=1.58e-05 lr_head=4.58e-05
+[epoch 150][step 350/445] loss=0.3374 ce=0.0262 lovasz=0.1556 lr_bb=1.58e-05 lr_head=4.56e-05
+[epoch 150][step 400/445] loss=0.2341 ce=0.0098 lovasz=0.1122 lr_bb=1.57e-05 lr_head=4.54e-05
+[epoch 150] loss=0.2962 F1=0.9045 Rec=0.9106 Pre=0.8985 OA=0.9919 IoU=0.8257 Kappa=0.9003 params=2.926M flops=1.121G time=135s best=0.9077
+[mem] epoch=150 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 151][step 50/445] loss=0.2431 ce=0.0106 lovasz=0.1162 lr_bb=1.56e-05 lr_head=4.50e-05
+[epoch 151][step 100/445] loss=0.2178 ce=0.0305 lovasz=0.0936 lr_bb=1.55e-05 lr_head=4.48e-05
+[epoch 151][step 150/445] loss=0.2805 ce=0.0212 lovasz=0.1297 lr_bb=1.55e-05 lr_head=4.46e-05
+[epoch 151][step 200/445] loss=0.2826 ce=0.0273 lovasz=0.1277 lr_bb=1.54e-05 lr_head=4.45e-05
+[epoch 151][step 250/445] loss=0.4391 ce=0.0208 lovasz=0.2091 lr_bb=1.53e-05 lr_head=4.43e-05
+[epoch 151][step 300/445] loss=0.3425 ce=0.0176 lovasz=0.1625 lr_bb=1.53e-05 lr_head=4.41e-05
+[epoch 151][step 350/445] loss=0.1050 ce=0.0061 lovasz=0.0494 lr_bb=1.52e-05 lr_head=4.39e-05
+[epoch 151][step 400/445] loss=0.3993 ce=0.0153 lovasz=0.1920 lr_bb=1.51e-05 lr_head=4.37e-05
+[epoch 151] loss=0.2947 F1=0.9058 Rec=0.9058 Pre=0.9057 OA=0.9921 IoU=0.8278 Kappa=0.9016 params=2.926M flops=1.121G time=136s best=0.9077
+[mem] epoch=151 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 152][step 50/445] loss=0.0637 ce=0.0045 lovasz=0.0296 lr_bb=1.50e-05 lr_head=4.33e-05
+[epoch 152][step 100/445] loss=0.3545 ce=0.0070 lovasz=0.1738 lr_bb=1.50e-05 lr_head=4.31e-05
+[epoch 152][step 150/445] loss=0.2860 ce=0.0125 lovasz=0.1368 lr_bb=1.49e-05 lr_head=4.30e-05
+[epoch 152][step 200/445] loss=0.5101 ce=0.0270 lovasz=0.2415 lr_bb=1.48e-05 lr_head=4.28e-05
+[epoch 152][step 250/445] loss=0.3111 ce=0.0193 lovasz=0.1459 lr_bb=1.48e-05 lr_head=4.26e-05
+[epoch 152][step 300/445] loss=0.4701 ce=0.0197 lovasz=0.2252 lr_bb=1.47e-05 lr_head=4.24e-05
+[epoch 152][step 350/445] loss=0.2282 ce=0.0167 lovasz=0.1058 lr_bb=1.46e-05 lr_head=4.22e-05
+[epoch 152][step 400/445] loss=0.3367 ce=0.0331 lovasz=0.1518 lr_bb=1.46e-05 lr_head=4.20e-05
+[epoch 152] loss=0.2961 F1=0.9058 Rec=0.9068 Pre=0.9048 OA=0.9921 IoU=0.8279 Kappa=0.9017 params=2.926M flops=1.121G time=136s best=0.9077
+[mem] epoch=152 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 153][step 50/445] loss=0.1887 ce=0.0025 lovasz=0.0931 lr_bb=1.45e-05 lr_head=4.17e-05
+[epoch 153][step 100/445] loss=0.1905 ce=0.0165 lovasz=0.0870 lr_bb=1.44e-05 lr_head=4.15e-05
+[epoch 153][step 150/445] loss=0.0948 ce=0.0070 lovasz=0.0439 lr_bb=1.43e-05 lr_head=4.13e-05
+[epoch 153][step 200/445] loss=0.2175 ce=0.0144 lovasz=0.1015 lr_bb=1.43e-05 lr_head=4.11e-05
+[epoch 153][step 250/445] loss=0.3349 ce=0.0176 lovasz=0.1586 lr_bb=1.42e-05 lr_head=4.09e-05
+[epoch 153][step 300/445] loss=0.2832 ce=0.0331 lovasz=0.1250 lr_bb=1.42e-05 lr_head=4.07e-05
+[epoch 153][step 350/445] loss=0.2606 ce=0.0210 lovasz=0.1198 lr_bb=1.41e-05 lr_head=4.06e-05
+[epoch 153][step 400/445] loss=0.4662 ce=0.0342 lovasz=0.2160 lr_bb=1.40e-05 lr_head=4.04e-05
+[epoch 153] loss=0.2916 F1=0.9062 Rec=0.9078 Pre=0.9046 OA=0.9921 IoU=0.8285 Kappa=0.9021 params=2.926M flops=1.121G time=135s best=0.9077
+[mem] epoch=153 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 154][step 50/445] loss=0.3527 ce=0.0148 lovasz=0.1690 lr_bb=1.39e-05 lr_head=4.00e-05
+[epoch 154][step 100/445] loss=0.2009 ce=0.0083 lovasz=0.0963 lr_bb=1.39e-05 lr_head=3.98e-05
+[epoch 154][step 150/445] loss=0.3478 ce=0.0277 lovasz=0.1600 lr_bb=1.38e-05 lr_head=3.97e-05
+[epoch 154][step 200/445] loss=0.1921 ce=0.0195 lovasz=0.0863 lr_bb=1.37e-05 lr_head=3.95e-05
+[epoch 154][step 250/445] loss=0.3220 ce=0.0150 lovasz=0.1535 lr_bb=1.37e-05 lr_head=3.93e-05
+[epoch 154][step 300/445] loss=0.3175 ce=0.0298 lovasz=0.1438 lr_bb=1.36e-05 lr_head=3.91e-05
+[epoch 154][step 350/445] loss=0.1710 ce=0.0180 lovasz=0.0765 lr_bb=1.36e-05 lr_head=3.89e-05
+[epoch 154][step 400/445] loss=0.2685 ce=0.0061 lovasz=0.1312 lr_bb=1.35e-05 lr_head=3.88e-05
+[epoch 154] loss=0.2953 F1=0.9072 Rec=0.9042 Pre=0.9102 OA=0.9922 IoU=0.8301 Kappa=0.9031 params=2.926M flops=1.121G time=137s best=0.9077
+[mem] epoch=154 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 155][step 50/445] loss=0.3607 ce=0.0319 lovasz=0.1644 lr_bb=1.34e-05 lr_head=3.84e-05
+[epoch 155][step 100/445] loss=0.2575 ce=0.0241 lovasz=0.1167 lr_bb=1.33e-05 lr_head=3.82e-05
+[epoch 155][step 150/445] loss=0.2764 ce=0.0215 lovasz=0.1275 lr_bb=1.33e-05 lr_head=3.81e-05
+[epoch 155][step 200/445] loss=0.3814 ce=0.0213 lovasz=0.1801 lr_bb=1.32e-05 lr_head=3.79e-05
+[epoch 155][step 250/445] loss=0.3122 ce=0.0227 lovasz=0.1448 lr_bb=1.32e-05 lr_head=3.77e-05
+[epoch 155][step 300/445] loss=0.3615 ce=0.0311 lovasz=0.1652 lr_bb=1.31e-05 lr_head=3.75e-05
+[epoch 155][step 350/445] loss=0.2483 ce=0.0296 lovasz=0.1094 lr_bb=1.30e-05 lr_head=3.74e-05
+[epoch 155][step 400/445] loss=0.2636 ce=0.0193 lovasz=0.1222 lr_bb=1.30e-05 lr_head=3.72e-05
+[epoch 155] loss=0.2947 F1=0.9060 Rec=0.9062 Pre=0.9057 OA=0.9921 IoU=0.8281 Kappa=0.9018 params=2.926M flops=1.121G time=135s best=0.9077
+[mem] epoch=155 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 156][step 50/445] loss=0.4007 ce=0.0228 lovasz=0.1890 lr_bb=1.29e-05 lr_head=3.68e-05
+[epoch 156][step 100/445] loss=0.3577 ce=0.0157 lovasz=0.1710 lr_bb=1.28e-05 lr_head=3.67e-05
+[epoch 156][step 150/445] loss=0.2247 ce=0.0215 lovasz=0.1016 lr_bb=1.28e-05 lr_head=3.65e-05
+[epoch 156][step 200/445] loss=0.1698 ce=0.0144 lovasz=0.0777 lr_bb=1.27e-05 lr_head=3.63e-05
+[epoch 156][step 250/445] loss=0.1351 ce=0.0149 lovasz=0.0601 lr_bb=1.26e-05 lr_head=3.61e-05
+[epoch 156][step 300/445] loss=0.2855 ce=0.0293 lovasz=0.1281 lr_bb=1.26e-05 lr_head=3.60e-05
+[epoch 156][step 350/445] loss=0.2573 ce=0.0114 lovasz=0.1230 lr_bb=1.25e-05 lr_head=3.58e-05
+[epoch 156][step 400/445] loss=0.2419 ce=0.0161 lovasz=0.1129 lr_bb=1.25e-05 lr_head=3.56e-05
+[epoch 156] loss=0.2912 F1=0.9065 Rec=0.9100 Pre=0.9031 OA=0.9921 IoU=0.8290 Kappa=0.9024 params=2.926M flops=1.121G time=137s best=0.9077
+[mem] epoch=156 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 157][step 50/445] loss=0.1978 ce=0.0102 lovasz=0.0938 lr_bb=1.24e-05 lr_head=3.53e-05
+[epoch 157][step 100/445] loss=0.3137 ce=0.0248 lovasz=0.1444 lr_bb=1.23e-05 lr_head=3.51e-05
+[epoch 157][step 150/445] loss=0.1697 ce=0.0184 lovasz=0.0757 lr_bb=1.22e-05 lr_head=3.49e-05
+[epoch 157][step 200/445] loss=0.2410 ce=0.0154 lovasz=0.1128 lr_bb=1.22e-05 lr_head=3.48e-05
+[epoch 157][step 250/445] loss=0.3643 ce=0.0248 lovasz=0.1697 lr_bb=1.21e-05 lr_head=3.46e-05
+[epoch 157][step 300/445] loss=0.4323 ce=0.0357 lovasz=0.1983 lr_bb=1.21e-05 lr_head=3.44e-05
+[epoch 157][step 350/445] loss=0.2237 ce=0.0097 lovasz=0.1070 lr_bb=1.20e-05 lr_head=3.43e-05
+[epoch 157][step 400/445] loss=0.4474 ce=0.0197 lovasz=0.2138 lr_bb=1.20e-05 lr_head=3.41e-05
+[epoch 157] loss=0.2903 F1=0.9055 Rec=0.9068 Pre=0.9041 OA=0.9921 IoU=0.8273 Kappa=0.9013 params=2.926M flops=1.121G time=136s best=0.9077
+[mem] epoch=157 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 158][step 50/445] loss=0.4799 ce=0.0307 lovasz=0.2246 lr_bb=1.19e-05 lr_head=3.38e-05
+[epoch 158][step 100/445] loss=0.4219 ce=0.0182 lovasz=0.2018 lr_bb=1.18e-05 lr_head=3.36e-05
+[epoch 158][step 150/445] loss=0.1704 ce=0.0117 lovasz=0.0793 lr_bb=1.17e-05 lr_head=3.34e-05
+[epoch 158][step 200/445] loss=0.3328 ce=0.0227 lovasz=0.1550 lr_bb=1.17e-05 lr_head=3.33e-05
+[epoch 158][step 250/445] loss=0.2919 ce=0.0256 lovasz=0.1331 lr_bb=1.16e-05 lr_head=3.31e-05
+[epoch 158][step 300/445] loss=0.3408 ce=0.0204 lovasz=0.1602 lr_bb=1.16e-05 lr_head=3.29e-05
+[epoch 158][step 350/445] loss=0.2572 ce=0.0194 lovasz=0.1189 lr_bb=1.15e-05 lr_head=3.28e-05
+[epoch 158][step 400/445] loss=0.2960 ce=0.0252 lovasz=0.1354 lr_bb=1.15e-05 lr_head=3.26e-05
+[epoch 158] loss=0.2944 F1=0.9048 Rec=0.9084 Pre=0.9013 OA=0.9920 IoU=0.8262 Kappa=0.9007 params=2.926M flops=1.121G time=135s best=0.9077
+[mem] epoch=158 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 159][step 50/445] loss=0.3126 ce=0.0147 lovasz=0.1490 lr_bb=1.14e-05 lr_head=3.23e-05
+[epoch 159][step 100/445] loss=0.0926 ce=0.0038 lovasz=0.0444 lr_bb=1.13e-05 lr_head=3.21e-05
+[epoch 159][step 150/445] loss=0.1001 ce=0.0016 lovasz=0.0493 lr_bb=1.12e-05 lr_head=3.20e-05
+[epoch 159][step 200/445] loss=0.2190 ce=0.0154 lovasz=0.1018 lr_bb=1.12e-05 lr_head=3.18e-05
+[epoch 159][step 250/445] loss=0.2560 ce=0.0105 lovasz=0.1227 lr_bb=1.11e-05 lr_head=3.16e-05
+[epoch 159][step 300/445] loss=0.2756 ce=0.0040 lovasz=0.1358 lr_bb=1.11e-05 lr_head=3.15e-05
+[epoch 159][step 350/445] loss=0.1524 ce=0.0081 lovasz=0.0721 lr_bb=1.10e-05 lr_head=3.13e-05
+[epoch 159][step 400/445] loss=0.3941 ce=0.0224 lovasz=0.1858 lr_bb=1.10e-05 lr_head=3.11e-05
+[epoch 159] loss=0.2897 F1=0.9063 Rec=0.9104 Pre=0.9023 OA=0.9921 IoU=0.8287 Kappa=0.9022 params=2.926M flops=1.121G time=136s best=0.9077
+[mem] epoch=159 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 160][step 50/445] loss=0.4272 ce=0.0125 lovasz=0.2074 lr_bb=1.09e-05 lr_head=3.08e-05
+[epoch 160][step 100/445] loss=0.2201 ce=0.0176 lovasz=0.1012 lr_bb=1.08e-05 lr_head=3.07e-05
+[epoch 160][step 150/445] loss=0.3454 ce=0.0259 lovasz=0.1597 lr_bb=1.08e-05 lr_head=3.05e-05
+[epoch 160][step 200/445] loss=0.2513 ce=0.0170 lovasz=0.1172 lr_bb=1.07e-05 lr_head=3.03e-05
+[epoch 160][step 250/445] loss=0.2086 ce=0.0089 lovasz=0.0999 lr_bb=1.07e-05 lr_head=3.02e-05
+[epoch 160][step 300/445] loss=0.1765 ce=0.0172 lovasz=0.0797 lr_bb=1.06e-05 lr_head=3.00e-05
+[epoch 160][step 350/445] loss=0.2809 ce=0.0133 lovasz=0.1338 lr_bb=1.06e-05 lr_head=2.99e-05
+[epoch 160][step 400/445] loss=0.3146 ce=0.0157 lovasz=0.1494 lr_bb=1.05e-05 lr_head=2.97e-05
+[epoch 160] loss=0.2897 F1=0.9066 Rec=0.9057 Pre=0.9074 OA=0.9922 IoU=0.8291 Kappa=0.9025 params=2.926M flops=1.121G time=136s best=0.9077
+[mem] epoch=160 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 161][step 50/445] loss=0.2498 ce=0.0120 lovasz=0.1189 lr_bb=1.04e-05 lr_head=2.94e-05
+[epoch 161][step 100/445] loss=0.3022 ce=0.0156 lovasz=0.1433 lr_bb=1.03e-05 lr_head=2.92e-05
+[epoch 161][step 150/445] loss=0.3491 ce=0.0177 lovasz=0.1657 lr_bb=1.03e-05 lr_head=2.91e-05
+[epoch 161][step 200/445] loss=0.2004 ce=0.0174 lovasz=0.0915 lr_bb=1.02e-05 lr_head=2.89e-05
+[epoch 161][step 250/445] loss=0.2468 ce=0.0006 lovasz=0.1231 lr_bb=1.02e-05 lr_head=2.88e-05
+[epoch 161][step 300/445] loss=0.3137 ce=0.0078 lovasz=0.1529 lr_bb=1.01e-05 lr_head=2.86e-05
+[epoch 161][step 350/445] loss=0.1371 ce=0.0052 lovasz=0.0659 lr_bb=1.01e-05 lr_head=2.85e-05
+[epoch 161][step 400/445] loss=0.2616 ce=0.0092 lovasz=0.1262 lr_bb=1.00e-05 lr_head=2.83e-05
+[epoch 161] loss=0.2925 F1=0.9064 Rec=0.9076 Pre=0.9052 OA=0.9921 IoU=0.8288 Kappa=0.9023 params=2.926M flops=1.121G time=137s best=0.9077
+[mem] epoch=161 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 162][step 50/445] loss=0.0704 ce=0.0013 lovasz=0.0345 lr_bb=9.94e-06 lr_head=2.80e-05
+[epoch 162][step 100/445] loss=0.1405 ce=0.0157 lovasz=0.0624 lr_bb=9.89e-06 lr_head=2.78e-05
+[epoch 162][step 150/445] loss=0.1914 ce=0.0178 lovasz=0.0868 lr_bb=9.84e-06 lr_head=2.77e-05
+[epoch 162][step 200/445] loss=0.1696 ce=0.0068 lovasz=0.0814 lr_bb=9.79e-06 lr_head=2.75e-05
+[epoch 162][step 250/445] loss=0.2538 ce=0.0187 lovasz=0.1175 lr_bb=9.74e-06 lr_head=2.74e-05
+[epoch 162][step 300/445] loss=0.2917 ce=0.0216 lovasz=0.1351 lr_bb=9.68e-06 lr_head=2.72e-05
+[epoch 162][step 350/445] loss=0.2160 ce=0.0219 lovasz=0.0971 lr_bb=9.63e-06 lr_head=2.71e-05
+[epoch 162][step 400/445] loss=0.5258 ce=0.0324 lovasz=0.2467 lr_bb=9.58e-06 lr_head=2.69e-05
+[epoch 162] loss=0.2921 F1=0.9064 Rec=0.9077 Pre=0.9051 OA=0.9921 IoU=0.8289 Kappa=0.9023 params=2.926M flops=1.121G time=136s best=0.9077
+[mem] epoch=162 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 163][step 50/445] loss=0.2040 ce=0.0198 lovasz=0.0921 lr_bb=9.49e-06 lr_head=2.66e-05
+[epoch 163][step 100/445] loss=0.2619 ce=0.0202 lovasz=0.1209 lr_bb=9.44e-06 lr_head=2.65e-05
+[epoch 163][step 150/445] loss=0.3590 ce=0.0224 lovasz=0.1683 lr_bb=9.39e-06 lr_head=2.63e-05
+[epoch 163][step 200/445] loss=0.2392 ce=0.0171 lovasz=0.1110 lr_bb=9.34e-06 lr_head=2.62e-05
+[epoch 163][step 250/445] loss=0.5771 ce=0.0257 lovasz=0.2757 lr_bb=9.29e-06 lr_head=2.60e-05
+[epoch 163][step 300/445] loss=0.0854 ce=0.0059 lovasz=0.0398 lr_bb=9.24e-06 lr_head=2.59e-05
+[epoch 163][step 350/445] loss=0.1959 ce=0.0171 lovasz=0.0894 lr_bb=9.19e-06 lr_head=2.57e-05
+[epoch 163][step 400/445] loss=0.2304 ce=0.0109 lovasz=0.1097 lr_bb=9.14e-06 lr_head=2.56e-05
+[epoch 163] loss=0.2886 F1=0.9065 Rec=0.9045 Pre=0.9085 OA=0.9922 IoU=0.8290 Kappa=0.9024 params=2.926M flops=1.121G time=136s best=0.9077
+[mem] epoch=163 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 164][step 50/445] loss=0.2740 ce=0.0122 lovasz=0.1309 lr_bb=9.05e-06 lr_head=2.53e-05
+[epoch 164][step 100/445] loss=0.2755 ce=0.0099 lovasz=0.1328 lr_bb=9.00e-06 lr_head=2.52e-05
+[epoch 164][step 150/445] loss=0.2725 ce=0.0127 lovasz=0.1299 lr_bb=8.95e-06 lr_head=2.50e-05
+[epoch 164][step 200/445] loss=0.2159 ce=0.0127 lovasz=0.1016 lr_bb=8.90e-06 lr_head=2.49e-05
+[epoch 164][step 250/445] loss=0.4557 ce=0.0091 lovasz=0.2233 lr_bb=8.85e-06 lr_head=2.47e-05
+[epoch 164][step 300/445] loss=0.2178 ce=0.0158 lovasz=0.1010 lr_bb=8.80e-06 lr_head=2.46e-05
+[epoch 164][step 350/445] loss=0.3133 ce=0.0153 lovasz=0.1490 lr_bb=8.76e-06 lr_head=2.44e-05
+[epoch 164][step 400/445] loss=0.3162 ce=0.0247 lovasz=0.1458 lr_bb=8.71e-06 lr_head=2.43e-05
+[epoch 164] loss=0.2890 F1=0.9063 Rec=0.9085 Pre=0.9042 OA=0.9921 IoU=0.8287 Kappa=0.9022 params=2.926M flops=1.121G time=135s best=0.9077
+[mem] epoch=164 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 165][step 50/445] loss=0.2559 ce=0.0265 lovasz=0.1147 lr_bb=8.62e-06 lr_head=2.40e-05
+[epoch 165][step 100/445] loss=0.2785 ce=0.0162 lovasz=0.1312 lr_bb=8.57e-06 lr_head=2.39e-05
+[epoch 165][step 150/445] loss=0.3528 ce=0.0326 lovasz=0.1601 lr_bb=8.52e-06 lr_head=2.37e-05
+[epoch 165][step 200/445] loss=0.2985 ce=0.0146 lovasz=0.1420 lr_bb=8.47e-06 lr_head=2.36e-05
+[epoch 165][step 250/445] loss=0.1395 ce=0.0124 lovasz=0.0636 lr_bb=8.43e-06 lr_head=2.34e-05
+[epoch 165][step 300/445] loss=0.3459 ce=0.0241 lovasz=0.1609 lr_bb=8.38e-06 lr_head=2.33e-05
+[epoch 165][step 350/445] loss=0.2150 ce=0.0096 lovasz=0.1027 lr_bb=8.33e-06 lr_head=2.31e-05
+[epoch 165][step 400/445] loss=0.3436 ce=0.0301 lovasz=0.1568 lr_bb=8.29e-06 lr_head=2.30e-05
+[epoch 165] loss=0.2885 F1=0.9061 Rec=0.9075 Pre=0.9048 OA=0.9921 IoU=0.8284 Kappa=0.9020 params=2.926M flops=1.121G time=135s best=0.9077
+[mem] epoch=165 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 166][step 50/445] loss=0.4429 ce=0.0205 lovasz=0.2112 lr_bb=8.20e-06 lr_head=2.27e-05
+[epoch 166][step 100/445] loss=0.2513 ce=0.0185 lovasz=0.1164 lr_bb=8.15e-06 lr_head=2.26e-05
+[epoch 166][step 150/445] loss=0.3051 ce=0.0270 lovasz=0.1391 lr_bb=8.10e-06 lr_head=2.25e-05
+[epoch 166][step 200/445] loss=0.0971 ce=0.0078 lovasz=0.0447 lr_bb=8.06e-06 lr_head=2.23e-05
+[epoch 166][step 250/445] loss=0.1526 ce=0.0122 lovasz=0.0702 lr_bb=8.01e-06 lr_head=2.22e-05
+[epoch 166][step 300/445] loss=0.2463 ce=0.0135 lovasz=0.1164 lr_bb=7.97e-06 lr_head=2.20e-05
+[epoch 166][step 350/445] loss=0.2386 ce=0.0085 lovasz=0.1150 lr_bb=7.92e-06 lr_head=2.19e-05
+[epoch 166][step 400/445] loss=0.3453 ce=0.0220 lovasz=0.1616 lr_bb=7.87e-06 lr_head=2.18e-05
+[epoch 166] loss=0.2880 F1=0.9065 Rec=0.9059 Pre=0.9070 OA=0.9922 IoU=0.8289 Kappa=0.9024 params=2.926M flops=1.121G time=135s best=0.9077
+[mem] epoch=166 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 167][step 50/445] loss=0.2428 ce=0.0151 lovasz=0.1139 lr_bb=7.79e-06 lr_head=2.15e-05
+[epoch 167][step 100/445] loss=0.2682 ce=0.0265 lovasz=0.1208 lr_bb=7.74e-06 lr_head=2.14e-05
+[epoch 167][step 150/445] loss=0.3739 ce=0.0303 lovasz=0.1718 lr_bb=7.70e-06 lr_head=2.12e-05
+[epoch 167][step 200/445] loss=0.2692 ce=0.0256 lovasz=0.1218 lr_bb=7.65e-06 lr_head=2.11e-05
+[epoch 167][step 250/445] loss=0.1778 ce=0.0092 lovasz=0.0843 lr_bb=7.61e-06 lr_head=2.10e-05
+[epoch 167][step 300/445] loss=0.3016 ce=0.0144 lovasz=0.1436 lr_bb=7.56e-06 lr_head=2.08e-05
+[epoch 167][step 350/445] loss=0.1502 ce=0.0125 lovasz=0.0689 lr_bb=7.52e-06 lr_head=2.07e-05
+[epoch 167][step 400/445] loss=0.2467 ce=0.0089 lovasz=0.1189 lr_bb=7.47e-06 lr_head=2.06e-05
+[epoch 167] loss=0.2867 F1=0.9064 Rec=0.9052 Pre=0.9075 OA=0.9922 IoU=0.8288 Kappa=0.9023 params=2.926M flops=1.121G time=136s best=0.9077
+[mem] epoch=167 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 168][step 50/445] loss=0.3064 ce=0.0179 lovasz=0.1442 lr_bb=7.39e-06 lr_head=2.03e-05
+[epoch 168][step 100/445] loss=0.3272 ce=0.0192 lovasz=0.1540 lr_bb=7.35e-06 lr_head=2.02e-05
+[epoch 168][step 150/445] loss=0.2034 ce=0.0201 lovasz=0.0917 lr_bb=7.30e-06 lr_head=2.00e-05
+[epoch 168][step 200/445] loss=0.5284 ce=0.0315 lovasz=0.2485 lr_bb=7.26e-06 lr_head=1.99e-05
+[epoch 168][step 250/445] loss=0.2176 ce=0.0236 lovasz=0.0970 lr_bb=7.22e-06 lr_head=1.98e-05
+[epoch 168][step 300/445] loss=0.1602 ce=0.0057 lovasz=0.0772 lr_bb=7.17e-06 lr_head=1.96e-05
+[epoch 168][step 350/445] loss=0.3416 ce=0.0159 lovasz=0.1628 lr_bb=7.13e-06 lr_head=1.95e-05
+[epoch 168][step 400/445] loss=0.1921 ce=0.0107 lovasz=0.0907 lr_bb=7.09e-06 lr_head=1.94e-05
+[epoch 168] loss=0.2889 F1=0.9057 Rec=0.9048 Pre=0.9067 OA=0.9921 IoU=0.8277 Kappa=0.9016 params=2.926M flops=1.121G time=133s best=0.9077
+[mem] epoch=168 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 169][step 50/445] loss=0.2549 ce=0.0281 lovasz=0.1134 lr_bb=7.00e-06 lr_head=1.91e-05
+[epoch 169][step 100/445] loss=0.1055 ce=0.0043 lovasz=0.0506 lr_bb=6.96e-06 lr_head=1.90e-05
+[epoch 169][step 150/445] loss=0.1664 ce=0.0213 lovasz=0.0725 lr_bb=6.92e-06 lr_head=1.89e-05
+[epoch 169][step 200/445] loss=0.3110 ce=0.0087 lovasz=0.1512 lr_bb=6.88e-06 lr_head=1.87e-05
+[epoch 169][step 250/445] loss=0.3907 ce=0.0199 lovasz=0.1854 lr_bb=6.83e-06 lr_head=1.86e-05
+[epoch 169][step 300/445] loss=0.1173 ce=0.0049 lovasz=0.0562 lr_bb=6.79e-06 lr_head=1.85e-05
+[epoch 169][step 350/445] loss=0.1261 ce=0.0094 lovasz=0.0584 lr_bb=6.75e-06 lr_head=1.84e-05
+[epoch 169][step 400/445] loss=0.0956 ce=0.0086 lovasz=0.0435 lr_bb=6.71e-06 lr_head=1.82e-05
+[epoch 169] loss=0.2862 F1=0.9057 Rec=0.9103 Pre=0.9010 OA=0.9920 IoU=0.8276 Kappa=0.9015 params=2.926M flops=1.121G time=137s best=0.9077
+[mem] epoch=169 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 170][step 50/445] loss=0.3133 ce=0.0176 lovasz=0.1479 lr_bb=6.63e-06 lr_head=1.80e-05
+[epoch 170][step 100/445] loss=0.2181 ce=0.0176 lovasz=0.1003 lr_bb=6.59e-06 lr_head=1.79e-05
+[epoch 170][step 150/445] loss=0.2087 ce=0.0222 lovasz=0.0933 lr_bb=6.55e-06 lr_head=1.78e-05
+[epoch 170][step 200/445] loss=0.3029 ce=0.0236 lovasz=0.1396 lr_bb=6.51e-06 lr_head=1.76e-05
+[epoch 170][step 250/445] loss=0.3081 ce=0.0268 lovasz=0.1407 lr_bb=6.46e-06 lr_head=1.75e-05
+[epoch 170][step 300/445] loss=0.3135 ce=0.0160 lovasz=0.1487 lr_bb=6.42e-06 lr_head=1.74e-05
+[epoch 170][step 350/445] loss=0.2173 ce=0.0151 lovasz=0.1011 lr_bb=6.38e-06 lr_head=1.73e-05
+[epoch 170][step 400/445] loss=0.2282 ce=0.0191 lovasz=0.1046 lr_bb=6.34e-06 lr_head=1.71e-05
+[epoch 170] loss=0.2865 F1=0.9060 Rec=0.9066 Pre=0.9053 OA=0.9921 IoU=0.8281 Kappa=0.9019 params=2.926M flops=1.121G time=133s best=0.9077
+[mem] epoch=170 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 171][step 50/445] loss=0.3448 ce=0.0083 lovasz=0.1682 lr_bb=6.27e-06 lr_head=1.69e-05
+[epoch 171][step 100/445] loss=0.2482 ce=0.0194 lovasz=0.1144 lr_bb=6.23e-06 lr_head=1.68e-05
+[epoch 171][step 150/445] loss=0.3458 ce=0.0154 lovasz=0.1652 lr_bb=6.19e-06 lr_head=1.67e-05
+[epoch 171][step 200/445] loss=0.2739 ce=0.0214 lovasz=0.1262 lr_bb=6.15e-06 lr_head=1.65e-05
+[epoch 171][step 250/445] loss=0.4235 ce=0.0085 lovasz=0.2075 lr_bb=6.11e-06 lr_head=1.64e-05
+[epoch 171][step 300/445] loss=0.3344 ce=0.0202 lovasz=0.1571 lr_bb=6.07e-06 lr_head=1.63e-05
+[epoch 171][step 350/445] loss=0.4083 ce=0.0192 lovasz=0.1946 lr_bb=6.03e-06 lr_head=1.62e-05
+[epoch 171][step 400/445] loss=0.3569 ce=0.0186 lovasz=0.1691 lr_bb=5.99e-06 lr_head=1.61e-05
+[epoch 171] loss=0.2875 F1=0.9055 Rec=0.9061 Pre=0.9048 OA=0.9921 IoU=0.8272 Kappa=0.9013 params=2.926M flops=1.121G time=136s best=0.9077
+[mem] epoch=171 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 172][step 50/445] loss=0.1939 ce=0.0155 lovasz=0.0892 lr_bb=5.91e-06 lr_head=1.58e-05
+[epoch 172][step 100/445] loss=0.4889 ce=0.0179 lovasz=0.2355 lr_bb=5.87e-06 lr_head=1.57e-05
+[epoch 172][step 150/445] loss=0.1245 ce=0.0132 lovasz=0.0556 lr_bb=5.84e-06 lr_head=1.56e-05
+[epoch 172][step 200/445] loss=0.1592 ce=0.0105 lovasz=0.0743 lr_bb=5.80e-06 lr_head=1.55e-05
+[epoch 172][step 250/445] loss=0.3462 ce=0.0260 lovasz=0.1601 lr_bb=5.76e-06 lr_head=1.54e-05
+[epoch 172][step 300/445] loss=0.2566 ce=0.0213 lovasz=0.1176 lr_bb=5.72e-06 lr_head=1.53e-05
+[epoch 172][step 350/445] loss=0.2594 ce=0.0178 lovasz=0.1208 lr_bb=5.68e-06 lr_head=1.51e-05
+[epoch 172][step 400/445] loss=0.1301 ce=0.0017 lovasz=0.0642 lr_bb=5.64e-06 lr_head=1.50e-05
+[epoch 172] loss=0.2867 F1=0.9061 Rec=0.9059 Pre=0.9063 OA=0.9921 IoU=0.8283 Kappa=0.9020 params=2.926M flops=1.121G time=135s best=0.9077
+[mem] epoch=172 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 173][step 50/445] loss=0.2199 ce=0.0191 lovasz=0.1004 lr_bb=5.57e-06 lr_head=1.48e-05
+[epoch 173][step 100/445] loss=0.3804 ce=0.0242 lovasz=0.1781 lr_bb=5.54e-06 lr_head=1.47e-05
+[epoch 173][step 150/445] loss=0.2133 ce=0.0259 lovasz=0.0937 lr_bb=5.50e-06 lr_head=1.46e-05
+[epoch 173][step 200/445] loss=0.2615 ce=0.0094 lovasz=0.1261 lr_bb=5.46e-06 lr_head=1.45e-05
+[epoch 173][step 250/445] loss=0.4616 ce=0.0361 lovasz=0.2128 lr_bb=5.42e-06 lr_head=1.44e-05
+[epoch 173][step 300/445] loss=0.3283 ce=0.0327 lovasz=0.1478 lr_bb=5.39e-06 lr_head=1.42e-05
+[epoch 173][step 350/445] loss=0.1764 ce=0.0097 lovasz=0.0834 lr_bb=5.35e-06 lr_head=1.41e-05
+[epoch 173][step 400/445] loss=0.2401 ce=0.0070 lovasz=0.1165 lr_bb=5.31e-06 lr_head=1.40e-05
+[epoch 173] loss=0.2862 F1=0.9060 Rec=0.9073 Pre=0.9047 OA=0.9921 IoU=0.8281 Kappa=0.9019 params=2.926M flops=1.121G time=136s best=0.9077
+[mem] epoch=173 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 174][step 50/445] loss=0.3217 ce=0.0189 lovasz=0.1514 lr_bb=5.24e-06 lr_head=1.38e-05
+[epoch 174][step 100/445] loss=0.3116 ce=0.0207 lovasz=0.1454 lr_bb=5.21e-06 lr_head=1.37e-05
+[epoch 174][step 150/445] loss=0.4497 ce=0.0110 lovasz=0.2193 lr_bb=5.17e-06 lr_head=1.36e-05
+[epoch 174][step 200/445] loss=0.2610 ce=0.0141 lovasz=0.1235 lr_bb=5.14e-06 lr_head=1.35e-05
+[epoch 174][step 250/445] loss=0.1984 ce=0.0125 lovasz=0.0929 lr_bb=5.10e-06 lr_head=1.34e-05
+[epoch 174][step 300/445] loss=0.2783 ce=0.0062 lovasz=0.1361 lr_bb=5.06e-06 lr_head=1.33e-05
+[epoch 174][step 350/445] loss=0.3475 ce=0.0306 lovasz=0.1585 lr_bb=5.03e-06 lr_head=1.32e-05
+[epoch 174][step 400/445] loss=0.2388 ce=0.0102 lovasz=0.1143 lr_bb=4.99e-06 lr_head=1.31e-05
+[epoch 174] loss=0.2848 F1=0.9065 Rec=0.9080 Pre=0.9050 OA=0.9921 IoU=0.8290 Kappa=0.9024 params=2.926M flops=1.121G time=135s best=0.9077
+[mem] epoch=174 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 175][step 50/445] loss=0.2642 ce=0.0228 lovasz=0.1207 lr_bb=4.93e-06 lr_head=1.29e-05
+[epoch 175][step 100/445] loss=0.1986 ce=0.0081 lovasz=0.0952 lr_bb=4.89e-06 lr_head=1.28e-05
+[epoch 175][step 150/445] loss=0.1463 ce=0.0061 lovasz=0.0701 lr_bb=4.86e-06 lr_head=1.26e-05
+[epoch 175][step 200/445] loss=0.1136 ce=0.0141 lovasz=0.0497 lr_bb=4.82e-06 lr_head=1.25e-05
+[epoch 175][step 250/445] loss=0.1276 ce=0.0057 lovasz=0.0609 lr_bb=4.79e-06 lr_head=1.24e-05
+[epoch 175][step 300/445] loss=0.2279 ce=0.0178 lovasz=0.1050 lr_bb=4.75e-06 lr_head=1.23e-05
+[epoch 175][step 350/445] loss=0.1669 ce=0.0148 lovasz=0.0760 lr_bb=4.72e-06 lr_head=1.22e-05
+[epoch 175][step 400/445] loss=0.1039 ce=0.0064 lovasz=0.0488 lr_bb=4.69e-06 lr_head=1.21e-05
+[epoch 175] loss=0.2830 F1=0.9055 Rec=0.9052 Pre=0.9058 OA=0.9921 IoU=0.8273 Kappa=0.9013 params=2.926M flops=1.121G time=134s best=0.9077
+[mem] epoch=175 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 176][step 50/445] loss=0.3942 ce=0.0397 lovasz=0.1773 lr_bb=4.62e-06 lr_head=1.19e-05
+[epoch 176][step 100/445] loss=0.1861 ce=0.0155 lovasz=0.0853 lr_bb=4.59e-06 lr_head=1.18e-05
+[epoch 176][step 150/445] loss=0.1530 ce=0.0154 lovasz=0.0688 lr_bb=4.55e-06 lr_head=1.17e-05
+[epoch 176][step 200/445] loss=0.3108 ce=0.0168 lovasz=0.1470 lr_bb=4.52e-06 lr_head=1.16e-05
+[epoch 176][step 250/445] loss=0.4999 ce=0.0294 lovasz=0.2353 lr_bb=4.49e-06 lr_head=1.15e-05
+[epoch 176][step 300/445] loss=0.2131 ce=0.0164 lovasz=0.0984 lr_bb=4.45e-06 lr_head=1.14e-05
+[epoch 176][step 350/445] loss=0.3675 ce=0.0251 lovasz=0.1712 lr_bb=4.42e-06 lr_head=1.13e-05
+[epoch 176][step 400/445] loss=0.3401 ce=0.0132 lovasz=0.1635 lr_bb=4.39e-06 lr_head=1.12e-05
+[epoch 176] loss=0.2863 F1=0.9062 Rec=0.9069 Pre=0.9056 OA=0.9921 IoU=0.8285 Kappa=0.9021 params=2.926M flops=1.121G time=137s best=0.9077
+[mem] epoch=176 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 177][step 50/445] loss=0.3557 ce=0.0167 lovasz=0.1695 lr_bb=4.33e-06 lr_head=1.11e-05
+[epoch 177][step 100/445] loss=0.2044 ce=0.0144 lovasz=0.0950 lr_bb=4.30e-06 lr_head=1.10e-05
+[epoch 177][step 150/445] loss=0.3230 ce=0.0148 lovasz=0.1541 lr_bb=4.26e-06 lr_head=1.09e-05
+[epoch 177][step 200/445] loss=0.2787 ce=0.0175 lovasz=0.1306 lr_bb=4.23e-06 lr_head=1.08e-05
+[epoch 177][step 250/445] loss=0.3292 ce=0.0120 lovasz=0.1586 lr_bb=4.20e-06 lr_head=1.07e-05
+[epoch 177][step 300/445] loss=0.2341 ce=0.0131 lovasz=0.1105 lr_bb=4.17e-06 lr_head=1.06e-05
+[epoch 177][step 350/445] loss=0.3256 ce=0.0258 lovasz=0.1499 lr_bb=4.14e-06 lr_head=1.05e-05
+[epoch 177][step 400/445] loss=0.1224 ce=0.0066 lovasz=0.0579 lr_bb=4.11e-06 lr_head=1.04e-05
+[epoch 177] loss=0.2835 F1=0.9075 Rec=0.9056 Pre=0.9093 OA=0.9922 IoU=0.8306 Kappa=0.9034 params=2.926M flops=1.121G time=134s best=0.9077
+[mem] epoch=177 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 178][step 50/445] loss=0.3450 ce=0.0249 lovasz=0.1600 lr_bb=4.05e-06 lr_head=1.02e-05
+[epoch 178][step 100/445] loss=0.2747 ce=0.0241 lovasz=0.1253 lr_bb=4.02e-06 lr_head=1.01e-05
+[epoch 178][step 150/445] loss=0.3062 ce=0.0082 lovasz=0.1490 lr_bb=3.98e-06 lr_head=1.00e-05
+[epoch 178][step 200/445] loss=0.3343 ce=0.0262 lovasz=0.1540 lr_bb=3.95e-06 lr_head=9.92e-06
+[epoch 178][step 250/445] loss=0.3093 ce=0.0272 lovasz=0.1410 lr_bb=3.92e-06 lr_head=9.83e-06
+[epoch 178][step 300/445] loss=0.0781 ce=0.0025 lovasz=0.0378 lr_bb=3.89e-06 lr_head=9.74e-06
+[epoch 178][step 350/445] loss=0.1142 ce=0.0116 lovasz=0.0513 lr_bb=3.86e-06 lr_head=9.65e-06
+[epoch 178][step 400/445] loss=0.2069 ce=0.0121 lovasz=0.0974 lr_bb=3.83e-06 lr_head=9.56e-06
+[epoch 178] loss=0.2847 F1=0.9059 Rec=0.9074 Pre=0.9044 OA=0.9921 IoU=0.8280 Kappa=0.9018 params=2.926M flops=1.121G time=136s best=0.9077
+[mem] epoch=178 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 179][step 50/445] loss=0.1788 ce=0.0144 lovasz=0.0822 lr_bb=3.78e-06 lr_head=9.39e-06
+[epoch 179][step 100/445] loss=0.1322 ce=0.0126 lovasz=0.0598 lr_bb=3.75e-06 lr_head=9.30e-06
+[epoch 179][step 150/445] loss=0.0411 ce=0.0005 lovasz=0.0203 lr_bb=3.72e-06 lr_head=9.21e-06
+[epoch 179][step 200/445] loss=0.2085 ce=0.0160 lovasz=0.0962 lr_bb=3.69e-06 lr_head=9.12e-06
+[epoch 179][step 250/445] loss=0.4290 ce=0.0216 lovasz=0.2037 lr_bb=3.66e-06 lr_head=9.03e-06
+[epoch 179][step 300/445] loss=0.3174 ce=0.0164 lovasz=0.1505 lr_bb=3.63e-06 lr_head=8.95e-06
+[epoch 179][step 350/445] loss=0.2145 ce=0.0107 lovasz=0.1019 lr_bb=3.60e-06 lr_head=8.86e-06
+[epoch 179][step 400/445] loss=0.1234 ce=0.0143 lovasz=0.0545 lr_bb=3.57e-06 lr_head=8.77e-06
+[epoch 179] loss=0.2847 F1=0.9066 Rec=0.9056 Pre=0.9075 OA=0.9922 IoU=0.8291 Kappa=0.9025 params=2.926M flops=1.121G time=136s best=0.9077
+[mem] epoch=179 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 180][step 50/445] loss=0.2650 ce=0.0153 lovasz=0.1248 lr_bb=3.52e-06 lr_head=8.61e-06
+[epoch 180][step 100/445] loss=0.3076 ce=0.0195 lovasz=0.1441 lr_bb=3.49e-06 lr_head=8.53e-06
+[epoch 180][step 150/445] loss=0.3585 ce=0.0175 lovasz=0.1705 lr_bb=3.46e-06 lr_head=8.44e-06
+[epoch 180][step 200/445] loss=0.1859 ce=0.0071 lovasz=0.0894 lr_bb=3.44e-06 lr_head=8.36e-06
+[epoch 180][step 250/445] loss=0.1863 ce=0.0176 lovasz=0.0843 lr_bb=3.41e-06 lr_head=8.27e-06
+[epoch 180][step 300/445] loss=0.4151 ce=0.0218 lovasz=0.1966 lr_bb=3.38e-06 lr_head=8.19e-06
+[epoch 180][step 350/445] loss=0.2116 ce=0.0177 lovasz=0.0970 lr_bb=3.35e-06 lr_head=8.11e-06
+[epoch 180][step 400/445] loss=0.1709 ce=0.0114 lovasz=0.0797 lr_bb=3.33e-06 lr_head=8.02e-06
+[epoch 180] loss=0.2848 F1=0.9065 Rec=0.9070 Pre=0.9059 OA=0.9921 IoU=0.8289 Kappa=0.9024 params=2.926M flops=1.121G time=134s best=0.9077
+[mem] epoch=180 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 181][step 50/445] loss=0.3292 ce=0.0189 lovasz=0.1551 lr_bb=3.27e-06 lr_head=7.87e-06
+[epoch 181][step 100/445] loss=0.3376 ce=0.0116 lovasz=0.1630 lr_bb=3.25e-06 lr_head=7.79e-06
+[epoch 181][step 150/445] loss=0.2671 ce=0.0062 lovasz=0.1305 lr_bb=3.22e-06 lr_head=7.71e-06
+[epoch 181][step 200/445] loss=0.1216 ce=0.0042 lovasz=0.0587 lr_bb=3.19e-06 lr_head=7.63e-06
+[epoch 181][step 250/445] loss=0.2823 ce=0.0174 lovasz=0.1325 lr_bb=3.17e-06 lr_head=7.55e-06
+[epoch 181][step 300/445] loss=0.3124 ce=0.0240 lovasz=0.1442 lr_bb=3.14e-06 lr_head=7.47e-06
+[epoch 181][step 350/445] loss=0.2590 ce=0.0195 lovasz=0.1197 lr_bb=3.12e-06 lr_head=7.39e-06
+[epoch 181][step 400/445] loss=0.4144 ce=0.0277 lovasz=0.1934 lr_bb=3.09e-06 lr_head=7.31e-06
+[epoch 181] loss=0.2853 F1=0.9061 Rec=0.9057 Pre=0.9064 OA=0.9921 IoU=0.8283 Kappa=0.9019 params=2.926M flops=1.121G time=137s best=0.9077
+[mem] epoch=181 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 182][step 50/445] loss=0.3171 ce=0.0222 lovasz=0.1475 lr_bb=3.04e-06 lr_head=7.17e-06
+[epoch 182][step 100/445] loss=0.3675 ce=0.0265 lovasz=0.1705 lr_bb=3.02e-06 lr_head=7.09e-06
+[epoch 182][step 150/445] loss=0.2192 ce=0.0151 lovasz=0.1020 lr_bb=2.99e-06 lr_head=7.01e-06
+[epoch 182][step 200/445] loss=0.2612 ce=0.0223 lovasz=0.1195 lr_bb=2.97e-06 lr_head=6.94e-06
+[epoch 182][step 250/445] loss=0.4860 ce=0.0382 lovasz=0.2239 lr_bb=2.94e-06 lr_head=6.86e-06
+[epoch 182][step 300/445] loss=0.3425 ce=0.0107 lovasz=0.1659 lr_bb=2.92e-06 lr_head=6.79e-06
+[epoch 182][step 350/445] loss=0.1873 ce=0.0039 lovasz=0.0917 lr_bb=2.89e-06 lr_head=6.71e-06
+[epoch 182][step 400/445] loss=0.3484 ce=0.0196 lovasz=0.1644 lr_bb=2.87e-06 lr_head=6.64e-06
+[epoch 182] loss=0.2821 F1=0.9063 Rec=0.9080 Pre=0.9045 OA=0.9921 IoU=0.8286 Kappa=0.9021 params=2.926M flops=1.121G time=134s best=0.9077
+[mem] epoch=182 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 183][step 50/445] loss=0.2736 ce=0.0149 lovasz=0.1294 lr_bb=2.82e-06 lr_head=6.50e-06
+[epoch 183][step 100/445] loss=0.1827 ce=0.0130 lovasz=0.0848 lr_bb=2.80e-06 lr_head=6.43e-06
+[epoch 183][step 150/445] loss=0.4042 ce=0.0137 lovasz=0.1953 lr_bb=2.77e-06 lr_head=6.36e-06
+[epoch 183][step 200/445] loss=0.2536 ce=0.0154 lovasz=0.1191 lr_bb=2.75e-06 lr_head=6.28e-06
+[epoch 183][step 250/445] loss=0.2677 ce=0.0205 lovasz=0.1236 lr_bb=2.73e-06 lr_head=6.21e-06
+[epoch 183][step 300/445] loss=0.5062 ce=0.0228 lovasz=0.2417 lr_bb=2.70e-06 lr_head=6.14e-06
+[epoch 183][step 350/445] loss=0.3913 ce=0.0319 lovasz=0.1797 lr_bb=2.68e-06 lr_head=6.07e-06
+[epoch 183][step 400/445] loss=0.1791 ce=0.0111 lovasz=0.0840 lr_bb=2.66e-06 lr_head=6.00e-06
+[epoch 183] loss=0.2873 F1=0.9061 Rec=0.9070 Pre=0.9052 OA=0.9921 IoU=0.8283 Kappa=0.9019 params=2.926M flops=1.121G time=137s best=0.9077
+[mem] epoch=183 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 184][step 50/445] loss=0.2720 ce=0.0092 lovasz=0.1314 lr_bb=2.61e-06 lr_head=5.87e-06
+[epoch 184][step 100/445] loss=0.4055 ce=0.0162 lovasz=0.1946 lr_bb=2.59e-06 lr_head=5.80e-06
+[epoch 184][step 150/445] loss=0.2518 ce=0.0264 lovasz=0.1127 lr_bb=2.57e-06 lr_head=5.74e-06
+[epoch 184][step 200/445] loss=0.3731 ce=0.0245 lovasz=0.1743 lr_bb=2.55e-06 lr_head=5.67e-06
+[epoch 184][step 250/445] loss=0.4527 ce=0.0332 lovasz=0.2097 lr_bb=2.52e-06 lr_head=5.60e-06
+[epoch 184][step 300/445] loss=0.2768 ce=0.0242 lovasz=0.1263 lr_bb=2.50e-06 lr_head=5.54e-06
+[epoch 184][step 350/445] loss=0.2021 ce=0.0114 lovasz=0.0953 lr_bb=2.48e-06 lr_head=5.47e-06
+[epoch 184][step 400/445] loss=0.2575 ce=0.0129 lovasz=0.1223 lr_bb=2.46e-06 lr_head=5.40e-06
+[epoch 184] loss=0.2834 F1=0.9067 Rec=0.9079 Pre=0.9054 OA=0.9922 IoU=0.8292 Kappa=0.9026 params=2.926M flops=1.121G time=134s best=0.9077
+[mem] epoch=184 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 185][step 50/445] loss=0.3216 ce=0.0133 lovasz=0.1541 lr_bb=2.42e-06 lr_head=5.28e-06
+[epoch 185][step 100/445] loss=0.2677 ce=0.0141 lovasz=0.1268 lr_bb=2.40e-06 lr_head=5.22e-06
+[epoch 185][step 150/445] loss=0.3003 ce=0.0262 lovasz=0.1371 lr_bb=2.38e-06 lr_head=5.15e-06
+[epoch 185][step 200/445] loss=0.1993 ce=0.0138 lovasz=0.0927 lr_bb=2.35e-06 lr_head=5.09e-06
+[epoch 185][step 250/445] loss=0.2713 ce=0.0107 lovasz=0.1303 lr_bb=2.33e-06 lr_head=5.03e-06
+[epoch 185][step 300/445] loss=0.3283 ce=0.0226 lovasz=0.1529 lr_bb=2.31e-06 lr_head=4.97e-06
+[epoch 185][step 350/445] loss=0.1813 ce=0.0102 lovasz=0.0855 lr_bb=2.29e-06 lr_head=4.90e-06
+[epoch 185][step 400/445] loss=0.2026 ce=0.0120 lovasz=0.0953 lr_bb=2.27e-06 lr_head=4.84e-06
+[epoch 185] loss=0.2824 F1=0.9063 Rec=0.9057 Pre=0.9068 OA=0.9921 IoU=0.8286 Kappa=0.9022 params=2.926M flops=1.121G time=137s best=0.9077
+[mem] epoch=185 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 186][step 50/445] loss=0.4569 ce=0.0133 lovasz=0.2218 lr_bb=2.23e-06 lr_head=4.73e-06
+[epoch 186][step 100/445] loss=0.2816 ce=0.0260 lovasz=0.1278 lr_bb=2.21e-06 lr_head=4.67e-06
+[epoch 186][step 150/445] loss=0.3866 ce=0.0201 lovasz=0.1833 lr_bb=2.19e-06 lr_head=4.61e-06
+[epoch 186][step 200/445] loss=0.2286 ce=0.0215 lovasz=0.1036 lr_bb=2.18e-06 lr_head=4.55e-06
+[epoch 186][step 250/445] loss=0.3124 ce=0.0144 lovasz=0.1490 lr_bb=2.16e-06 lr_head=4.49e-06
+[epoch 186][step 300/445] loss=0.2725 ce=0.0158 lovasz=0.1284 lr_bb=2.14e-06 lr_head=4.43e-06
+[epoch 186][step 350/445] loss=0.4022 ce=0.0325 lovasz=0.1848 lr_bb=2.12e-06 lr_head=4.38e-06
+[epoch 186][step 400/445] loss=0.2204 ce=0.0113 lovasz=0.1046 lr_bb=2.10e-06 lr_head=4.32e-06
+[epoch 186] loss=0.2811 F1=0.9066 Rec=0.9076 Pre=0.9055 OA=0.9921 IoU=0.8291 Kappa=0.9025 params=2.926M flops=1.121G time=134s best=0.9077
+[mem] epoch=186 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 187][step 50/445] loss=0.6425 ce=0.0167 lovasz=0.3129 lr_bb=2.06e-06 lr_head=4.21e-06
+[epoch 187][step 100/445] loss=0.2682 ce=0.0133 lovasz=0.1275 lr_bb=2.05e-06 lr_head=4.16e-06
+[epoch 187][step 150/445] loss=0.5334 ce=0.0267 lovasz=0.2533 lr_bb=2.03e-06 lr_head=4.10e-06
+[epoch 187][step 200/445] loss=0.3260 ce=0.0173 lovasz=0.1544 lr_bb=2.01e-06 lr_head=4.05e-06
+[epoch 187][step 250/445] loss=0.4076 ce=0.0143 lovasz=0.1967 lr_bb=1.99e-06 lr_head=3.99e-06
+[epoch 187][step 300/445] loss=0.1861 ce=0.0147 lovasz=0.0857 lr_bb=1.97e-06 lr_head=3.94e-06
+[epoch 187][step 350/445] loss=0.3130 ce=0.0263 lovasz=0.1434 lr_bb=1.96e-06 lr_head=3.89e-06
+[epoch 187][step 400/445] loss=0.2627 ce=0.0165 lovasz=0.1231 lr_bb=1.94e-06 lr_head=3.83e-06
+[epoch 187] loss=0.2836 F1=0.9063 Rec=0.9051 Pre=0.9074 OA=0.9921 IoU=0.8286 Kappa=0.9022 params=2.926M flops=1.121G time=134s best=0.9077
+[mem] epoch=187 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 188][step 50/445] loss=0.2463 ce=0.0071 lovasz=0.1196 lr_bb=1.91e-06 lr_head=3.73e-06
+[epoch 188][step 100/445] loss=0.2482 ce=0.0162 lovasz=0.1160 lr_bb=1.89e-06 lr_head=3.68e-06
+[epoch 188][step 150/445] loss=0.1648 ce=0.0119 lovasz=0.0764 lr_bb=1.87e-06 lr_head=3.63e-06
+[epoch 188][step 200/445] loss=0.3743 ce=0.0377 lovasz=0.1683 lr_bb=1.85e-06 lr_head=3.58e-06
+[epoch 188][step 250/445] loss=0.3404 ce=0.0153 lovasz=0.1625 lr_bb=1.84e-06 lr_head=3.53e-06
+[epoch 188][step 300/445] loss=0.3334 ce=0.0262 lovasz=0.1536 lr_bb=1.82e-06 lr_head=3.48e-06
+[epoch 188][step 350/445] loss=0.1976 ce=0.0133 lovasz=0.0921 lr_bb=1.81e-06 lr_head=3.43e-06
+[epoch 188][step 400/445] loss=0.2431 ce=0.0320 lovasz=0.1055 lr_bb=1.79e-06 lr_head=3.39e-06
+[epoch 188] loss=0.2831 F1=0.9063 Rec=0.9074 Pre=0.9052 OA=0.9921 IoU=0.8286 Kappa=0.9022 params=2.926M flops=1.121G time=134s best=0.9077
+[mem] epoch=188 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 189][step 50/445] loss=0.2065 ce=0.0105 lovasz=0.0980 lr_bb=1.76e-06 lr_head=3.29e-06
+[epoch 189][step 100/445] loss=0.2112 ce=0.0104 lovasz=0.1004 lr_bb=1.74e-06 lr_head=3.25e-06
+[epoch 189][step 150/445] loss=0.2746 ce=0.0169 lovasz=0.1288 lr_bb=1.73e-06 lr_head=3.20e-06
+[epoch 189][step 200/445] loss=0.3947 ce=0.0072 lovasz=0.1937 lr_bb=1.71e-06 lr_head=3.16e-06
+[epoch 189][step 250/445] loss=0.2655 ce=0.0195 lovasz=0.1230 lr_bb=1.70e-06 lr_head=3.11e-06
+[epoch 189][step 300/445] loss=0.2444 ce=0.0056 lovasz=0.1194 lr_bb=1.68e-06 lr_head=3.06e-06
+[epoch 189][step 350/445] loss=0.4206 ce=0.0234 lovasz=0.1986 lr_bb=1.67e-06 lr_head=3.02e-06
+[epoch 189][step 400/445] loss=0.5682 ce=0.0254 lovasz=0.2714 lr_bb=1.65e-06 lr_head=2.98e-06
+[epoch 189] loss=0.2848 F1=0.9062 Rec=0.9065 Pre=0.9060 OA=0.9921 IoU=0.8286 Kappa=0.9021 params=2.926M flops=1.121G time=136s best=0.9077
+[mem] epoch=189 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 190][step 50/445] loss=0.1480 ce=0.0057 lovasz=0.0711 lr_bb=1.63e-06 lr_head=2.89e-06
+[epoch 190][step 100/445] loss=0.3442 ce=0.0187 lovasz=0.1628 lr_bb=1.61e-06 lr_head=2.85e-06
+[epoch 190][step 150/445] loss=0.2602 ce=0.0255 lovasz=0.1173 lr_bb=1.60e-06 lr_head=2.81e-06
+[epoch 190][step 200/445] loss=0.2668 ce=0.0210 lovasz=0.1229 lr_bb=1.59e-06 lr_head=2.77e-06
+[epoch 190][step 250/445] loss=0.2574 ce=0.0188 lovasz=0.1193 lr_bb=1.57e-06 lr_head=2.73e-06
+[epoch 190][step 300/445] loss=0.2777 ce=0.0137 lovasz=0.1320 lr_bb=1.56e-06 lr_head=2.69e-06
+[epoch 190][step 350/445] loss=0.0462 ce=0.0039 lovasz=0.0212 lr_bb=1.54e-06 lr_head=2.64e-06
+[epoch 190][step 400/445] loss=0.1819 ce=0.0110 lovasz=0.0854 lr_bb=1.53e-06 lr_head=2.60e-06
+[epoch 190] loss=0.2834 F1=0.9061 Rec=0.9078 Pre=0.9044 OA=0.9921 IoU=0.8283 Kappa=0.9020 params=2.926M flops=1.121G time=136s best=0.9077
+[mem] epoch=190 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 191][step 50/445] loss=0.2733 ce=0.0140 lovasz=0.1297 lr_bb=1.51e-06 lr_head=2.53e-06
+[epoch 191][step 100/445] loss=0.2717 ce=0.0161 lovasz=0.1278 lr_bb=1.49e-06 lr_head=2.49e-06
+[epoch 191][step 150/445] loss=0.2726 ce=0.0125 lovasz=0.1300 lr_bb=1.48e-06 lr_head=2.45e-06
+[epoch 191][step 200/445] loss=0.3377 ce=0.0209 lovasz=0.1584 lr_bb=1.47e-06 lr_head=2.42e-06
+[epoch 191][step 250/445] loss=0.2033 ce=0.0209 lovasz=0.0912 lr_bb=1.46e-06 lr_head=2.38e-06
+[epoch 191][step 300/445] loss=0.2749 ce=0.0255 lovasz=0.1247 lr_bb=1.44e-06 lr_head=2.34e-06
+[epoch 191][step 350/445] loss=0.2276 ce=0.0123 lovasz=0.1076 lr_bb=1.43e-06 lr_head=2.31e-06
+[epoch 191][step 400/445] loss=0.3667 ce=0.0162 lovasz=0.1753 lr_bb=1.42e-06 lr_head=2.27e-06
+[epoch 191] loss=0.2820 F1=0.9064 Rec=0.9077 Pre=0.9050 OA=0.9921 IoU=0.8288 Kappa=0.9023 params=2.926M flops=1.121G time=137s best=0.9077
+[mem] epoch=191 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 192][step 50/445] loss=0.2892 ce=0.0147 lovasz=0.1373 lr_bb=1.40e-06 lr_head=2.21e-06
+[epoch 192][step 100/445] loss=0.1745 ce=0.0157 lovasz=0.0794 lr_bb=1.39e-06 lr_head=2.17e-06
+[epoch 192][step 150/445] loss=0.1875 ce=0.0184 lovasz=0.0845 lr_bb=1.38e-06 lr_head=2.14e-06
+[epoch 192][step 200/445] loss=0.3477 ce=0.0078 lovasz=0.1699 lr_bb=1.37e-06 lr_head=2.11e-06
+[epoch 192][step 250/445] loss=0.2734 ce=0.0190 lovasz=0.1272 lr_bb=1.36e-06 lr_head=2.07e-06
+[epoch 192][step 300/445] loss=0.2355 ce=0.0248 lovasz=0.1054 lr_bb=1.34e-06 lr_head=2.04e-06
+[epoch 192][step 350/445] loss=0.2274 ce=0.0166 lovasz=0.1054 lr_bb=1.33e-06 lr_head=2.01e-06
+[epoch 192][step 400/445] loss=0.3870 ce=0.0412 lovasz=0.1729 lr_bb=1.32e-06 lr_head=1.98e-06
+[epoch 192] loss=0.2822 F1=0.9059 Rec=0.9064 Pre=0.9053 OA=0.9921 IoU=0.8279 Kappa=0.9017 params=2.926M flops=1.121G time=204s best=0.9077
+[mem] epoch=192 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 193][step 50/445] loss=0.3515 ce=0.0187 lovasz=0.1664 lr_bb=1.30e-06 lr_head=1.92e-06
+[epoch 193][step 100/445] loss=0.2413 ce=0.0141 lovasz=0.1136 lr_bb=1.29e-06 lr_head=1.89e-06
+[epoch 193][step 150/445] loss=0.3437 ce=0.0269 lovasz=0.1584 lr_bb=1.29e-06 lr_head=1.86e-06
+[epoch 193][step 200/445] loss=0.3551 ce=0.0179 lovasz=0.1686 lr_bb=1.28e-06 lr_head=1.83e-06
+[epoch 193][step 250/445] loss=0.2946 ce=0.0230 lovasz=0.1358 lr_bb=1.27e-06 lr_head=1.80e-06
+[epoch 193][step 300/445] loss=0.3353 ce=0.0259 lovasz=0.1547 lr_bb=1.26e-06 lr_head=1.78e-06
+[epoch 193][step 350/445] loss=0.1689 ce=0.0187 lovasz=0.0751 lr_bb=1.25e-06 lr_head=1.75e-06
+[epoch 193][step 400/445] loss=0.2047 ce=0.0109 lovasz=0.0969 lr_bb=1.24e-06 lr_head=1.72e-06
+[epoch 193] loss=0.2841 F1=0.9060 Rec=0.9054 Pre=0.9066 OA=0.9921 IoU=0.8282 Kappa=0.9019 params=2.926M flops=1.121G time=245s best=0.9077
+[mem] epoch=193 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 194][step 50/445] loss=0.2274 ce=0.0198 lovasz=0.1038 lr_bb=1.22e-06 lr_head=1.67e-06
+[epoch 194][step 100/445] loss=0.2309 ce=0.0148 lovasz=0.1081 lr_bb=1.21e-06 lr_head=1.65e-06
+[epoch 194][step 150/445] loss=0.3535 ce=0.0271 lovasz=0.1632 lr_bb=1.21e-06 lr_head=1.62e-06
+[epoch 194][step 200/445] loss=0.3244 ce=0.0192 lovasz=0.1526 lr_bb=1.20e-06 lr_head=1.60e-06
+[epoch 194][step 250/445] loss=0.3805 ce=0.0208 lovasz=0.1798 lr_bb=1.19e-06 lr_head=1.57e-06
+[epoch 194][step 300/445] loss=0.1880 ce=0.0065 lovasz=0.0907 lr_bb=1.18e-06 lr_head=1.55e-06
+[epoch 194][step 350/445] loss=0.3306 ce=0.0105 lovasz=0.1600 lr_bb=1.17e-06 lr_head=1.53e-06
+[epoch 194][step 400/445] loss=0.2928 ce=0.0197 lovasz=0.1365 lr_bb=1.17e-06 lr_head=1.51e-06
+[epoch 194] loss=0.2816 F1=0.9066 Rec=0.9078 Pre=0.9054 OA=0.9922 IoU=0.8292 Kappa=0.9025 params=2.926M flops=1.121G time=243s best=0.9077
+[mem] epoch=194 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 195][step 50/445] loss=0.2758 ce=0.0267 lovasz=0.1245 lr_bb=1.15e-06 lr_head=1.46e-06
+[epoch 195][step 100/445] loss=0.2812 ce=0.0270 lovasz=0.1271 lr_bb=1.15e-06 lr_head=1.44e-06
+[epoch 195][step 150/445] loss=0.4203 ce=0.0259 lovasz=0.1972 lr_bb=1.14e-06 lr_head=1.42e-06
+[epoch 195][step 200/445] loss=0.2141 ce=0.0180 lovasz=0.0981 lr_bb=1.13e-06 lr_head=1.40e-06
+[epoch 195][step 250/445] loss=0.4280 ce=0.0260 lovasz=0.2010 lr_bb=1.13e-06 lr_head=1.38e-06
+[epoch 195][step 300/445] loss=0.3620 ce=0.0181 lovasz=0.1720 lr_bb=1.12e-06 lr_head=1.36e-06
+[epoch 195][step 350/445] loss=0.3013 ce=0.0145 lovasz=0.1434 lr_bb=1.11e-06 lr_head=1.34e-06
+[epoch 195][step 400/445] loss=0.2299 ce=0.0135 lovasz=0.1082 lr_bb=1.11e-06 lr_head=1.33e-06
+[epoch 195] loss=0.2833 F1=0.9060 Rec=0.9056 Pre=0.9064 OA=0.9921 IoU=0.8282 Kappa=0.9019 params=2.926M flops=1.121G time=243s best=0.9077
+[mem] epoch=195 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 196][step 50/445] loss=0.3328 ce=0.0253 lovasz=0.1538 lr_bb=1.10e-06 lr_head=1.29e-06
+[epoch 196][step 100/445] loss=0.2100 ce=0.0171 lovasz=0.0964 lr_bb=1.09e-06 lr_head=1.28e-06
+[epoch 196][step 150/445] loss=0.4109 ce=0.0173 lovasz=0.1968 lr_bb=1.09e-06 lr_head=1.26e-06
+[epoch 196][step 200/445] loss=0.2851 ce=0.0209 lovasz=0.1321 lr_bb=1.08e-06 lr_head=1.24e-06
+[epoch 196][step 250/445] loss=0.3052 ce=0.0217 lovasz=0.1417 lr_bb=1.08e-06 lr_head=1.23e-06
+[epoch 196][step 300/445] loss=0.3896 ce=0.0338 lovasz=0.1779 lr_bb=1.07e-06 lr_head=1.21e-06
+[epoch 196][step 350/445] loss=0.1186 ce=0.0176 lovasz=0.0505 lr_bb=1.07e-06 lr_head=1.20e-06
+[epoch 196][step 400/445] loss=0.2768 ce=0.0071 lovasz=0.1348 lr_bb=1.06e-06 lr_head=1.19e-06
+[epoch 196] loss=0.2816 F1=0.9058 Rec=0.9062 Pre=0.9055 OA=0.9921 IoU=0.8279 Kappa=0.9017 params=2.926M flops=1.121G time=242s best=0.9077
+[mem] epoch=196 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 197][step 50/445] loss=0.3947 ce=0.0290 lovasz=0.1828 lr_bb=1.05e-06 lr_head=1.16e-06
+[epoch 197][step 100/445] loss=0.2161 ce=0.0058 lovasz=0.1052 lr_bb=1.05e-06 lr_head=1.15e-06
+[epoch 197][step 150/445] loss=0.3311 ce=0.0174 lovasz=0.1569 lr_bb=1.05e-06 lr_head=1.14e-06
+[epoch 197][step 200/445] loss=0.3642 ce=0.0288 lovasz=0.1677 lr_bb=1.04e-06 lr_head=1.13e-06
+[epoch 197][step 250/445] loss=0.1719 ce=0.0137 lovasz=0.0791 lr_bb=1.04e-06 lr_head=1.12e-06
+[epoch 197][step 300/445] loss=0.3164 ce=0.0194 lovasz=0.1485 lr_bb=1.03e-06 lr_head=1.11e-06
+[epoch 197][step 350/445] loss=0.2209 ce=0.0238 lovasz=0.0985 lr_bb=1.03e-06 lr_head=1.10e-06
+[epoch 197][step 400/445] loss=0.3687 ce=0.0206 lovasz=0.1740 lr_bb=1.03e-06 lr_head=1.09e-06
+[epoch 197] loss=0.2842 F1=0.9061 Rec=0.9044 Pre=0.9077 OA=0.9921 IoU=0.8283 Kappa=0.9020 params=2.926M flops=1.121G time=244s best=0.9077
+[mem] epoch=197 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 198][step 50/445] loss=0.2790 ce=0.0193 lovasz=0.1299 lr_bb=1.02e-06 lr_head=1.07e-06
+[epoch 198][step 100/445] loss=0.2614 ce=0.0149 lovasz=0.1233 lr_bb=1.02e-06 lr_head=1.06e-06
+[epoch 198][step 150/445] loss=0.2585 ce=0.0142 lovasz=0.1222 lr_bb=1.02e-06 lr_head=1.05e-06
+[epoch 198][step 200/445] loss=0.2533 ce=0.0073 lovasz=0.1230 lr_bb=1.02e-06 lr_head=1.05e-06
+[epoch 198][step 250/445] loss=0.2483 ce=0.0145 lovasz=0.1169 lr_bb=1.01e-06 lr_head=1.04e-06
+[epoch 198][step 300/445] loss=0.3547 ce=0.0147 lovasz=0.1700 lr_bb=1.01e-06 lr_head=1.03e-06
+[epoch 198][step 350/445] loss=0.3108 ce=0.0272 lovasz=0.1418 lr_bb=1.01e-06 lr_head=1.03e-06
+[epoch 198][step 400/445] loss=0.1655 ce=0.0175 lovasz=0.0740 lr_bb=1.01e-06 lr_head=1.02e-06
+[epoch 198] loss=0.2799 F1=0.9061 Rec=0.9069 Pre=0.9052 OA=0.9921 IoU=0.8282 Kappa=0.9019 params=2.926M flops=1.121G time=244s best=0.9077
+[mem] epoch=198 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[epoch 199][step 50/445] loss=0.5327 ce=0.0194 lovasz=0.2567 lr_bb=1.01e-06 lr_head=1.02e-06
+[epoch 199][step 100/445] loss=0.2819 ce=0.0141 lovasz=0.1339 lr_bb=1.00e-06 lr_head=1.01e-06
+[epoch 199][step 150/445] loss=0.2502 ce=0.0176 lovasz=0.1163 lr_bb=1.00e-06 lr_head=1.01e-06
+[epoch 199][step 200/445] loss=0.2574 ce=0.0125 lovasz=0.1225 lr_bb=1.00e-06 lr_head=1.01e-06
+[epoch 199][step 250/445] loss=0.2734 ce=0.0128 lovasz=0.1303 lr_bb=1.00e-06 lr_head=1.00e-06
+[epoch 199][step 300/445] loss=0.2472 ce=0.0137 lovasz=0.1167 lr_bb=1.00e-06 lr_head=1.00e-06
+[epoch 199][step 350/445] loss=0.1333 ce=0.0149 lovasz=0.0592 lr_bb=1.00e-06 lr_head=1.00e-06
+[epoch 199][step 400/445] loss=0.2063 ce=0.0139 lovasz=0.0962 lr_bb=1.00e-06 lr_head=1.00e-06
+[epoch 199] loss=0.2794 F1=0.9061 Rec=0.9070 Pre=0.9052 OA=0.9921 IoU=0.8283 Kappa=0.9020 params=2.926M flops=1.121G time=243s best=0.9077
+[mem] epoch=199 peak_alloc_mb=2157.5 peak_reserved_mb=2256.0
+[done] best_f1=0.9077 -> /home/yqwang/outputs/TIER-CD/v1_tier/Run10_B_LEVIR_seed42_strict/LEVIR-CD-256

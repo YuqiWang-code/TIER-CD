@@ -1,0 +1,24 @@
+{
+  "params": 2925610,
+  "params_m": 2.92561,
+  "deploy_params": 2925610,
+  "deploy_params_m": 2.92561,
+  "train_params": 2925610,
+  "train_params_m": 2.92561,
+  "input_size": 256,
+  "flops": 1120770048,
+  "flops_g": 1.120770048,
+  "unsupported_ops": [],
+  "flops_by_operator": {
+    "conv": 1071939584,
+    "batch_norm": 40247296,
+    "group_norm": 4454400,
+    "upsample_bilinear2d": 4128768
+  },
+  "train_graph_params": 2925610,
+  "trainable_params": 2925610,
+  "frozen_params": 0,
+  "train_graph_params_m": 2.92561,
+  "trainable_params_m": 2.92561,
+  "frozen_params_m": 0.0
+}

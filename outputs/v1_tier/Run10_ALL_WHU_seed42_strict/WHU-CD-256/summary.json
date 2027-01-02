@@ -1,0 +1,73 @@
+{
+  "dataset": "WHU-CD-256",
+  "run": "Run10_ALL_WHU_seed42_strict",
+  "protocol": "strict",
+  "eval_split": "val",
+  "best_f1": 0.9380695615325324,
+  "best_epoch": 125,
+  "best_checkpoint": "/share_datasets/yqwang/checkpoints/TIER-CD/v1_tier/Run10_ALL_WHU_seed42_strict/WHU-CD-256/WHU-CD-256_best_F1=0.9381.pth",
+  "best_checkpoint_sha256": "07af1d14aeed59bfe18c7faddce19716715005dc06cdde4bf4b98face2aae9ee",
+  "seed": 42,
+  "epochs_planned": 200,
+  "impl_version": "run10-evidence-2",
+  "router_mode": "off",
+  "params_m": 2.92561,
+  "train_params_m": 2.92561,
+  "flops_g": 1.120770048,
+  "innovation": {
+    "ictpd_mode": "v10_full",
+    "ecsr_mode": "v10_full",
+    "router_mode": "off",
+    "policy": "pulse",
+    "start": 5,
+    "ramp": 5,
+    "decay_start": 60,
+    "end": 120,
+    "ecsr_student_start": 5,
+    "ictpd_student_start": 5,
+    "evidence_start": 5,
+    "ictpd_weight": 0.02,
+    "ecsr_weight": 0.02
+  },
+  "epochs": 200,
+  "peak_alloc_mb": 2995.565918,
+  "peak_reserved_mb": 3072.0,
+  "csv": "/home/yqwang/outputs/TIER-CD/v1_tier/Run10_ALL_WHU_seed42_strict/WHU-CD-256/train_log.csv",
+  "ictpd_bank": null,
+  "ictpd_v4_center_stats": null,
+  "test_pending": true,
+  "finished": "2027-01-02 05:59:48",
+  "prefix_run": "Run10_PREFIX_WHU_seed42_strict",
+  "prefix_seconds": 581.1,
+  "branch_seconds": 50963.9,
+  "prefix_best": false,
+  "steps_per_epoch": 371,
+  "pairing_ok": true,
+  "throughput_pairs_s": 22.7125475091192,
+  "phase_costs": {
+    "5_9": {
+      "seconds_per_epoch": 274.98,
+      "throughput_pairs_s": 21.587024510873515,
+      "peak_alloc_mb": 2995.478027
+    },
+    "10_59": {
+      "seconds_per_epoch": 305.77799999999996,
+      "throughput_pairs_s": 19.4127765895519,
+      "peak_alloc_mb": 2995.565918
+    },
+    "60_119": {
+      "seconds_per_epoch": 307.7516666666665,
+      "throughput_pairs_s": 19.288278969515474,
+      "peak_alloc_mb": 2995.565918
+    },
+    "120_199": {
+      "seconds_per_epoch": 197.93750000000006,
+      "throughput_pairs_s": 29.989264287969682,
+      "peak_alloc_mb": 2157.500488
+    }
+  },
+  "architecture": "C10",
+  "run10_raw": false,
+  "sysu_ema": null,
+  "validation_weights": "online"
+}

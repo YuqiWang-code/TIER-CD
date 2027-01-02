@@ -1,0 +1,91 @@
+
+===== 2027-01-01T07:36:51Z /home/yqwang/miniforge3/envs/tiercd/bin/python /home/yqwang/projects/TIER-CD/tools/summarize_v10_val.py --plan /home/yqwang/projects/TIER-CD/docs/experiments/v1_tier/Run10_plan.json --output-root /home/yqwang/outputs/TIER-CD --stage main --report /home/yqwang/outputs/TIER-CD/v1_tier/Run10_main_report.json --emit-stage =====
+[Run10] wrote /home/yqwang/outputs/TIER-CD/v1_tier/Run10_main_report.json
+{
+  "schema": "run10-report-2",
+  "stage": "main",
+  "stage_approved": true,
+  "tool": "tools/summarize_v10_val.py",
+  "created_utc": "2027-01-01T07:36:53Z",
+  "dry_run": false,
+  "plan": {
+    "path": "/home/yqwang/projects/TIER-CD/docs/experiments/v1_tier/Run10_plan.json",
+    "schema": "run10-plan-2",
+    "run": "Run10"
+  },
+  "complete": true,
+  "required_arms": [
+    "B_LEVIR",
+    "I_LEVIR",
+    "E_LEVIR",
+    "ALL_LEVIR",
+    "B_SYSU",
+    "I_SYSU",
+    "E_SYSU",
+    "ALL_SYSU"
+  ],
+  "incomplete_prefixes": [],
+  "incomplete_arms": [],
+  "all_pass_both_datasets": false,
+  "recommend_seed_confirmation": false,
+  "targets": {
+    "LEVIR-CD-256": {
+      "metric": "strict_test_f1_percent_gt",
+      "threshold_percent": 92,
+      "test_pass": null,
+      "all_val_minus_target_pp": -1.4145180471668368
+    },
+    "SYSU-CD-256": {
+      "metric": "strict_test_f1_percent_gt",
+      "threshold_percent": 84,
+      "test_pass": null,
+      "all_val_minus_target_pp": -1.6604762000244477
+    }
+  },
+  "verdicts": {
+    "LEVIR-CD-256": {
+      "B": {
+        "performance_pass": true,
+        "six_metrics_all_positive": false
+      },
+      "I": {
+        "performance_pass": false,
+        "six_metrics_all_positive": false
+      },
+      "E": {
+        "performance_pass": false,
+        "six_metrics_all_positive": true
+      },
+      "ALL": {
+        "performance_pass": false,
+        "six_metrics_all_positive": false
+      },
+      "module_contribution": {
+        "ictpd_pass": false,
+        "ecsr_pass": false
+      }
+    },
+    "SYSU-CD-256": {
+      "B": {
+        "performance_pass": true,
+        "six_metrics_all_positive": false
+      },
+      "I": {
+        "performance_pass": false,
+        "six_metrics_all_positive": false
+      },
+      "E": {
+        "performance_pass": false,
+        "six_metrics_all_positive": true
+      },
+      "ALL": {
+        "performance_pass": false,
+        "six_metrics_all_positive": false
+      },
+      "module_contribution": {
+        "ictpd_pass": false,
+        "ecsr_pass": true
+      }
+    }
+  }
+}

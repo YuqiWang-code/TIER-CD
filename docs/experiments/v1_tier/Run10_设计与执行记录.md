@@ -125,3 +125,46 @@ GPU0 总显存 32,102 MiB。BF16 合成图训练的最大进程采样值为 B 2,
 | WHU、CDD | `/tmp/v1_run10_extension_queue_gpu0.log` | `Run10_extension_queue_state.json`、`Run10_extension_report.json` |
 
 正式预检写入 `outputs/v1_tier/Run10_gpu_smoke.json`。若某阶段出错，查看对应阶段日志与状态文件；保留已完成项并用 `APPROVED=1 RESUME=auto BACKGROUND=1 bash train_scripts/v1_tier/Run10/queue_gpu0.sh --reset-failed`（扩展阶段加 `STAGE=extension`）恢复。
+
+### 7.4 主阶段执行结果（LEVIR-CD-256 / SYSU-CD-256，2027-01-01 完成）
+
+主阶段队列于 2027-01-01 15:43:34（北京时间）完成 51/51 项（2 个前缀、8 组训练、40 份诊断、1 份额外报告；无失败任务），随后自动启动扩展阶段（WHU/CDD）。训练全程 GPU0 并发 7 项（前缀结束后 4 路 LEVIR + 4 路 SYSU 并行，逐项结束后释放槽位），单任务峰值显存约 2.2–3.1 GiB，无 OOM。
+
+全量 strict-val 最佳轮（未舍入 F1 选模；数值 ×100，括号内为最佳 epoch）：
+
+| 数据集 | B | I | E | ALL |
+|---|---:|---:|---:|---:|
+| LEVIR-CD-256 | 90.7677（106） | 90.5968（154） | 91.0162（133） | 90.5855（136） |
+| SYSU-CD-256 | 82.6384（8） | 82.0598（5） | 82.7596（10） | 82.3395（6） |
+
+- LEVIR：E 相对 B 的 F1 +0.2486 pp、IoU +0.4176 pp、Tail20 +0.2643 pp，六项齐升（Precision +0.028、Recall +0.464 pp）；I/ALL 的 F1 分别 −0.1709/−0.1822 pp，IoU 均下降。`performance` 对 I/E/ALL 均 fail（E 未达 +0.50 pp 门槛）；`module_contribution`：ICTPD pass=false、ECSR pass=false。
+- SYSU：E 相对 B 的 F1 +0.1212 pp、IoU +0.1761 pp、Tail20 −0.2411 pp，六项齐升（Precision +0.066、Recall +0.174 pp）；I/ALL 的 F1 分别 −0.5786/−0.2989 pp，IoU 下降。`performance` 对 I/E/ALL 均 fail；`module_contribution`：ICTPD pass=false、ECSR pass=true（单独增量规则下的 E）。
+- 两库 `all_performance_and_six_pass=false`，`recommend_seed_confirmation=false`；主阶段无候选冻结、未访问 test。正式报告已归档为 [Run10_main_report.json](Run10_main_report.json)。
+
+### 7.5 扩展阶段执行结果（WHU-CD-256 / CDD-CD-256，2027-01-02 完成）
+
+扩展阶段在主阶段结束后自动启动（WHU/CDD 前缀分别于 2027-01-01 15:46:53、15:57:03 完成），队列于 2027-01-02 19:49:23（北京时间）完成 51/51 项（2 个前缀、8 组训练、40 份诊断、1 份汇总；无失败任务、无 OOM）。WHU 四组于 06:00 前全部结束；CDD 的 B/I/E 于 05:00–12:45 完成，`ALL_CDD` 随后独占 GPU0，于 19:40 完成训练并由队列自动补齐诊断与汇总。两阶段合计 **102/102 队列任务、16 组训练、80 份诊断、2 份阶段报告**。
+
+全量 strict-val 最佳轮（未舍入 F1 选模；数值 ×100，括号内为最佳 epoch）：
+
+| 数据集 | B | I | E | ALL |
+|---|---:|---:|---:|---:|
+| WHU-CD-256 | 94.8468（115） | 94.1366（34） | 94.9433（114） | 93.8070（125） |
+| CDD-CD-256 | 96.9076（199） | 96.6189（190） | 96.9124（199） | 96.5938（199） |
+
+- WHU：E 相对 B 的 F1 +0.0965 pp、IoU +0.1748 pp、Tail20 −0.0668 pp；六项齐升失败（Precision −0.0534 pp）；I/ALL 的 F1 分别 −0.7102/−1.0398 pp，IoU 均下降。`performance` 对 I/E/ALL 均 fail（E 未达 +0.50 pp 门槛）；`module_contribution`：ICTPD pass=false、ECSR pass=false。
+- CDD：E 相对 B 的 F1 +0.0048 pp、IoU +0.0090 pp、Tail20 +0.0001 pp；六项齐升失败（Recall −0.0384 pp）；I/ALL 的 F1 分别 −0.2887/−0.3138 pp，IoU 均下降。`performance` 对 I/E/ALL 均 fail；`module_contribution`：ICTPD pass=false、ECSR pass=false。
+- 两库 `all_performance_and_six_pass=false`、`both_modules_pass=false`、`recommend_seed_confirmation=false`；扩展阶段无候选冻结、未访问 test。正式报告已归档为 [Run10_extension_report.json](Run10_extension_report.json)。
+
+### 7.6 四库总判定
+
+| 数据集 | 最高 F1 组 | 最高 F1 | 相对 B ΔF1 (pp) | 六项齐升组 | 模块贡献通过 |
+|---|---|---:|---:|---|---|
+| LEVIR-CD-256 | E | 91.0162 | +0.2486 | E | 无 |
+| SYSU-CD-256 | E | 82.7596 | +0.1212 | E | ECSR（仅 E） |
+| WHU-CD-256 | E | 94.9433 | +0.0965 | 无 | 无 |
+| CDD-CD-256 | E | 96.9124 | +0.0048 | 无 | 无 |
+
+四库均由单独的 E（ECSR-v10）取得最高 strict-val F1，但相对 B 的增益为 +0.0048 至 +0.2486 pp，均未达到 +0.50 pp 的预注册性能门槛；I（ICTPD-v10）与 ALL 在四库均低于 B。仅 LEVIR 与 SYSU 的 E 六项齐升；仅 SYSU 的 ECSR 通过模块贡献规则（ICTPD 四库均未通过；WHU/CDD 的 ECSR 未通过）。四库总门 `all_pass_both_datasets=false`，`recommend_seed_confirmation=false`。**未产生候选冻结，Run43/44 种子复验、test 与后续跨库扩展均未获授权、未执行。**
+
+产出核对：16 组运行均含 `summary.json`、`train_log.csv`（200 轮）、`innovation_stats.jsonl`、`grad_diag.jsonl` 与 5 份 `diagnostics_val_*.json`；CPU/GPU 冒烟与预检见 §5，两阶段队列状态见 `outputs/v1_tier/Run10_queue_state.json`、`Run10_extension_queue_state.json`（均 `completed`）。指标表 `docs/experiment_metrics.xlsx` 已由 `tools/collect_metrics.py --version v1_tier` 写入 16 条 Run10 strict-val 行（v1_tier 共 67 条，总表 88 条；备注 `final test pending`）。
