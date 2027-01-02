@@ -31,7 +31,7 @@
   - **Run9（`run9-evidence-1`）**　保持 C1、同库 PREFIX 与两库八组。I9 同图同方向按裕量分配，E9 使用原窗外结构参考、保护临界近 FP 和相邻弱 TP。SYSU 四组保留第 60 轮后的独立弱光度，仅将骨干组高于学习率下限的部分减半。`models/run9.py` 测量 I9、E9 相对原式的分类头梯度差额。B/I/E/ALL 最佳验证 F1（×100）依次为 LEVIR 90.8925 / 90.8557 / 90.9313 / 90.8723，SYSU 81.1652 / 81.5649 / 81.1926 / 81.4473。
   - **Run10（四库 main+extension 完成，2027-01-02）**　[计划](docs/experiments/v1_tier/Run10_plan.json) 采用预训练 C10，双向局部匹配与五路上下文共同支撑区域预测。ICTPD-v10 加入稀疏前景，ECSR-v10 保护正确内部像素。主阶段 LEVIR/SYSU、扩展阶段 WHU/CDD 各八组（B/I/E/ALL，0–4 轮公共前缀），共 16 组、80 份诊断、2 份完整报告。**四库 strict-val 最佳 F1（×100）**：LEVIR B 90.7677 / I 90.5968 / E **91.0162** / ALL 90.5855；SYSU B 82.6384 / I 82.0598 / E **82.7596** / ALL 82.3395；WHU B 94.8468 / I 94.1366 / E **94.9433** / ALL 93.8070；CDD B 96.9076 / I 96.6189 / E **96.9124** / ALL 96.5938。最高均为 E（ECSR-v10），ΔF1 分别 +0.2486 / +0.1212 / +0.0965 / +0.0048 pp，均低于 +0.50 pp 性能门；I、ALL 均低于 B。仅 LEVIR/SYSU 的 E 六项齐升；模块贡献仅 SYSU ECSR 通过（LEVIR ECSR 未过 module_contribution）。四库总门未通过，未冻结候选，未访问 test。见 [Run10 记录 §7](docs/experiments/v1_tier/Run10_设计与执行记录.md#7-gpu0-执行记录)。
   - [指标总表](docs/experiment_metrics.xlsx)（2027-01-02）共 88 条，v0_baseline 21 条、v1_tier 67 条。Run10 新增 16 条 strict-val，四库 PREFIX 不单独入表。由 `python tools/collect_metrics.py --version v1_tier` 写入，先用 `--dry-run` 预览。
-  - 最新[代码与指标快照](docs/已归档的想法和快照/v1.6_models_metrics_snapshot_20261229.txt)为 v1.6，来源提交 `386af82`，收录 39 份 `models/` 源码及说明、51 条 v1_tier 指标与 Run9 的配置、结果和门控。生成器为 `tools/build_snapshot.py`。
+  - 最新[代码与指标快照](docs/已归档的想法和快照/v1.7_models_metrics_snapshot_20270102.txt)为 v1.7，来源提交 `795928f`，收录 43 份 `models/` 源码及说明、67 条 v1_tier 指标与 Run10 四库 16 组结果、80 份诊断汇总与门控。生成器为 `tools/build_snapshot.py`。
 
 ## 2. 目录与文件用途
 

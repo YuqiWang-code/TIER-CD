@@ -17,6 +17,7 @@
 | [v1.4_models_metrics_snapshot_20261227.txt](v1.4_models_metrics_snapshot_20261227.txt) | v1.4（Run7，提交 `80b6a13`）收录 35 条 v1_tier 指标、33 份模型源码与说明、两库八组配对消融及 40 份诊断的汇总结论。仅 SYSU-ALL 六项齐升，双数据集总门未通过。 |
 | [v1.5_models_metrics_snapshot_20261228.txt](v1.5_models_metrics_snapshot_20261228.txt) | v1.5（Run8，提交 `196dee3`，训练版本 `958a1a1`）收录 43 条 v1_tier 指标、36 份模型源码与说明、两库八组配对消融及 40 份诊断的汇总结论。LEVIR-ALL 六项齐升，SYSU 的 E 组 F1 最高，双数据集总门未通过。 |
 | [v1.6_models_metrics_snapshot_20261229.txt](v1.6_models_metrics_snapshot_20261229.txt) | v1.6（Run9，提交 `386af82`，训练版本 `61c33aa`）收录 51 条 v1_tier 指标、39 份模型源码与说明、两库八组配对消融和 40 份诊断的汇总结论。LEVIR 的 E 组和 SYSU 的 I 组取得各库最高 F1，双数据集总门未通过。 |
+| [v1.7_models_metrics_snapshot_20270102.txt](v1.7_models_metrics_snapshot_20270102.txt) | v1.7（Run10，提交 `795928f`，训练版本 `run10-evidence-2`，部署 C10）收录 67 条 v1_tier 指标、43 份模型源码与说明、四库 16 组消融和 80 份诊断的汇总结论。四库最高 F1 均为 E（ECSR-v10），增量 +0.0048~+0.2486pp 均未过 +0.50pp 性能门，未冻结候选，test 未访问。 |
 | `项目初始化记录.md` | 项目建立时的目录、环境与数据核验记录 |
 | `TIER-CD_Project_Instructions.md` | 研究约束原件（2026-12-21 自 `docs/temporary/` 归档；长期约束见根目录 README §1） |
 | `TIER-CD_Run3_训练复盘与轻量化六指标改进方案.md` | Run3 后的六指标复盘与改进思路（已归档） |

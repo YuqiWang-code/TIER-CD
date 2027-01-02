@@ -100,7 +100,7 @@ ECSR：真实误差引导的结构选择 / 反事实修复 / 区域与邻域保�
 | 数据集审计 | ✅ 四数据集完整、互斥、无缺失；变化像素比已实测（见 [服务器环境与数据说明](docs/TIER-CD_服务器环境与数据说明.md)） |
 | 预训练权重 | ✅ MobileNetV2 ImageNet 权重已就位于 `/share_datasets/yqwang/pretrained_weight/torchvision/mobilenet_v2-b0353104.pth` |
 | 指标表 | ✅ [实验指标汇总](docs/experiment_metrics.xlsx) 共 88 条，v0_baseline 21 条、v1_tier 67 条。Run10 新增 16 组 strict-val，四库公共前缀不单独入表。 |
-| 代码/指标快照 | ✅ [v1.6（2026-12-29）](docs/已归档的想法和快照/v1.6_models_metrics_snapshot_20261229.txt) 收录 51 条 v1_tier 指标、39 份模型源码及说明与 Run9 结果；Run10 完成后的 v1.7 见归档更新。历史版本见[归档索引](docs/已归档的想法和快照/README.md)。 |
+| 代码/指标快照 | ✅ [v1.7（2027-01-02）](docs/已归档的想法和快照/v1.7_models_metrics_snapshot_20270102.txt) 收录 67 条 v1_tier 指标、43 份模型源码及说明与 Run10 四库结果（来源提交 `795928f`）。历史版本见[归档索引](docs/已归档的想法和快照/README.md)。 |
 | 文献索引 | 🟡 五类目录已建（见 [文献索引](docs/参考文献/文献索引.md)） |
 | v0 Baseline 代码与 Run0 | ✅ `models/` 当前代码；Run0 记录见 [Run0_baseline](docs/experiments/Run0_baseline.md) |
 | Run1（ICTPD/ECSR 原版） | ✅ strict val B/I/E 对照与 C1 定稿 test 完成；未过门，原版停用（[记录](docs/experiments/v1_tier/Run1_设计与执行记录.md)） |
